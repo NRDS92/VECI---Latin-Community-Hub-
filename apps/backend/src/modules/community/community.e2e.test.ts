@@ -217,6 +217,7 @@ describe("Community V1 HTTP and MongoDB replica-set E2E", () => {
 
     expect((await request("POST", "/events", member.token, createEventBody("Member forbidden", { type: "community", id: community.id }))).status).toBe(403);
     expect((await request("POST", "/events", owner.token, createEventBody("No organizer"))).status).toBe(400);
+    expect((await request("POST", "/events", owner.token, createEventBody("Freelancer organizer forbidden", { type: "freelancer", id: owner.id } as never))).status).toBe(400);
     expect((await request("POST", "/events", owner.token, createEventBody("Official community forbidden", { type: "community", id: community.id }, undefined, "official"))).status).toBe(400);
 
     const ownerEvent = await request("POST", "/events", owner.token, createEventBody("Owner Community Event", { type: "community", id: community.id }));
