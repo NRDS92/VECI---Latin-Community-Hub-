@@ -9,9 +9,22 @@
     "favorites": "Favoritos",
     "myEvents": "Mis eventos",
     "myBusinesses": "Mis negocios",
+    "myFreelancers": "Mis perfiles profesionales",
     "logout": "Cerrar sesión",
     "loggedInAs": "Sesión iniciada como",
     "toggleMenu": "Abrir menú"
+  },
+  "Freelancer": {
+    "create": {"cardTitle":"Crear perfil de profesional","cardDescription":"Presenta tus servicios y conecta con quienes necesitan tus habilidades.","cardCta":"Crear perfil","title":"Crea tu perfil profesional","description":"Cuéntale a la comunidad qué haces y cómo contactarte."},
+    "edit": {"title":"Editar perfil profesional"},
+    "manage": {"title":"Mis perfiles profesionales","empty":"Todavía no has creado un perfil profesional.","create":"Crear perfil","edit":"Editar perfil"},
+    "fields": {"displayName":"Nombre","headline":"Presentación profesional","description":"Sobre ti y tu trabajo","category":"Categoría","specialties":"Especialidades (separadas por coma)","services":"Servicios (separados por coma)","languages":"Idiomas (separados por coma)","country":"País","serviceArea":"Zona de servicio (separada por coma)","serviceModes":"Cómo ofreces tus servicios","images":"Imágenes del perfil","profileImage":"Imagen de perfil (obligatoria)","coverImage":"Portada (opcional)","gallery":"Galería (opcional)","contact":"Contacto","website":"Sitio web (opcional)","instagram":"Instagram (opcional)","whatsapp":"WhatsApp (opcional)","email":"Correo público (opcional)"},
+    "categories": {"home_services":"Servicios a domicilio","repair":"Reparaciones","design_creative":"Diseño y creatividad","beauty_wellness":"Belleza y bienestar","photography":"Fotografía","education_tutoring":"Educación y tutorías","translation":"Traducción","gardening":"Jardinería","crafts_products":"Artesanía y productos","pet_care":"Cuidado de mascotas","childcare":"Cuidado infantil","consulting":"Consultoría","other":"Otros"},
+    "modes": {"online":"En línea","at_home":"En mi ubicación","mobile":"Me desplazo a clientes","on_site":"En sitio"},
+    "moderation": {"pending":"Pendiente de revisión","approved":"Aprobado","rejected":"Rechazado"},
+    "actions": {"create":"Enviar para revisión","update":"Guardar cambios","saving":"Guardando…","loading":"Cargando…"},
+    "errors": {"invalid":"Revisa los campos obligatorios y los datos de contacto.","unauthorized":"Tu sesión expiró. Inicia sesión de nuevo.","quota":"Ya tienes un perfil profesional en el plan gratuito.","generic":"No se pudo guardar el perfil. Inténtalo de nuevo.","load":"No se pudo cargar el perfil. Verifica el acceso e inténtalo de nuevo."},
+    "success": {"title":"Perfil enviado","pending":"Tu perfil está pendiente de moderación por VECI. No será público hasta que se apruebe.","id":"ID de referencia: {id}","manage":"Administrar mis perfiles"}
   },
   "CommunityCreation": {
     "card": {

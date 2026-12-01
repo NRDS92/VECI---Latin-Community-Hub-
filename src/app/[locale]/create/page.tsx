@@ -5,6 +5,7 @@ import ProtectedRoute from "@/components/auth/ProtectedRoute";
 
 export default function CreatePage() {
     const t = useTranslations("CommunityCreation");
+    const freelancer = useTranslations("Freelancer");
     return (
         <ProtectedRoute>
             <main className="min-h-screen bg-gray-50 px-6 pb-20 pt-32">
@@ -85,6 +86,15 @@ export default function CreatePage() {
                             <span className="mt-6 inline-block text-sm font-semibold text-[#FF7A00]">
                                 {t("card.cta")} →
                             </span>
+                        </Link>
+                        <Link
+                            href="/freelancer/create"
+                            className="group rounded-2xl border border-gray-200 bg-white p-8 shadow-sm transition hover:-translate-y-1 hover:border-[#FF7A00] hover:shadow-md"
+                        >
+                            <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-orange-50 text-2xl">🧰</div>
+                            <h2 className="text-xl font-semibold text-gray-900">{freelancer("create.cardTitle")}</h2>
+                            <p className="mt-2 text-sm leading-6 text-gray-600">{freelancer("create.cardDescription")}</p>
+                            <span className="mt-6 inline-block text-sm font-semibold text-[#FF7A00]">{freelancer("create.cardCta")} →</span>
                         </Link>
                     </div>
                 </div>

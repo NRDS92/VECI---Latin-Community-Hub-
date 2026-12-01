@@ -9,9 +9,22 @@
     "favorites": "Favorites",
     "myEvents": "My Events",
     "myBusinesses": "My Businesses",
+    "myFreelancers": "My Freelancers",
     "logout": "Log out",
     "loggedInAs": "Logged in as",
     "toggleMenu": "Open menu"
+  },
+  "Freelancer": {
+    "create": {"cardTitle":"Create a Freelancer profile","cardDescription":"Showcase your services and connect with people who need your skills.","cardCta":"Create Freelancer profile","title":"Create your Freelancer profile","description":"Tell the community what you do and how to reach you."},
+    "edit": {"title":"Edit Freelancer profile"},
+    "manage": {"title":"My Freelancer profiles","empty":"You have not created a Freelancer profile yet.","create":"Create a profile","edit":"Edit profile"},
+    "fields": {"displayName":"Name","headline":"Professional headline","description":"About you and your work","category":"Category","specialties":"Specialties (comma separated)","services":"Services (comma separated)","languages":"Languages (comma separated)","country":"Country","serviceArea":"Service area (comma separated)","serviceModes":"How you provide your services","images":"Profile images","profileImage":"Profile image (required)","coverImage":"Cover image (optional)","gallery":"Gallery (optional)","contact":"Contact","website":"Website (optional)","instagram":"Instagram (optional)","whatsapp":"WhatsApp (optional)","email":"Public email (optional)"},
+    "categories": {"home_services":"Home services","repair":"Repairs","design_creative":"Design and creative","beauty_wellness":"Beauty and wellness","photography":"Photography","education_tutoring":"Education and tutoring","translation":"Translation","gardening":"Gardening","crafts_products":"Crafts and products","pet_care":"Pet care","childcare":"Childcare","consulting":"Consulting","other":"Other"},
+    "modes": {"online":"Online","at_home":"At my location","mobile":"I travel to clients","on_site":"On site"},
+    "moderation": {"pending":"Pending review","approved":"Approved","rejected":"Rejected"},
+    "actions": {"create":"Submit for review","update":"Save changes","saving":"Saving…","loading":"Loading…"},
+    "errors": {"invalid":"Check required fields and contact details.","unauthorized":"Your session expired. Log in again.","quota":"You already have a Freelancer profile on the FREE plan.","generic":"Unable to save this profile. Try again.","load":"Unable to load this profile. Verify access and try again."},
+    "success": {"title":"Profile submitted","pending":"Your profile is pending VECI moderation and will not be public until approved.","id":"Reference ID: {id}","manage":"Manage my profiles"}
   },
   "CommunityCreation": {
     "card": {
