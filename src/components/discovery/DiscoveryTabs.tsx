@@ -43,6 +43,23 @@ const businessCategories = [
   { value: "shop", label: "Tiendas" },
 ];
 
+const freelancerCategories = [
+  { value: "all", label: "Todas las categorías" },
+  { value: "home_services", label: "Servicios a domicilio" },
+  { value: "repair", label: "Reparaciones" },
+  { value: "design_creative", label: "Diseño y creatividad" },
+  { value: "beauty_wellness", label: "Belleza y bienestar" },
+  { value: "photography", label: "Fotografía" },
+  { value: "education_tutoring", label: "Educación" },
+  { value: "translation", label: "Traducción" },
+  { value: "gardening", label: "Jardinería" },
+  { value: "crafts_products", label: "Artesanía" },
+  { value: "pet_care", label: "Cuidado de mascotas" },
+  { value: "childcare", label: "Cuidado infantil" },
+  { value: "consulting", label: "Consultoría" },
+  { value: "other", label: "Otros" },
+];
+
 const allCategories = [
   { value: "all", label: "Todas las categorías" },
   ...businessCategories.slice(1),
@@ -53,6 +70,7 @@ const tabs: { value: DiscoveryType; label: string }[] = [
   { value: "all", label: "Todo" },
   { value: "events", label: "Eventos" },
   { value: "business", label: "Negocios" },
+  { value: "freelancers", label: "Profesionales" },
 ];
 
 export default function DiscoveryTabs({
@@ -73,6 +91,8 @@ export default function DiscoveryTabs({
       ? eventCategories
       : activeType === "business"
         ? businessCategories
+        : activeType === "freelancers"
+          ? freelancerCategories
         : allCategories;
 
   const selectedCategory = categories.some(

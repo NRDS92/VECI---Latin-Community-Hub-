@@ -830,6 +830,10 @@ export default function Navbar() {
                                                     {t("myBusinesses")}
                                                 </span>
                                             </button>
+
+                                            <button type="button" onClick={() => handleUserNavigation("/user/myFreelancers")} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-neutral-700 transition hover:bg-neutral-100">
+                                                <Store size={17} /><span>{t("myFreelancers")}</span>
+                                            </button>
                                         </div>
 
                                         {/* LOGOUT */}
@@ -1324,6 +1328,9 @@ export default function Navbar() {
                                             size={18}
                                         />
                                         {t("myBusinesses")}
+                                    </button>
+                                    <button type="button" onClick={() => handleUserNavigation("/user/myFreelancers")} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-neutral-700 transition hover:bg-neutral-100">
+                                        <Store size={18} />{t("myFreelancers")}
                                     </button>
                                     {/* LOGOUT */}
                                     <div

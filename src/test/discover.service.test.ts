@@ -8,6 +8,12 @@ vi.mock("@/lib/api", () => ({
 import api from "@/lib/api";
 import { discoverService } from "@/features/discover/discover.service";
 
+const freelancerFixture = {
+    id: "freelancer-1", slug: "ana-services", type: "freelancer" as const, displayName: "Ana Services", headline: "Home repairs", description: "Repairs by appointment.",
+    category: "home_services" as const, specialties: [], services: ["Repairs"], languages: [], cityId: "Cologne", country: "Germany", serviceArea: [], serviceModes: ["at_home"] as const,
+    images: { profile: "https://cdn.example.test/profile.jpg", gallery: [] }, contact: {}, createdAt: "2026-11-27T10:00:00.000Z",
+};
+
 describe("discoverService Business contract validation", () => {
     beforeEach(() => vi.clearAllMocks());
 
@@ -49,5 +55,11 @@ describe("discoverService Business contract validation", () => {
         } as never);
 
         await expect(discoverService.getDiscoverFeed({ type: "business" })).rejects.toThrow();
+    });
+
+    it("validates Freelancer feed entries with the shared public contract", async () => {
+        vi.mocked(api.get).mockResolvedValue({ data: { success: true, data: { recommended: [freelancerFixture], page: 1, hasMore: false } } } as never);
+        const response = await discoverService.getDiscoverFeed({ type: "freelancers" });
+        expect(response.data.data.recommended).toEqual([freelancerFixture]);
     });
 });

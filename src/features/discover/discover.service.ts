@@ -1,5 +1,5 @@
 import api from "@/lib/api";
-import { PublicBusinessSchema } from "@ndrs92/contracts";
+import { PublicBusinessSchema, PublicFreelancerSchema } from "@ndrs92/contracts";
 
 import {
     DiscoverQuery,
@@ -29,8 +29,11 @@ export const discoverService = {
                 data: {
                     ...response.data.data,
                     recommended: response.data.data.recommended.map((item) => {
-                        if (item.type !== "business") return item;
+                        if (item.type === "event") return item;
                         const { type, ...business } = item;
+                        if (type === "freelancer") {
+                            return { ...PublicFreelancerSchema.parse(business), type };
+                        }
                         return {
                             ...PublicBusinessSchema.parse(business),
                             type,

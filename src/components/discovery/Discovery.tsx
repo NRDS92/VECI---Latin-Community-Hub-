@@ -7,11 +7,12 @@ import DiscoveryTabs from "./DiscoveryTabs";
 import AllDiscovery from "./all/AllDiscovery";
 import EventsDiscovery from "../events/EventsDiscovery";
 import BusinessDiscovery from "../business/BusinessDiscovery";
+import FreelancerDiscovery from "../freelancer/FreelancerDiscovery";
 
 import type { DiscoverFilters } from "../../features/discover/discover.types";
 import type { LocationData } from "@/features/location/location.types";
 
-export type DiscoveryType = "all" | "events" | "business";
+export type DiscoveryType = "all" | "events" | "business" | "freelancers";
 
 export default function Discovery() {
     const [activeType, setActiveType] =
@@ -54,6 +55,9 @@ export default function Discovery() {
                 )}
                 {activeType === "business" && (
                     <BusinessDiscovery filters={filters} />
+                )}
+                {activeType === "freelancers" && (
+                    <FreelancerDiscovery filters={filters} />
                 )}
             </div>
         </section>

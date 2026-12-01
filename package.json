@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@mteherandev/colombia-icons-react": "^0.27.0",
-    "@ndrs92/contracts": "0.6.0",
+    "@ndrs92/contracts": "0.7.0",
     "@react-oauth/google": "^0.13.5",
     "axios": "^1.21.1",
     "clsx": "^2.1.1",

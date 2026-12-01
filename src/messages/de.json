@@ -9,9 +9,22 @@
     "favorites": "Favoriten",
     "myEvents": "Meine Veranstaltungen",
     "myBusinesses": "Meine Geschäfte",
+    "myFreelancers": "Meine Freelancer-Profile",
     "logout": "Abmelden",
     "loggedInAs": "Angemeldet als",
     "toggleMenu": "Menü öffnen"
+  },
+  "Freelancer": {
+    "create": {"cardTitle":"Freelancer-Profil erstellen","cardDescription":"Präsentiere deine Leistungen und verbinde dich mit Menschen, die deine Fähigkeiten benötigen.","cardCta":"Profil erstellen","title":"Erstelle dein Freelancer-Profil","description":"Erkläre der Community, was du anbietest und wie man dich erreicht."},
+    "edit": {"title":"Freelancer-Profil bearbeiten"},
+    "manage": {"title":"Meine Freelancer-Profile","empty":"Du hast noch kein Freelancer-Profil erstellt.","create":"Profil erstellen","edit":"Profil bearbeiten"},
+    "fields": {"displayName":"Name","headline":"Berufliche Überschrift","description":"Über dich und deine Arbeit","category":"Kategorie","specialties":"Spezialisierungen (durch Kommas getrennt)","services":"Leistungen (durch Kommas getrennt)","languages":"Sprachen (durch Kommas getrennt)","country":"Land","serviceArea":"Einsatzgebiet (durch Kommas getrennt)","serviceModes":"So erbringst du deine Leistungen","images":"Profilbilder","profileImage":"Profilbild (erforderlich)","coverImage":"Titelbild (optional)","gallery":"Galerie (optional)","contact":"Kontakt","website":"Website (optional)","instagram":"Instagram (optional)","whatsapp":"WhatsApp (optional)","email":"Öffentliche E-Mail (optional)"},
+    "categories": {"home_services":"Dienstleistungen zuhause","repair":"Reparaturen","design_creative":"Design und Kreatives","beauty_wellness":"Beauty und Wellness","photography":"Fotografie","education_tutoring":"Bildung und Nachhilfe","translation":"Übersetzung","gardening":"Gartenarbeit","crafts_products":"Handwerk und Produkte","pet_care":"Tierpflege","childcare":"Kinderbetreuung","consulting":"Beratung","other":"Sonstiges"},
+    "modes": {"online":"Online","at_home":"An meinem Standort","mobile":"Ich komme zu Kundinnen und Kunden","on_site":"Vor Ort"},
+    "moderation": {"pending":"Prüfung ausstehend","approved":"Freigegeben","rejected":"Abgelehnt"},
+    "actions": {"create":"Zur Prüfung einreichen","update":"Änderungen speichern","saving":"Wird gespeichert…","loading":"Wird geladen…"},
+    "errors": {"invalid":"Prüfe Pflichtfelder und Kontaktdaten.","unauthorized":"Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.","quota":"Im kostenlosen Tarif ist bereits ein Freelancer-Profil vorhanden.","generic":"Profil konnte nicht gespeichert werden. Bitte erneut versuchen.","load":"Profil konnte nicht geladen werden. Prüfe den Zugriff und versuche es erneut."},
+    "success": {"title":"Profil eingereicht","pending":"Dein Profil wird von VECI geprüft und erst nach der Freigabe öffentlich angezeigt.","id":"Referenz-ID: {id}","manage":"Meine Profile verwalten"}
   },
   "CommunityCreation": {
     "card": {

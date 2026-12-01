@@ -1,9 +1,10 @@
-import type { PublicBusiness } from "@ndrs92/contracts";
+import type { PublicBusiness, PublicFreelancer } from "@ndrs92/contracts";
 
 export type DiscoverType =
     | "all"
     | "events"
-    | "business";
+    | "business"
+    | "freelancers";
 
 export interface DiscoverQuery {
     type?: DiscoverType;
@@ -64,13 +65,18 @@ export type DiscoverBusiness = PublicBusiness & {
     type: "business";
 };
 
+export type DiscoverFreelancer = PublicFreelancer & {
+    type: "freelancer";
+};
+
 /* =========================================================
    ITEM
 ========================================================= */
 
 export type DiscoverItem =
     | DiscoverEvent
-    | DiscoverBusiness;
+    | DiscoverBusiness
+    | DiscoverFreelancer;
 
 /* =========================================================
    RESPONSE
