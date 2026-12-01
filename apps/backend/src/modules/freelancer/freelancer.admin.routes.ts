@@ -1,0 +1,10 @@
+import { Router } from "express";
+import * as controller from "./freelancer.controller";
+const router = Router();
+router.get("/", controller.adminList);
+router.get("/pending", controller.adminPending);
+router.post("/:id/approve", controller.adminApprove);
+router.post("/:id/reject", controller.adminReject);
+router.post("/:id/block", controller.adminBlock);
+router.post("/:id/restore", controller.adminRestore);
+export default router;

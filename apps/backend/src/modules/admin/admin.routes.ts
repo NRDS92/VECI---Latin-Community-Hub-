@@ -8,6 +8,7 @@ import eventsRoutes from "./events/events.admin.routes";
 import businessRoutes from "./business/business.admin.routes";
 import usersRoutes from "./users/users.admin.routes";
 import communityRoutes from "./community.routes";
+import freelancerRoutes from "../freelancer/freelancer.admin.routes";
 
 const router = Router();
 
@@ -24,6 +25,7 @@ router.use("/businesses", businessRoutes);
 
 router.use("/users", usersRoutes);
 router.use("/communities", communityRoutes);
+router.use("/freelancers", freelancerRoutes);
 
 router.use("/dashboard", dashboardRoutes);
 

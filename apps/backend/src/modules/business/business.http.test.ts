@@ -2,9 +2,10 @@ import express from "express";
 import http from "node:http";
 import net from "node:net";
 import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
 import { Business } from "./business.model";
 import { User } from "../users/user.model";
-import { validateBusinessCreation } from "./business.permissions";
+import { reserveResourceQuota } from "../entitlements/entitlements.service";
 import { generateUniqueSlug } from "../../shared/slug/slug.service";
 import { buildBusiness } from "./business.builder";
 import businessRoutes from "./business.routes";
@@ -13,13 +14,14 @@ import { OwnerBusinessResponseSchema } from "@ndrs92/contracts";
 
 jest.mock("./business.model", () => ({ Business: { findById: jest.fn(), find: jest.fn() } }));
 jest.mock("../users/user.model", () => ({ User: { findById: jest.fn() } }));
-jest.mock("./business.permissions", () => ({ validateBusinessCreation: jest.fn() }));
+jest.mock("../entitlements/entitlements.service", () => ({ reserveResourceQuota: jest.fn() }));
 jest.mock("../../shared/slug/slug.service", () => ({ generateUniqueSlug: jest.fn() }));
 jest.mock("./business.builder", () => ({ buildBusiness: jest.fn() }));
 
 const OWNER_ID = "507f1f77bcf86cd799439011";
 const OTHER_ID = "507f1f77bcf86cd799439012";
 const BUSINESS_ID = "507f1f77bcf86cd799439013";
+const transactionSession = { withTransaction: jest.fn((callback: () => Promise<void>) => callback()), endSession: jest.fn() };
 const validCreate = {
     name: "Mi negocio",
     category: "food",
@@ -94,8 +96,9 @@ const tokenFor = (userId = OWNER_ID) => jwt.sign({ userId }, process.env.JWT_SEC
 
 beforeEach(() => {
     jest.clearAllMocks();
+    jest.spyOn(mongoose, "startSession").mockResolvedValue(transactionSession as never);
     (User.findById as jest.Mock).mockResolvedValue({ id: OWNER_ID, accountStatus: "active" });
-    (validateBusinessCreation as jest.Mock).mockResolvedValue(undefined);
+    (reserveResourceQuota as jest.Mock).mockResolvedValue(undefined);
     (generateUniqueSlug as jest.Mock).mockResolvedValue("mi-negocio");
 });
 
@@ -104,7 +107,7 @@ describe("Business HTTP integration with isolated persistence mocks", () => {
         const result = await send("/api/v1/business", "POST", validCreate);
         expect(result.status).toBe(401);
         expect(result.body.code).toBe("NO_TOKEN");
-        expect(validateBusinessCreation).not.toHaveBeenCalled();
+        expect(reserveResourceQuota).not.toHaveBeenCalled();
     });
 
     it("creates through the route and returns a validated owner DTO without internal fields", async () => {
@@ -120,6 +123,7 @@ describe("Business HTTP integration with isolated persistence mocks", () => {
         expect(result.body.data).not.toHaveProperty("moderation");
         expect(result.body.data).not.toHaveProperty("visibilityScore");
         expect(document.save).toHaveBeenCalledTimes(1);
+        expect(reserveResourceQuota).toHaveBeenCalledWith(transactionSession, OWNER_ID, "business");
     });
 
     it("returns HTTP 400 for invalid create data without exposing a stack", async () => {

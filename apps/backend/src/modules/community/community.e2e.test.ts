@@ -8,13 +8,14 @@ import app from "../../app";
 import { User } from "../users/user.model";
 import { Event } from "../events/event.model";
 import { Business } from "../business/business.model";
+import { Freelancer } from "../freelancer/freelancer.model";
 import { Community, CommunityComment, CommunityMembership, CommunityNotification, CommunityPost } from "./community.models";
 import { Publication } from "../../shared/public-content/publication/publication.model";
 import { notifyCommunityEventPublished } from "./community.forum.service";
 
 jest.setTimeout(120_000);
 
-type ApiBody = { success?: boolean; data?: unknown; message?: string; code?: string };
+type ApiBody = { success?: boolean; data?: unknown; message?: string; code?: string; details?: Record<string, string | number> };
 type TestUser = { id: string; token: string };
 let replSet: MongoMemoryReplSet;
 let server: Server;
@@ -48,15 +49,20 @@ const newUser = async (role: "user" | "admin" = "user"): Promise<TestUser> => {
   };
 };
 
-const createCommunity = async (owner: TestUser, membershipPolicy: "open" | "approval") => {
-  const response = await request("POST", "/communities", owner.token, {
-    name: `E2E Community ${new mongoose.Types.ObjectId().toString().slice(-8)}`,
+const communityPayload = (name: string, membershipPolicy: "open" | "approval" = "open") => ({
+    name,
     description: "Isolated MongoDB replica-set integration fixture",
     interests: ["culture"],
     cityId: "berlin",
     country: "Germany",
     membershipPolicy,
   });
+
+const createCommunity = async (owner: TestUser, membershipPolicy: "open" | "approval") => {
+  const response = await request("POST", "/communities", owner.token, communityPayload(
+    `E2E Community ${new mongoose.Types.ObjectId().toString().slice(-8)}`,
+    membershipPolicy,
+  ));
   expect(response.status).toBe(201);
   return data<{ id: string; moderationStatus: string }>(response);
 };
@@ -91,7 +97,7 @@ beforeAll(async () => {
   replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   await mongoose.connect(replSet.getUri(), { dbName: "veci_community_e2e" });
   await Promise.all([
-    User.init(), Community.init(), CommunityMembership.init(), CommunityPost.init(), CommunityComment.init(),
+    User.init(), Business.init(), Freelancer.init(), Community.init(), CommunityMembership.init(), CommunityPost.init(), CommunityComment.init(),
     CommunityNotification.init(), Event.init(), Business.init(), Publication.init(),
   ]);
   server = app.listen(0, "127.0.0.1");
@@ -108,13 +114,95 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await Promise.all([
-    User.deleteMany({}), Community.deleteMany({}), CommunityMembership.deleteMany({}),
+    User.deleteMany({}), Community.deleteMany({}), CommunityMembership.deleteMany({}), Freelancer.deleteMany({}),
     CommunityPost.deleteMany({}), CommunityComment.deleteMany({}), CommunityNotification.deleteMany({}),
     Event.deleteMany({}), Business.deleteMany({}), Publication.deleteMany({}),
   ]);
 });
 
 describe("Community V1 HTTP and MongoDB replica-set E2E", () => {
+  it("allows a FREE owner to create one Community and rejects a second without changing the existing record", async () => {
+    const owner = await newUser();
+    const existing = await createCommunity(owner, "open");
+    const before = await Community.findById(existing.id).lean();
+    const second = await request("POST", "/communities", owner.token, communityPayload("Second FREE Community"));
+
+    expect(second.status).toBe(409);
+    expect(second.body.code).toBe("RESOURCE_LIMIT_REACHED");
+    expect(second.body.details).toEqual({ resourceType: "community", limit: 1 });
+    expect(await Community.countDocuments({ owner: owner.id })).toBe(1);
+    expect(await CommunityMembership.countDocuments({ communityId: existing.id, userId: owner.id, role: "owner", status: "active" })).toBe(1);
+    expect(await Community.findById(existing.id).lean()).toEqual(before);
+  });
+
+  it("serializes concurrent Community creation requests so a FREE owner gets only one", async () => {
+    const owner = await newUser();
+    const responses = await Promise.all([
+      request("POST", "/communities", owner.token, communityPayload("Concurrent Community A")),
+      request("POST", "/communities", owner.token, communityPayload("Concurrent Community B")),
+    ]);
+
+    expect(responses.map((response) => response.status).sort()).toEqual([201, 409]);
+    expect(responses.find((response) => response.status === 409)?.body.code).toBe("RESOURCE_LIMIT_REACHED");
+    expect(await Community.countDocuments({ owner: owner.id })).toBe(1);
+    expect(await CommunityMembership.countDocuments({ userId: owner.id, role: "owner", status: "active" })).toBe(1);
+  });
+
+  it("rolls back the quota reservation if owner membership persistence fails", async () => {
+    const owner = await newUser();
+    const createMembership = jest.spyOn(CommunityMembership, "create").mockRejectedValueOnce(new Error("synthetic membership persistence failure"));
+    let response: Awaited<ReturnType<typeof request>>;
+    try {
+      response = await request("POST", "/communities", owner.token, communityPayload("Rollback Community"));
+    } finally {
+      createMembership.mockRestore();
+    }
+
+    expect(response!.status).toBe(500);
+    expect(await Community.countDocuments({ owner: owner.id })).toBe(0);
+    expect(await CommunityMembership.countDocuments({ userId: owner.id })).toBe(0);
+    const user = await User.findById(owner.id).select("+resourceQuotaLockVersion");
+    expect(user?.resourceQuotaLockVersion).toBe(0);
+
+    const retry = await createCommunity(owner, "open");
+    expect(retry.id).toBeTruthy();
+    expect(await Community.countDocuments({ owner: owner.id })).toBe(1);
+    expect((await User.findById(owner.id).select("+resourceQuotaLockVersion"))?.resourceQuotaLockVersion).toBe(1);
+  });
+
+  it("keeps Community quota independent of existing Business and Freelancer records", async () => {
+    const owner = await newUser();
+    const ownerObjectId = new mongoose.Types.ObjectId(owner.id);
+    await Business.create({
+      name: "Existing quota Business",
+      slug: `existing-business-${new mongoose.Types.ObjectId().toString()}`,
+      category: "food",
+      owner: ownerObjectId,
+      images: { profile: "https://example.test/business.png", gallery: [] },
+      location: { cityId: "berlin" },
+    });
+    await Freelancer.create({
+      ownerId: ownerObjectId,
+      slug: `existing-freelancer-${new mongoose.Types.ObjectId().toString()}`,
+      displayName: "Existing Freelancer",
+      headline: "Professional services",
+      description: "Isolated cross-resource quota fixture",
+      category: "consulting",
+      services: ["Consulting"],
+      cityId: "berlin",
+      country: "Germany",
+      serviceModes: ["online"],
+      images: { profile: "https://example.test/freelancer.png" },
+    });
+
+    const created = await createCommunity(owner, "open");
+
+    expect(await Business.countDocuments({ owner: ownerObjectId })).toBe(1);
+    expect(await Freelancer.countDocuments({ ownerId: ownerObjectId })).toBe(1);
+    expect(await Community.countDocuments({ owner: ownerObjectId })).toBe(1);
+    expect(await Community.findById(created.id)).toBeTruthy();
+  });
+
   it("persists a new Community, gates publication on Admin approval, and supports open membership and forum access", async () => {
     const owner = await newUser();
     const member = await newUser();

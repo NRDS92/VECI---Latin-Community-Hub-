@@ -10,6 +10,7 @@ import {
 import {
     findDiscoverableBusinesses,
 } from "./queries/business.discovery";
+import { findDiscoverableFreelancers } from "./queries/freelancer.discovery";
 
 import type {
     EventDocument,
@@ -19,6 +20,7 @@ import type {
     IBusiness,
     BusinessDocument,
 } from "../../modules/business/business.model";
+import type { FreelancerDocument } from "../../modules/freelancer/freelancer.model";
 
 /**
  * Discriminated Discovery Result.
@@ -34,6 +36,10 @@ export type DiscoveryResultItem =
     | {
         type: "business";
         entity: BusinessDocument;
+    }
+    | {
+        type: "freelancer";
+        entity: FreelancerDocument;
     };
 
 export interface DiscoveryResult {
@@ -503,6 +509,8 @@ export const discover =
         /*
          * Build Business query.
          */
+        const freelancerQuery = { city: query.city, category: query.category, search: query.search, excludeEntityIds: options.excludeEntityIds, limit: queryLimit };
+
         const businessQuery = {
 
             city:
@@ -531,6 +539,7 @@ export const discover =
         const [
             events,
             businesses,
+            freelancers,
         ] = await Promise.all([
 
             contentTypes.includes(
@@ -551,6 +560,10 @@ export const discover =
                     businessQuery
                 )
 
+                : Promise.resolve([]),
+
+            contentTypes.includes("freelancer")
+                ? findDiscoverableFreelancers(freelancerQuery)
                 : Promise.resolve([]),
 
         ]);
@@ -598,6 +611,8 @@ export const discover =
                 );
 
 
+        const freelancerItems: DiscoveryResultItem[] = freelancers.map((freelancer) => ({ type: "freelancer", entity: freelancer }));
+
         /*
          * Normalize Businesses.
          */
@@ -622,87 +637,17 @@ export const discover =
          * When only one content type is requested,
          * preserve its ranking directly.
          */
-        let combinedItems:
-            DiscoveryResultItem[];
-
-
-        if (
-            contentTypes.length === 1 &&
-            contentTypes.includes(
-                "event"
-            )
-        ) {
-
-            combinedItems =
-                eventItems;
-
-        } else if (
-            contentTypes.length === 1 &&
-            contentTypes.includes(
-                "business"
-            )
-        ) {
-
-            combinedItems =
-                businessItems;
-
-        } else {
-
-            /*
-             * Both content types requested.
-             *
-             * We intentionally interleave them
-             * instead of randomly shuffling them.
-             *
-             * This gives us deterministic Discovery
-             * and avoids the old:
-             *
-             * sort(() => 0.5 - Math.random())
-             *
-             * behavior.
-             */
-            combinedItems = [];
-
-
-            const maxLength =
-                Math.max(
-                    eventItems.length,
-                    businessItems.length
-                );
-
-
-            for (
-                let index = 0;
-                index < maxLength;
-                index++
-            ) {
-
-                if (
-                    eventItems[index]
-                ) {
-
-                    combinedItems.push(
-                        eventItems[index]
-                    );
-
-                }
-
-
-                if (
-                    businessItems[index]
-                ) {
-
-                    combinedItems.push(
-                        businessItems[index]
-                    );
-
-                }
-
+        const sources: DiscoveryResultItem[][] = [];
+        if (contentTypes.includes("event")) sources.push(eventItems);
+        if (contentTypes.includes("business")) sources.push(businessItems);
+        if (contentTypes.includes("freelancer")) sources.push(freelancerItems);
+        const combinedItems: DiscoveryResultItem[] = [];
+        const maxLength = Math.max(0, ...sources.map((items) => items.length));
+        for (let index = 0; index < maxLength; index++) {
+            for (const source of sources) {
+                if (source[index]) combinedItems.push(source[index]);
             }
-
         }
-
-
         /*
          * Global pagination.
          */

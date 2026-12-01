@@ -27,6 +27,7 @@ export interface IUser extends Document {
   email: string;
   passwordHash?: string;
   tokenVersion: number;
+  resourceQuotaLockVersion: number;
   provider: AuthProvider;
   providerId?: string;
   role: "user" | "admin";
@@ -87,6 +88,8 @@ const UserSchema = new Schema<IUser>(
       },
     },
     tokenVersion: { type: Number, default: 0, min: 0 },
+    // Updated inside resource-create transactions to serialize quota checks per user.
+    resourceQuotaLockVersion: { type: Number, default: 0, min: 0, select: false },
 
     role: {
       type: String,

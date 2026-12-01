@@ -1,11 +1,12 @@
+import mongoose from "mongoose";
 import { Business } from "./business.model";
-import { validateBusinessCreation } from "./business.permissions";
+import { reserveResourceQuota } from "../entitlements/entitlements.service";
 import { generateUniqueSlug } from "../../shared/slug/slug.service";
 import { buildBusiness } from "./business.builder";
 import { createBusiness, getBusinessById, getMyBusinesses, updateBusiness } from "./business.service";
 
 jest.mock("./business.model", () => ({ Business: { findById: jest.fn() } }));
-jest.mock("./business.permissions", () => ({ validateBusinessCreation: jest.fn() }));
+jest.mock("../entitlements/entitlements.service", () => ({ reserveResourceQuota: jest.fn() }));
 jest.mock("../../shared/slug/slug.service", () => ({ generateUniqueSlug: jest.fn() }));
 jest.mock("./business.builder", () => ({ buildBusiness: jest.fn() }));
 
@@ -15,24 +16,29 @@ const baseCreate = {
     images: { profile: "profile.jpg" },
     location: { address: "Calle 1", cityId: "cologne", country: "Germany", latitude: 50.9, longitude: 6.9 },
 } as const;
+const transactionSession = { withTransaction: jest.fn((callback: () => Promise<void>) => callback()), endSession: jest.fn() };
 
 describe("business service contract boundary", () => {
-    beforeEach(() => jest.clearAllMocks());
+    beforeEach(() => {
+        jest.clearAllMocks();
+        jest.spyOn(mongoose, "startSession").mockResolvedValue(transactionSession as never);
+        (reserveResourceQuota as jest.Mock).mockResolvedValue(undefined);
+    });
 
-    it("validates create and preserves eligibility and slug generation", async () => {
+    it("validates create, reserves the Business quota and preserves slug generation", async () => {
         const document = { save: jest.fn().mockResolvedValue(undefined) };
         (generateUniqueSlug as jest.Mock).mockResolvedValue("mi-negocio");
         (buildBusiness as jest.Mock).mockReturnValue(document);
 
         await expect(createBusiness(baseCreate, "owner-1")).resolves.toBe(document);
-        expect(validateBusinessCreation).toHaveBeenCalledWith("owner-1");
+        expect(reserveResourceQuota).toHaveBeenCalledWith(transactionSession, "owner-1", "business");
         expect(generateUniqueSlug).toHaveBeenCalledWith(expect.objectContaining({ value: "Mi negocio" }));
         expect(document.save).toHaveBeenCalledTimes(1);
     });
 
     it("rejects invalid create before business eligibility or persistence", async () => {
         await expect(createBusiness({ ...baseCreate, name: "x" }, "owner-1")).rejects.toMatchObject({ name: "ZodError" });
-        expect(validateBusinessCreation).not.toHaveBeenCalled();
+        expect(reserveResourceQuota).not.toHaveBeenCalled();
         expect(buildBusiness).not.toHaveBeenCalled();
     });
 
