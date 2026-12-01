@@ -1,4 +1,4 @@
-import { PublicBusinessSchema } from "@ndrs92/contracts";
+import { PublicBusinessSchema, PublicFreelancerSchema } from "@ndrs92/contracts";
 import { api } from "../../../api/clients";
 import { API_V1_URL } from "../../../config/env";
 import type { DiscoverApiResponse, FeedItem } from "../types/discover.types";
@@ -7,7 +7,7 @@ interface DiscoverParams {
   page?: number;
   city?: string;
   category?: string;
-  type?: "all" | "events" | "business";
+  type?: "all" | "events" | "business" | "freelancers";
   search?: string;
   date?: string | null;
 }
@@ -47,11 +47,15 @@ export const fetchDiscover = async ({
     data: {
       ...data.data,
       recommended: data.data.recommended.flatMap<FeedItem>((item) => {
-        if (item.type !== "business") return [item];
-
-        const { type, ...business } = item;
-        if (typeof business.slug !== "string") return [];
-        return [{ ...PublicBusinessSchema.parse(business), type }];
+        if (item.type === "event" || item.type === "ad") return [item];
+        if (item.type === "business") {
+          const { type, ...business } = item;
+          if (typeof business.slug !== "string") return [];
+          return [{ ...PublicBusinessSchema.parse(business), type }];
+        }
+        const { type, ...freelancer } = item;
+        if (typeof freelancer.slug !== "string") return [];
+        return [{ ...PublicFreelancerSchema.parse(freelancer), type }];
       }),
     },
   };

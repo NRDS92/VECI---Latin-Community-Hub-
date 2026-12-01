@@ -14,6 +14,8 @@ import {
 import { PUBLIC_CONTENT_TYPES } from "../../shared/public-content/constants/public-content.types";
 import { PUBLICATION_STATUS } from "../../shared/public-content/publication/publication-status";
 import { Publication } from "../../shared/public-content/publication/publication.model";
+import { toPublicFreelancer } from "../freelancer/freelancer.mapper";
+import type { FreelancerDocument } from "../freelancer/freelancer.model";
 
 import {
   User,
@@ -26,7 +28,7 @@ interface DiscoverParams {
   city?: string;
   category?: string;
   excludeCategory?: string;
-  type?: "all" | "events" | "business";
+  type?: "all" | "events" | "business" | "freelancers";
   search?: string;
   userId?: string;
   page?: number;
@@ -57,17 +59,12 @@ export const getDiscoverFeed = async ({
   const contentTypes:
     DiscoveryContentType[] =
       type === "all"
-        ? [
-            "event",
-            "business",
-          ]
+        ? ["event", "business", "freelancer"]
         : type === "events"
-          ? [
-              "event",
-            ]
-          : [
-              "business",
-            ];
+          ? ["event"]
+          : type === "freelancers"
+            ? ["freelancer"]
+            : ["business"];
 
 
   /*
@@ -180,33 +177,26 @@ export const getDiscoverFeed = async ({
     );
 
 
-  const businessIds = result.items
-    .filter(item => item.type === "business")
-    .map(item => item.entity._id.toString());
-  const publications = businessIds.length > 0
-    ? await Publication.find({
-        entityType: PUBLIC_CONTENT_TYPES.BUSINESS,
-        entityId: { $in: businessIds },
-        status: PUBLICATION_STATUS.PUBLISHED,
-      }).select({ entityId: 1, slug: 1, _id: 0 }).lean()
-    : [];
-  const slugsByBusinessId = new Map(
-    publications.map(({ entityId, slug }) => [entityId, slug])
-  );
-
+  const businessIds = result.items.filter((item) => item.type === "business").map((item) => item.entity._id.toString());
+  const freelancerIds = result.items.filter((item) => item.type === "freelancer").map((item) => item.entity._id.toString());
+  const [businessPublications, freelancerPublications] = await Promise.all([
+    businessIds.length ? Publication.find({ entityType: PUBLIC_CONTENT_TYPES.BUSINESS, entityId: { $in: businessIds }, status: PUBLICATION_STATUS.PUBLISHED }).select({ entityId: 1, slug: 1, _id: 0 }).lean() : [],
+    freelancerIds.length ? Publication.find({ entityType: PUBLIC_CONTENT_TYPES.FREELANCER, entityId: { $in: freelancerIds }, status: PUBLICATION_STATUS.PUBLISHED }).select({ entityId: 1, slug: 1, _id: 0 }).lean() : [],
+  ]);
+  const businessSlugMap = new Map(businessPublications.map(({ entityId, slug }) => [entityId, slug]));
+  const freelancerSlugMap = new Map(freelancerPublications.map(({ entityId, slug }) => [entityId, slug]));
   const recommended = [];
   for (const item of result.items) {
     if (item.type === "business") {
-      const slug = slugsByBusinessId.get(item.entity._id.toString());
-      // A publication removed since selection can shorten this page.
-      if (!slug) continue;
-
-      recommended.push({ ...toPublicBusiness(item.entity, slug), type: item.type });
+      const slug = businessSlugMap.get(item.entity._id.toString());
+      if (slug) recommended.push({ ...toPublicBusiness(item.entity, slug), type: item.type });
+    } else if (item.type === "freelancer") {
+      const slug = freelancerSlugMap.get(item.entity._id.toString());
+      if (slug) recommended.push({ ...toPublicFreelancer(item.entity as FreelancerDocument, slug), type: item.type });
     } else {
       recommended.push({ ...item.entity.toObject(), type: item.type });
     }
   }
-
 
   /*
    * Keep pagination from the ranked results, even if serialization omits a business.

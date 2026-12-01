@@ -7,7 +7,7 @@ import { injectAds } from "../utils/injectAds";
 interface UseDiscoverParams {
   city?: string;
   category?: string;
-  type?: "all" | "events" | "business";
+  type?: "all" | "events" | "business" | "freelancers";
   search?: string;
   date?: string | null;
 }

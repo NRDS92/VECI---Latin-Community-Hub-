@@ -8,6 +8,7 @@ import {
 } from "./community.models";
 import { CommunityMembershipSchema, CreateCommunityRequestSchema, UpdateCommunityRequestSchema, OwnerCommunitySchema, PublicCommunitySchema, MyCommunitySchema, ManagedCommunityMemberSchema } from "@ndrs92/contracts";
 import { AppError } from "../../shared/errors/AppError";
+import { reserveResourceQuota } from "../entitlements/entitlements.service";
 import { MODERATION_STATUS } from "../../shared/constants/moderation";
 import { generateUniqueSlug } from "../../shared/slug/slug.service";
 import { toOwnerCommunity, toPublicCommunity } from "./community.mapper";
@@ -60,6 +61,7 @@ export const createCommunity = async (input: unknown, ownerId: string) => {
   let result: ICommunity | undefined;
   try {
     await session.withTransaction(async () => {
+      await reserveResourceQuota(session, ownerId, "community");
       const [community] = await Community.create([{
         ...data, slug, owner, memberCount: 1, status: "active", moderation: { status: MODERATION_STATUS.PENDING },
       }], { session });

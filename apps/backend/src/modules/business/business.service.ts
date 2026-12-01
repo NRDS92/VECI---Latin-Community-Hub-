@@ -7,12 +7,9 @@ import {
 } from "@ndrs92/contracts";
 
 import { Business } from "./business.model";
+import { reserveResourceQuota } from "../entitlements/entitlements.service";
 
 import { AppError } from "../../shared/errors/AppError";
-
-import {
-    validateBusinessCreation,
-} from "./business.permissions";
 
 import {
     generateUniqueSlug,
@@ -34,12 +31,6 @@ export const createBusiness = async (
 
     const validatedData =
         CreateBusinessRequestSchema.parse(data);
-
-    // --------------------------------------------------
-    // Check subscription / permissions
-    // --------------------------------------------------
-
-    await validateBusinessCreation(ownerId);
 
 
     // --------------------------------------------------
@@ -67,7 +58,15 @@ export const createBusiness = async (
     // Persist
     // --------------------------------------------------
 
-    await business.save();
+    const session = await mongoose.startSession();
+    try {
+        await session.withTransaction(async () => {
+            await reserveResourceQuota(session, ownerId, "business");
+            await business.save({ session });
+        });
+    } finally {
+        await session.endSession();
+    }
 
     return business;
 };

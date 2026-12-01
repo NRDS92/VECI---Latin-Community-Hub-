@@ -1,6 +1,7 @@
 export type DiscoveryContentType =
     | "event"
-    | "business";
+    | "business"
+| "freelancer";
 
 
 export type DiscoveryVisibility =

@@ -191,7 +191,12 @@ it("preserves mixed-feed order and queries only the page's Business ids in one b
       hasMore: true,
     },
   });
-  expect(publicationQueries).toHaveLength(3);
+  expect(publicationQueries).toHaveLength(4);
+  expect(publicationQueries.slice(0, 3)).toEqual([
+    expect.objectContaining({ filter: { entityType: PUBLIC_CONTENT_TYPES.EVENT, status: PUBLICATION_STATUS.PUBLISHED } }),
+    expect.objectContaining({ filter: { entityType: PUBLIC_CONTENT_TYPES.BUSINESS, status: PUBLICATION_STATUS.PUBLISHED } }),
+    expect.objectContaining({ filter: { entityType: PUBLIC_CONTENT_TYPES.FREELANCER, status: PUBLICATION_STATUS.PUBLISHED } }),
+  ]);
   expect(publicationQueries.filter(query => query.filter.entityId)).toEqual([{
     filter: {
       entityType: PUBLIC_CONTENT_TYPES.BUSINESS,
@@ -217,6 +222,6 @@ it("skips the batch lookup on a page without Business entries", async () => {
   const result = await get<Feed>("/api/v1/discover?type=all&limit=1");
   expect(result.status).toBe(200);
   expect(result.body.data.recommended.map(item => item.type)).toEqual(["event"]);
-  expect(publicationQueries).toHaveLength(2);
+  expect(publicationQueries).toHaveLength(3);
   expect(publicationQueries.some(query => query.filter.entityId)).toBe(false);
 });

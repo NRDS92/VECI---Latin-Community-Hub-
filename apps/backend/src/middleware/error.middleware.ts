@@ -39,6 +39,7 @@ export const errorMiddleware = (
       success: false,
       message: error.message,
       code: error.code,
+      ...(error.details ? { details: error.details } : {}),
     });
   }
 

@@ -67,6 +67,7 @@ function DiscoverHeader({
       { key: "events" as DiscoverType, label: "Events" },
       { key: "restaurants" as DiscoverType, label: "Restaurants" },
       { key: "businesses" as DiscoverType, label: "Businesses" },
+      { key: "freelancers" as DiscoverType, label: "Freelancers" },
     ],
     []
   );
@@ -146,7 +147,7 @@ function DiscoverHeader({
                 onPress={() => onSuggestionPress(item)}
               >
                 <Text style={styles.suggestionText}>
-                  {item.type === "business" ? "🏪" : "🎉"} {item.label}
+                {item.type === "business" ? "🏪" : item.type === "freelancer" ? "🧰" : "🎉"} {item.label}
                 </Text>
               </TouchableOpacity>
             ))}

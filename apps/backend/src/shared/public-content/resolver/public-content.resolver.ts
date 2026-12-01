@@ -16,6 +16,8 @@ import {
     Business,
 } from "../../../modules/business/business.model";
 import { Community } from "../../../modules/community/community.models";
+import { Freelancer } from "../../../modules/freelancer/freelancer.model";
+import { toPublicFreelancer } from "../../../modules/freelancer/freelancer.mapper";
 import {
     AppError,
 } from "../../errors/AppError";
@@ -32,6 +34,7 @@ import type {
     PublicEventWithCreator,
     PublicBusiness,
     PublicCommunity,
+    PublicFreelancer,
 } from "@ndrs92/contracts";
 import mongoose from "mongoose";
 import { toPublicCommunity } from "../../../modules/community/community.mapper";
@@ -39,7 +42,8 @@ import { toPublicCommunity } from "../../../modules/community/community.mapper";
 export type PublicEntity =
     | PublicEventWithCreator
     | PublicBusiness
-    | PublicCommunity;
+    | PublicCommunity
+    | PublicFreelancer;
 
 export interface ResolvedPublicContent {
     publication: PublicationDocument;
@@ -304,6 +308,18 @@ export const resolveBySlug = async (
             break;
         }
 
+        case PUBLIC_CONTENT_TYPES.FREELANCER: {
+            const freelancer = await Freelancer.findOne({
+                _id: publication.entityId,
+                status: "active",
+                "moderation.status": MODERATION_STATUS.APPROVED,
+            });
+            if (!freelancer) {
+                throw new AppError("Published content entity not found.", 404, "PUBLIC_CONTENT_ENTITY_NOT_FOUND");
+            }
+            entity = toPublicFreelancer(freelancer, publication.slug);
+            break;
+        }
         default:
             throw new AppError(
                 `Public content type "${publication.entityType}" is not supported yet.`,

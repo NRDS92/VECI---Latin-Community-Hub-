@@ -1,0 +1,12 @@
+import { Router } from "express";
+import { authMiddleware } from "../../middleware/auth.middleware";
+import * as controller from "./freelancer.controller";
+const router = Router();
+router.get("/", controller.discover);
+router.get("/slug/:slug", controller.publicBySlug);
+router.use(authMiddleware);
+router.get("/me", controller.mine);
+router.post("/", controller.create);
+router.get("/:id", controller.owner);
+router.patch("/:id", controller.update);
+export default router;

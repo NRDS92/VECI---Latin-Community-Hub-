@@ -20,10 +20,10 @@ The arrows show code integration, not deployment health. A separate Vite app als
 
 ## Ownership
 
-- packages/contracts/src owns shared Zod transport schemas and inferred types for auth, Business, Event and Community.
+- packages/contracts/src owns shared Zod transport schemas and inferred types for auth, Business, Event, Community and Freelancer.
 - apps/backend/src owns Express routing, validation, auth/admin middleware, domain rules, Mongoose persistence and response mapping.
 - apps/mobile/app and apps/mobile/src own Expo Router screens and feature modules.
-- Landing and Admin are separate repositories consuming the REST API. Admin currently declares Contracts 0.5.0 while this monorepo uses 0.6.0.
+- Landing and Admin are separate repositories consuming the REST API. The monorepo uses Contracts 0.7.0 as a workspace; Landing and Admin consume the published 0.7.0 package through registry-backed lockfiles.
 
 ## Request/data path
 
