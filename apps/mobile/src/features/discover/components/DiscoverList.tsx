@@ -7,6 +7,7 @@ import {
 
 import EventCard from "../../events/components/EventCard";
 import BusinessCard from "../../business/components/BusinnessCard";
+import FreelancerCard from "../../freelancer/components/FreelancerCard";
 import AdCard from "./AdCard";
 
 import { FeedItem, getFeedItemKey } from "../types/discover.types";
@@ -44,6 +45,8 @@ function DiscoverList({
       if (item.type === "business") {
         return <BusinessCard item={item} />;
       }
+
+      if (item.type === "freelancer") return <FreelancerCard item={item} />;
 
       return (
         <EventCard

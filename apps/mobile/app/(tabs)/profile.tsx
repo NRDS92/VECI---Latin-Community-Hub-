@@ -296,6 +296,16 @@ export default function ProfileScreen() {
                             <Text style={styles.secondaryText}>My Businesses</Text>
                         </TouchableOpacity>
 
+                        <TouchableOpacity style={styles.secondaryButton} onPress={() => router.push("/freelancer/my")}>
+                            <MaterialIcons name="work-outline" size={18} color="#9ca3af" />
+                            <Text style={styles.secondaryText}>My Freelancer profile</Text>
+                        </TouchableOpacity>
+
+                        <TouchableOpacity style={styles.primaryButton} onPress={() => router.push("/freelancer/create")}>
+                            <MaterialIcons name="person-add-alt" size={18} color="#fff" />
+                            <Text style={styles.primaryText}>Create Freelancer profile</Text>
+                        </TouchableOpacity>
+
                         <TouchableOpacity
                             style={styles.primaryButton}
                             onPress={() => router.push("/business/CreateBusinessScreen")}

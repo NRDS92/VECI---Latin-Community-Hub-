@@ -13,7 +13,7 @@ import { useSearchSuggestions } from "./hoooks/useSearchSuggestions";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // ✅ TYPES
-type DiscoverType = "events" | "restaurants" | "businesses";
+type DiscoverType = "events" | "restaurants" | "businesses" | "freelancers";
 
 type LocationType = {
   name: string;
@@ -61,10 +61,12 @@ export default function DiscoverScreen() {
       ? "business"
       : activeTab === "businesses"
       ? "business"
+      : activeTab === "freelancers"
+      ? "freelancers"
       : "events";
 
   const forcedCategory =
-    activeTab === "restaurants" ? "food" : selectedCategory;
+      activeTab === "restaurants" ? "food" : selectedCategory;
 
   const { data: suggestions } = useSearchSuggestions(searchInput, mappedType);
   const { data: categoriesData } = useCategories(mappedType);
