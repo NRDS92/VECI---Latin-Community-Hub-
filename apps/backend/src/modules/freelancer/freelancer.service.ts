@@ -62,7 +62,7 @@ export const updateFreelancer = async (id: string, ownerId: string, input: Updat
   if (!record) throw new AppError("Freelancer not found", 404, "NOT_FOUND");
   if (String(record.ownerId) !== ownerId) throw new AppError("Unauthorized", 403, "FORBIDDEN");
   if (record.status === "blocked") throw new AppError("This Freelancer profile is blocked", 403, "FREELANCER_BLOCKED");
-  const wasPublished = record.moderation.status === "APPROVED";
+  const previousModerationStatus = record.moderation.status;
   const { images, contact, pricing, ...scalars } = data;
   Object.assign(record, scalars);
   if (images) {
@@ -79,14 +79,21 @@ export const updateFreelancer = async (id: string, ownerId: string, input: Updat
     record.contact = next;
   }
   if (pricing !== undefined) record.pricing = pricing ?? undefined;
-  record.moderation.status = "PENDING";
-  record.moderation.reviewedBy = undefined;
-  record.moderation.reviewedAt = undefined;
-  record.moderation.rejectionComment = undefined;
+  if (previousModerationStatus === "REJECTED") {
+    record.moderation.status = "PENDING";
+    record.moderation.reviewedBy = undefined;
+    record.moderation.reviewedAt = undefined;
+    record.moderation.rejectionReason = undefined;
+    record.moderation.rejectionComment = undefined;
+  }
   await record.save();
-  if (wasPublished) {
+  if (previousModerationStatus === "APPROVED") {
     const publication = await Publication.findOne({ entityType: PUBLIC_CONTENT_TYPES.FREELANCER, entityId: String(record._id) });
-    if (publication?.status === PUBLICATION_STATUS.PUBLISHED) await unpublish(String(publication._id));
+    if (publication?.status === PUBLICATION_STATUS.PUBLISHED) {
+      publication.seoTitle = record.headline;
+      publication.seoDescription = record.description;
+      await publication.save();
+    }
   }
   return OwnerFreelancerSchema.parse(toOwnerFreelancer(record));
 };
@@ -166,6 +173,9 @@ export const moderateFreelancer = async (id: string, action: "approve" | "reject
       await record.save();
       throw error;
     }
+  } else if (action === "restore") {
+    const publication = await Publication.findOne({ entityType: PUBLIC_CONTENT_TYPES.FREELANCER, entityId });
+    if (publication && publication.status !== PUBLICATION_STATUS.PUBLISHED) await publish(String(publication._id));
   } else {
     const publication = await Publication.findOne({ entityType: PUBLIC_CONTENT_TYPES.FREELANCER, entityId });
     if (publication?.status === PUBLICATION_STATUS.PUBLISHED) await unpublish(String(publication._id));

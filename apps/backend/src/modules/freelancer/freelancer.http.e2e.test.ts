@@ -31,6 +31,16 @@ const payload = (suffix: string) => ({
   category: "repair", services: ["Bicycle repair"], cityId: "cologne", country: "Germany", serviceModes: ["mobile"],
   images: { profile: "https://images.example.test/profile.jpg" }, contact: { email: "public@example.test" },
 });
+const createAndApprove = async (suffix: string, owner: TestUser, admin: TestUser) => {
+  const create = await request("POST", "/freelancers", owner.token, payload(suffix));
+  expect(create.status).toBe(201);
+  const created = create.body.data;
+  const approval = await request("POST", `/admin/freelancers/${created.id}/approve`, admin.token);
+  expect(approval.status).toBe(200);
+  const publication = await Publication.findOne({ entityType: "FREELANCER", entityId: created.id });
+  expect(publication).not.toBeNull();
+  return { created, publication: publication! };
+};
 
 beforeAll(async () => {
   replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
@@ -50,7 +60,7 @@ beforeEach(async () => {
 });
 
 describe("Freelancer HTTP and MongoDB replica-set integration", () => {
-  it("persists privately, enforces owner access, publishes after Admin approval, and enters Discovery", async () => {
+  it("keeps an approved profile public after a headline edit and preserves its publication identity", async () => {
     const owner = await makeUser();
     const other = await makeUser();
     const admin = await makeUser("admin");
@@ -78,10 +88,132 @@ describe("Freelancer HTTP and MongoDB replica-set integration", () => {
     const mixedFeed = await request("GET", "/discover?type=all&search=Freelancer");
     expect(mixedFeed.body.data.recommended.some((item: { id: string }) => item.id === created.id)).toBe(true);
 
+    const publicationBefore = await Publication.findOne({ entityId: created.id, entityType: "FREELANCER" });
+    expect(publicationBefore).not.toBeNull();
+    const moderationBefore = await Freelancer.findById(created.id);
     const update = await request("PATCH", `/freelancers/${created.id}`, owner.token, { headline: "Updated mechanic" });
+    expect(update.status).toBe(200);
+    expect(update.body.data.moderationStatus).toBe("approved");
+
+    const publicAfter = await request("GET", `/public/content/${created.slug}`);
+    expect(publicAfter.status).toBe(200);
+    expect(publicAfter.body.data.entity.headline).toBe("Updated mechanic");
+    const feedAfter = await request("GET", "/discover?type=freelancers&city=cologne");
+    expect(feedAfter.body.data.recommended.some((item: { id: string }) => item.id === created.id)).toBe(true);
+
+    const publicationAfter = await Publication.findOne({ entityId: created.id, entityType: "FREELANCER" });
+    expect(publicationAfter?._id.toString()).toBe(publicationBefore!._id.toString());
+    expect(publicationAfter?.slug).toBe(publicationBefore!.slug);
+    expect(publicationAfter?.publishedAt?.toISOString()).toBe(publicationBefore!.publishedAt?.toISOString());
+    expect(publicationAfter?.seoTitle).toBe("Updated mechanic");
+    const freelancerAfter = await Freelancer.findById(created.id);
+    expect(freelancerAfter?.moderation.reviewedBy?.toString()).toBe(admin.id);
+    expect(freelancerAfter?.moderation.reviewedAt?.toISOString()).toBe(moderationBefore?.moderation.reviewedAt?.toISOString());
+  });
+
+  it("publishes edited profile fields and retains Discovery visibility under the updated city", async () => {
+    const owner = await makeUser();
+    const admin = await makeUser("admin");
+    const { created } = await createAndApprove("Fields", owner, admin);
+    const updatedFields = {
+      headline: "Munich bicycle specialist",
+      description: "Updated mobile and workshop bicycle repairs.",
+      services: ["Custom bicycle repair", "Bike fitting"],
+      cityId: "munich",
+      images: { profile: "https://images.example.test/munich-profile.jpg", gallery: ["https://images.example.test/workshop.jpg"] },
+      contact: { email: "updated@example.test", website: "https://example.test/services" },
+    };
+
+    const update = await request("PATCH", `/freelancers/${created.id}`, owner.token, updatedFields);
+    expect(update.status).toBe(200);
+    expect(update.body.data.moderationStatus).toBe("approved");
+    const publicResponse = await request("GET", `/public/content/${created.slug}`);
+    expect(publicResponse.status).toBe(200);
+    expect(publicResponse.body.data.entity).toMatchObject({
+      headline: updatedFields.headline,
+      description: updatedFields.description,
+      services: updatedFields.services,
+      cityId: "munich",
+      images: updatedFields.images,
+      contact: updatedFields.contact,
+    });
+    expect((await Publication.findOne({ entityId: created.id, entityType: "FREELANCER" }))?.seoDescription).toBe(updatedFields.description);
+    const filteredFeed = await request("GET", "/discover?type=freelancers&city=munich");
+    expect(filteredFeed.body.data.recommended.some((item: { id: string }) => item.id === created.id)).toBe(true);
+  });
+
+  it("keeps pending profiles private when their owner edits them", async () => {
+    const owner = await makeUser();
+    const create = await request("POST", "/freelancers", owner.token, payload("Pending"));
+    const created = create.body.data;
+    const update = await request("PATCH", `/freelancers/${created.id}`, owner.token, { headline: "Pending update" });
     expect(update.status).toBe(200);
     expect(update.body.data.moderationStatus).toBe("pending");
     expect((await request("GET", `/public/content/${created.slug}`)).status).toBe(404);
+    const feed = await request("GET", "/discover?type=freelancers&city=cologne");
+    expect(feed.body.data.recommended.some((item: { id: string }) => item.id === created.id)).toBe(false);
+  });
+
+  it("returns rejected profiles to pending review after correction", async () => {
+    const owner = await makeUser();
+    const admin = await makeUser("admin");
+    const create = await request("POST", "/freelancers", owner.token, payload("Rejected"));
+    const created = create.body.data;
+    expect((await request("POST", `/admin/freelancers/${created.id}/reject`, admin.token, { reason: "Please correct the description" })).status).toBe(200);
+    expect((await request("GET", `/public/content/${created.slug}`)).status).toBe(404);
+
+    const update = await request("PATCH", `/freelancers/${created.id}`, owner.token, { description: "Corrected description with sufficient detail." });
+    expect(update.status).toBe(200);
+    expect(update.body.data.moderationStatus).toBe("pending");
+    expect(update.body.data).not.toHaveProperty("moderationReason");
+    expect((await Freelancer.findById(created.id))?.moderation.reviewedBy).toBeUndefined();
+    expect((await Freelancer.findById(created.id))?.moderation.reviewedAt).toBeUndefined();
+    expect((await Freelancer.findById(created.id))?.moderation.rejectionReason).toBeUndefined();
+    expect((await Freelancer.findById(created.id))?.moderation.rejectionComment).toBeUndefined();
+    expect((await request("GET", `/public/content/${created.slug}`)).status).toBe(404);
+    expect((await request("POST", `/admin/freelancers/${created.id}/approve`, admin.token)).status).toBe(200);
+    expect((await request("GET", `/public/content/${created.slug}`)).status).toBe(200);
+  });
+
+  it("blocks owner edits and public access for blocked profiles; only Admin can restore", async () => {
+    const owner = await makeUser();
+    const admin = await makeUser("admin");
+    const { created } = await createAndApprove("Blocked", owner, admin);
+    const publicationBeforeBlock = await Publication.findOne({ entityId: created.id, entityType: "FREELANCER" });
+    expect((await request("POST", `/admin/freelancers/${created.id}/block`, admin.token)).status).toBe(200);
+    expect((await request("PATCH", `/freelancers/${created.id}`, owner.token, { headline: "Blocked edit" })).status).toBe(403);
+    expect((await request("GET", `/public/content/${created.slug}`)).status).toBe(404);
+    expect((await request("POST", `/admin/freelancers/${created.id}/restore`, owner.token)).status).toBe(403);
+    expect((await request("POST", `/admin/freelancers/${created.id}/restore`, admin.token)).status).toBe(200);
+    expect((await request("GET", `/public/content/${created.slug}`)).status).toBe(200);
+    const publicationAfterRestore = await Publication.findOne({ entityId: created.id, entityType: "FREELANCER" });
+    expect(publicationAfterRestore?._id.toString()).toBe(publicationBeforeBlock!._id.toString());
+    expect(publicationAfterRestore?.publishedAt?.toISOString()).toBe(publicationBeforeBlock!.publishedAt?.toISOString());
+  });
+
+  it("rejects updates from users who do not own the profile", async () => {
+    const owner = await makeUser();
+    const other = await makeUser();
+    const create = await request("POST", "/freelancers", owner.token, payload("Ownership"));
+    expect((await request("PATCH", `/freelancers/${create.body.data.id}`, other.token, { headline: "Unauthorized" })).status).toBe(403);
+    expect((await Freelancer.findById(create.body.data.id))?.headline).toBe("Independent bicycle mechanic");
+  });
+
+  it("does not require repeated approval or create duplicate publications across repeated edits", async () => {
+    const owner = await makeUser();
+    const admin = await makeUser("admin");
+    const { created, publication } = await createAndApprove("Repeated edits", owner, admin);
+    for (const [headline, displayName] of [["Mechanic update one", "Freelancer changed one"], ["Mechanic update two", "Freelancer changed two"]]) {
+      const update = await request("PATCH", `/freelancers/${created.id}`, owner.token, { headline, displayName });
+      expect(update.status).toBe(200);
+      expect(update.body.data.moderationStatus).toBe("approved");
+      expect(update.body.data.slug).toBe(created.slug);
+    }
+    const publications = await Publication.find({ entityId: created.id, entityType: "FREELANCER" });
+    expect(publications).toHaveLength(1);
+    expect(publications[0]._id.toString()).toBe(publication._id.toString());
+    expect(publications[0].slug).toBe(created.slug);
+    expect((await request("GET", `/public/content/${created.slug}`)).status).toBe(200);
   });
 
   it("enforces the Freelancer quota atomically for concurrent requests", async () => {
