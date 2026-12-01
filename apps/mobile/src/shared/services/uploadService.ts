@@ -1,3 +1,5 @@
+import { API_V1_URL } from "../../config/env";
+
 export const uploadImage = async (uri: string, token: string) => {
   const upload = async () => {
     const formData = new FormData();
@@ -9,7 +11,7 @@ export const uploadImage = async (uri: string, token: string) => {
     } as any);
 
     const res = await fetch(
-      "https://veci-api-pm1e.onrender.com/api/v1/upload",
+      `${API_V1_URL}/upload`,
       {
         method: "POST",
         headers: {
