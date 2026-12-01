@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LayoutDashboard, Calendar, Building2, Users, Settings, UsersRound } from "lucide-react";
+import { LayoutDashboard, Calendar, Building2, Users, Settings, UsersRound, BriefcaseBusiness } from "lucide-react";
 
 const menu = [
     {
@@ -23,6 +23,11 @@ const menu = [
         title: "Communities",
         href: "/admin/moderation/communities",
         icon: UsersRound,
+    },
+    {
+        title: "Freelancers",
+        href: "/admin/moderation/freelancers",
+        icon: BriefcaseBusiness,
     },
     {
         title: "Users",
