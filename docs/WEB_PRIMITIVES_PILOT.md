@@ -15,8 +15,8 @@ The relative dev dependency points to the byte-identical Integration archive in 
 
 ## Component APIs
 
-- **Text** accepts `as` (span, paragraph or h1–h6), `variant` (display, heading, body, metadata or control), heading sizes `sm|md|lg`, `tone` (default or muted), and native text attributes. The heading tag determines semantics.
-- **Button** accepts native button props, `variant="primary|secondary|ghost"`, `size="sm|md|lg"`, `leadingIcon` and `loading`. It defaults to `type="button"`. Loading retains the visible and accessible label, reports busy and disables activation. Use `type="submit"` for form submission.
+- **Text** accepts `as` (span, paragraph or h1–h6), `variant` (display, heading, body, metadata or control), heading sizes `sm|md|lg`, `tone` (default or muted), and native text attributes. The heading tag determines semantics. Metadata defaults to a span with the default text tone. Choose as="p" for a paragraph or tone="muted" for secondary copy. Metadata supplies no special HTML role.
+- **Button** accepts native button props, `variant="primary|secondary|ghost"`, `size="sm|md|lg"`, `leadingIcon` and `loading`. It defaults to `type="button"`. Loading retains the visible and accessible label and focus, exposes aria-busy and aria-disabled, and cancels activation including implicit submission. The explicit disabled prop still uses native disabled. Use `type="submit"` for form submission.
 - **IconButton** shares the button behavior and accepts `variant="secondary|ghost"`, `size="sm|md"`, a required localized `label`, an `icon`, and optional `pressed` for controlled toggles. The icon is decorative and the target remains at least 44 CSS pixels in both dimensions.
 
 The approved Bricolage Grotesque and Manrope binaries are pending Integration. This fixture uses the requested token family names with system fallback. It includes no third-party font download or alternate brand font.
@@ -26,3 +26,17 @@ The approved Bricolage Grotesque and Manrope binaries are pending Integration. T
 - Vitest passed 123 tests across 27 files, including four primitive tests. Scoped ESLint, Next route type generation, TypeScript and the Webpack production build passed.
 - A loopback production server returned HTTP 404 for the showcase. The development browser fixture passed Light and Dark rendering, Tab focus, Enter and Space, busy and disabled behavior, toggle semantics, the 44 CSS px target, en/de/es labels, 320 CSS px reflow and a 200% CSS zoom simulation.
 - Browser checks used headless Chrome with outbound requests blocked. The font family declarations fell back to the system stack. Screen-reader and browser-toolbar zoom checks remain outstanding.
+
+## V2.1B fixture and APIs
+
+- **Badge** accepts a localized `label`, `tone="neutral|success|warning|error|info"`, `size="sm|md"` and optional decorative `icon`. It is static text with the token-defined 4px radius.
+- **Avatar** accepts `src`, `initials`, `size="sm|md|lg"` and optional `loading`. Provide `label` for named image semantics or `decorative` when nearby text already conveys identity. The fallback stays within the same 32/48/64 CSS px frame through missing, loading and failed images. Images and initials are hidden from assistive technology inside the named wrapper.
+- **Divider** is a horizontal `hr`. Set `decorative` to hide the rule from assistive technology. The caller supplies spacing.
+
+The V2.1B browser regression runs with an existing Playwright installation, without adding a dependency to this repository. Start the development fixture, then point `VECI_PLAYWRIGHT_PATH` at the installed Playwright module if needed. Set `VECI_CHROME_PATH` to an existing browser executable if Playwright's browser is unavailable. Run `node tests/browser/primitives.mjs`. Optionally set `VECI_SCREENSHOT_DIR` to an existing local directory for Light and Dark captures.
+
+### V2.1B validation results
+
+- Vitest passed 133 tests in 28 files, including 10 new V2.1B cases. Scoped ESLint, Next.js route type generation, TypeScript, and the Webpack production build passed.
+- The Chrome regression verified focus and accessible name through loading, blocked repeat clicks and implicit submissions, preserved native required validation and submitter semantics, and recovered without moving focus. It also checked both themes, all three locales, 320 CSS px reflow, token badge radius, stable Avatar fallback sizing, and accessible separator semantics.
+- The built showcase returned HTTP 404. Approved font binaries remain unavailable. Browser-toolbar zoom and screen-reader speech were outside these automated checks.

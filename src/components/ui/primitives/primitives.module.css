@@ -84,11 +84,11 @@
   --label: var(--veci-component-button-ghost-text);
 }
 @media (hover: hover) {
-  .button:hover:not(:disabled) { background: var(--hover); }
+  .button:hover:not(:disabled, [data-loading]) { background: var(--hover); }
 }
-.button:active:not(:disabled), .button[aria-pressed="true"]:not(:disabled) { background: var(--pressed); }
+.button:active:not(:disabled, [data-loading]), .button[aria-pressed="true"]:not(:disabled, [data-loading]) { background: var(--pressed); }
 .button:focus-visible { outline: 2px solid var(--veci-component-button-focus); outline-offset: 3px; }
-.button:disabled {
+.button:is(:disabled, [data-loading]) {
   background: var(--veci-component-button-disabled-fill);
   color: var(--veci-component-button-disabled-text);
   cursor: not-allowed;
@@ -105,5 +105,50 @@
 @media (forced-colors: active) {
   .button { border-color: ButtonText; }
   .button:focus-visible { outline-color: Highlight; }
-  .button:disabled { border-color: GrayText; }
+  .button:is(:disabled, [data-loading]) { border-color: GrayText; }
 }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--veci-space-4);
+  max-inline-size: 100%;
+  padding: var(--veci-space-4) var(--veci-space-8);
+  border-radius: var(--veci-component-badge-radius);
+  background: var(--veci-component-badge-fill);
+  color: var(--badge-text, var(--veci-component-badge-text-neutral));
+  font-family: var(--veci-typography-metadata-family), system-ui, sans-serif;
+  font-size: var(--veci-typography-metadata-size);
+  line-height: var(--veci-typography-metadata-line-height);
+  overflow-wrap: anywhere;
+}
+.badge[data-size="md"] { padding-inline: var(--veci-space-12); font-weight: var(--veci-typography-control-weight); }
+.badge[data-tone="success"] { --badge-text: var(--veci-component-badge-text-success); }
+.badge[data-tone="warning"] { --badge-text: var(--veci-component-badge-text-warning); }
+.badge[data-tone="error"] { --badge-text: var(--veci-component-badge-text-error); }
+.badge[data-tone="info"] { --badge-text: var(--veci-component-badge-text-information); }
+
+.avatar {
+  --avatar-size: var(--veci-space-48);
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--avatar-size);
+  block-size: var(--avatar-size);
+  overflow: hidden;
+  border-radius: var(--veci-component-avatar-radius);
+  background: var(--veci-component-avatar-fill);
+  color: var(--veci-component-avatar-text);
+  font-family: var(--veci-typography-control-family), system-ui, sans-serif;
+  font-size: var(--veci-typography-control-size);
+  font-weight: var(--veci-typography-control-weight);
+}
+.avatar[data-size="sm"] { --avatar-size: var(--veci-space-32); font-size: var(--veci-typography-metadata-size); }
+.avatar[data-size="lg"] { --avatar-size: var(--veci-space-64); }
+.avatarFallback { max-inline-size: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.avatarFallback svg { inline-size: 1.25em; block-size: 1.25em; }
+.avatar img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; visibility: hidden; }
+.avatar[data-image-state="ready"] img { visibility: visible; }
+
+.divider { inline-size: 100%; margin: 0; border: 0; border-block-start: 1px solid var(--veci-component-divider-line); }

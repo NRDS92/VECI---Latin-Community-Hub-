@@ -28,3 +28,30 @@
   border-radius: var(--veci-radius-lg);
 }
 .sample { display: grid; gap: var(--veci-space-12); }
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--veci-space-8);
+  padding: var(--veci-space-12);
+  background: var(--veci-color-canvas);
+  border-radius: var(--veci-radius-sm);
+}
+.input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: var(--veci-space-8) var(--veci-space-12);
+  border: 1px solid var(--veci-color-interactive-border);
+  border-radius: var(--veci-radius-sm);
+  color: var(--veci-color-text);
+  background: var(--veci-color-surface);
+}
+.input:focus-visible { outline: 2px solid var(--veci-color-focus); outline-offset: 3px; }
+
+.avatarExample {
+  display: grid;
+  justify-items: start;
+  gap: var(--veci-space-4);
+  margin: 0;
+}

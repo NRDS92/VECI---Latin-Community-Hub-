@@ -1,7 +1,10 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowRight, Bookmark, Plus } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight, Bookmark, Check, Plus } from "lucide-react";
+import { Avatar } from "@/components/ui/primitives/Avatar";
+import { Badge } from "@/components/ui/primitives/Badge";
+import { Divider } from "@/components/ui/primitives/Divider";
 import { Button } from "@/components/ui/primitives/Button";
 import { IconButton } from "@/components/ui/primitives/IconButton";
 import { Text } from "@/components/ui/primitives/Text";
@@ -28,8 +31,36 @@ const copy = {
     icons: "Botones con icono", add: "Añadir elemento", bookmark: "Marcar elemento", count: "Acciones" },
 } as const;
 
+const sampleCopy = {
+  en: { badges: "Badges", avatars: "Avatars", separators: "Separators", before: "Meaningful section break",
+    after: "Decorative rule", pending: "Loading portrait", missing: "Community member",
+    failed: "Alex Rivera", failedState: "Image unavailable", submit: "Send preview", field: "Preview message", submissions: "Submissions",
+    labels: ["Community", "Confirmed", "Capacity nearly reached", "Unavailable", "Schedule and accessibility information"] },
+  de: { badges: "Statuskennzeichen", avatars: "Profilbilder", separators: "Trennlinien", before: "Inhaltlicher Abschnittswechsel",
+    after: "Dekorative Linie", pending: "Profilbild wird geladen", missing: "Community-Mitglied",
+    failed: "Alex Rivera", failedState: "Bild nicht verfügbar", submit: "Vorschau senden", field: "Vorschaunachricht", submissions: "Gesendet",
+    labels: ["Community", "Bestätigt", "Kapazitätsgrenze fast erreicht", "Nicht verfügbar", "Informationen zum Zeitplan und zur Barrierefreiheit"] },
+  es: { badges: "Insignias", avatars: "Avatares", separators: "Separadores", before: "Cambio de sección significativo",
+    after: "Línea decorativa", pending: "Cargando retrato", missing: "Miembro de la comunidad",
+    failed: "Alex Rivera", failedState: "Imagen no disponible", submit: "Enviar vista previa", field: "Mensaje de prueba", submissions: "Envíos",
+    labels: ["Comunidad", "Confirmado", "Aforo casi completo", "No disponible", "Información sobre horarios y accesibilidad"] },
+} as const;
+
+const tones = ["neutral", "success", "warning", "error", "info"] as const;
+const portrait = "data:image/svg+xml," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#d9d6c7"/><path d="M7 64c2-15 12-24 25-24s23 9 25 24" fill="#5b6653"/><circle cx="32" cy="27" r="13" fill="#b78236"/><path d="M19 26c0-17 26-19 26 0-5-2-9-5-12-9-3 5-9 8-14 9" fill="#212721"/></svg>',
+);
+
 export function Showcase({ lang, theme }: { lang: keyof typeof copy; theme: "light" | "dark" }) {
   const t = copy[lang];
+  const sample = sampleCopy[lang];
+  const [submissions, setSubmissions] = useState(0);
+  const [sending, setSending] = useState(false);
+  useEffect(() => {
+    if (!sending) return;
+    const completion = window.setTimeout(() => setSending(false), 3500);
+    return () => window.clearTimeout(completion);
+  }, [sending]);
   const [count, setCount] = useState(0);
   const [saved, setSaved] = useState(false);
   const increment = () => setCount(previous => previous + 1);
@@ -75,6 +106,54 @@ export function Showcase({ lang, theme }: { lang: keyof typeof copy; theme: "lig
               <IconButton icon={<Bookmark />} label={t.bookmark} pressed={saved} onClick={() => setSaved(!saved)} />
             </div>
             <Text variant="metadata" tone="muted" role="status">{t.count}: {count}</Text>
+            <form className={styles.sample} onSubmit={event => {
+              event.preventDefault();
+              if (sending) return;
+              setSubmissions(previous => previous + 1);
+              setSending(true);
+            }}>
+              <label className={styles.sample}>
+                <Text variant="control">{sample.field}</Text>
+                <input className={styles.input} name="message" required defaultValue="VECI" />
+              </label>
+              <div className={styles.controls}>
+                <Button type="submit" loading={sending}>{sample.submit}</Button>
+                <Text variant="metadata" tone="muted" role="status">{sample.submissions}: {submissions}</Text>
+              </div>
+            </form>
+          </section>
+          <section className={styles.panel} aria-labelledby="sample-badges">
+            <Text as="h2" id="sample-badges" variant="heading" size="sm">{sample.badges}</Text>
+            <div className={styles.badges}>
+              {tones.map((tone, index) => <Badge key={tone} tone={tone} label={sample.labels[index]}
+                size={index % 2 === 0 ? "md" : "sm"} icon={tone === "success" ? <Check /> : undefined} />)}
+            </div>
+          </section>
+          <section className={styles.panel} aria-labelledby="sample-avatars">
+            <Text as="h2" id="sample-avatars" variant="heading" size="sm">{sample.avatars}</Text>
+            <div className={styles.controls}>
+              <figure className={styles.avatarExample}>
+                <Avatar src={portrait} decorative size="lg" initials="LV" />
+                <Text as="span" variant="metadata">Lucía Vega</Text>
+              </figure>
+              <figure className={styles.avatarExample}>
+                <Avatar loading size="md" decorative />
+                <Text variant="metadata">{sample.pending}</Text>
+              </figure>
+              <figure className={styles.avatarExample}>
+                <Avatar size="sm" decorative />
+                <Text variant="metadata">{sample.missing}</Text>
+              </figure>
+              <figure className={styles.avatarExample}>
+                <Avatar src="data:image/png;base64,AAAA" size="md" initials="AR" label={sample.failed} />
+                <Text variant="metadata">{sample.failedState}</Text>
+              </figure>
+            </div>
+            <Text as="h3" variant="heading" size="sm">{sample.separators}</Text>
+            <Text as="p" variant="metadata">{sample.before}</Text>
+            <Divider />
+            <Text as="p" variant="metadata">{sample.after}</Text>
+            <Divider decorative />
           </section>
         </div>
       </div>

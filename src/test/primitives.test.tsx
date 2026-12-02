@@ -26,7 +26,7 @@ describe("VECI primitives", () => {
     render(<><Button loading onClick={click}>Saving</Button><Button disabled onClick={click}>Unavailable</Button></>);
     const busy = screen.getByRole("button", { name: "Saving", busy: true });
     const blocked = screen.getByRole("button", { name: "Unavailable" });
-    expect(busy).toBeDisabled();
+    expect(busy).toHaveAttribute("aria-disabled", "true");
     expect(blocked).toBeDisabled();
     fireEvent.click(busy);
     fireEvent.click(blocked);
