@@ -37,6 +37,7 @@
     "@types/node": "^26.6.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@veci/design-tokens": "file:vendor/veci-design-tokens-1.0.0.tgz",
     "@vitejs/plugin-react": "^6.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
