@@ -1,8 +1,8 @@
 import { api } from "../../../api/clients";
 import type { CreateFreelancerRequest } from "@ndrs92/contracts";
-import { createFreelancer } from "./freelancer.api";
+import { createFreelancer, deleteFreelancer } from "./freelancer.api";
 
-jest.mock("../../../api/clients", () => ({ api: { post: jest.fn(), patch: jest.fn(), get: jest.fn() } }));
+jest.mock("../../../api/clients", () => ({ api: { post: jest.fn(), patch: jest.fn(), get: jest.fn(), delete: jest.fn() } }));
 
 const request: CreateFreelancerRequest = {
   displayName: "Ana Services", headline: "Independent home services", description: "Repairs and maintenance.",
@@ -28,5 +28,17 @@ describe("Freelancer API client", () => {
   it("rejects invalid inputs before issuing an HTTP request", async () => {
     await expect(createFreelancer({ ...request, images: { profile: "not-a-url" } } as never)).rejects.toThrow();
     expect(api.post).not.toHaveBeenCalled();
+  });
+
+  it("deletes a Freelancer using its encoded owner endpoint and handles 204 without a body", async () => {
+    (api.delete as jest.Mock).mockResolvedValue({ status: 204, data: undefined });
+    await expect(deleteFreelancer("profile/one")).resolves.toBeUndefined();
+    expect(api.delete).toHaveBeenCalledWith("/freelancers/profile%2Fone");
+  });
+
+  it.each([401, 403, 404])("propagates HTTP %s so the screen can show an actionable error", async (status) => {
+    const failure = { response: { status } };
+    (api.delete as jest.Mock).mockRejectedValue(failure);
+    await expect(deleteFreelancer("freelancer-1")).rejects.toBe(failure);
   });
 });

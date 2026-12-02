@@ -33,6 +33,10 @@ export async function getFreelancerById(id: string): Promise<OwnerFreelancer> {
   return OwnerFreelancerResponseSchema.parse(response.data).data;
 }
 
+export async function deleteFreelancer(id: string): Promise<void> {
+  await api.delete(`/freelancers/${encodeURIComponent(id)}`);
+}
+
 export async function getPublicFreelancerBySlug(slug: string): Promise<PublicFreelancer> {
   const response = await axios.get(`${API_V1_URL}/public/content/${encodeURIComponent(slug)}`, { timeout: 15000 });
   if (response.data?.success !== true || response.data?.data?.publication?.entityType !== "FREELANCER") throw new Error("Expected a public Freelancer publication");
