@@ -10,8 +10,9 @@ export const create = catchAsync(async (req: Request, res: Response) => res.stat
 export const mine = catchAsync(async (req: Request, res: Response) => res.json({ success: true, data: await service.getMyFreelancers(userId(req)) }));
 export const owner = catchAsync(async (req: Request, res: Response) => res.json({ success: true, data: await service.getOwnerFreelancer(param(req, "id"), userId(req)) }));
 export const update = catchAsync(async (req: Request, res: Response) => res.json({ success: true, data: await service.updateFreelancer(param(req, "id"), userId(req), req.body) }));
-export const publicBySlug = catchAsync(async (req: Request, res: Response) => { res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300"); res.json({ success: true, data: await service.getPublicFreelancer(param(req, "slug")) }); });
-export const discover = catchAsync(async (req: Request, res: Response) => { const query = querySchema.parse(req.query); const data = await service.discoverFreelancers(query); res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300"); res.json({ success: true, data }); });
+export const remove = catchAsync(async (req: Request, res: Response) => { await service.deleteFreelancer(param(req, "id"), userId(req)); res.status(204).end(); });
+export const publicBySlug = catchAsync(async (req: Request, res: Response) => { res.setHeader("Cache-Control", "no-store"); res.json({ success: true, data: await service.getPublicFreelancer(param(req, "slug")) }); });
+export const discover = catchAsync(async (req: Request, res: Response) => { const query = querySchema.parse(req.query); const data = await service.discoverFreelancers(query); res.setHeader("Cache-Control", "no-store"); res.json({ success: true, data }); });
 export const adminList = catchAsync(async (req: Request, res: Response) => res.json({ success: true, data: await service.listFreelancersForAdmin(req.query.status === "pending") }));
 export const adminPending = catchAsync(async (_req: Request, res: Response) => res.json({ success: true, data: await service.listFreelancersForAdmin(true) }));
 const rejectionSchema = z.object({ reason: z.string().trim().min(3).max(1000) }).strict();

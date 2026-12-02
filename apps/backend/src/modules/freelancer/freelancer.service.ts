@@ -4,6 +4,7 @@ import {
   type ParsedCreateFreelancerRequest, type UpdateFreelancerRequest,
 } from "@ndrs92/contracts";
 import { Freelancer } from "./freelancer.model";
+import { User } from "../users/user.model";
 import { toOwnerFreelancer, toPublicFreelancer } from "./freelancer.mapper";
 import { AppError } from "../../shared/errors/AppError";
 import { generateUniqueSlug } from "../../shared/slug/slug.service";
@@ -96,6 +97,42 @@ export const updateFreelancer = async (id: string, ownerId: string, input: Updat
     }
   }
   return OwnerFreelancerSchema.parse(toOwnerFreelancer(record));
+};
+
+/**
+ * Deletes a Freelancer and its public publication atomically. Updating the
+ * owner's quota lock serializes this release with concurrent profile creates.
+ */
+export const deleteFreelancer = async (id: string, ownerId: string): Promise<void> => {
+  const freelancerId = objectId(id);
+  const authenticatedOwnerId = objectId(ownerId);
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      const record = await Freelancer.findById(freelancerId).session(session);
+      if (!record) throw new AppError("Freelancer not found", 404, "NOT_FOUND");
+      if (!record.ownerId.equals(authenticatedOwnerId)) throw new AppError("Unauthorized", 403, "FORBIDDEN");
+
+      // Share the same write lock used by reserveResourceQuota before releasing
+      // the Freelancer slot, so a concurrent create is serialized by MongoDB.
+      const owner = await User.findByIdAndUpdate(
+        authenticatedOwnerId,
+        { $inc: { resourceQuotaLockVersion: 1 } },
+        { returnDocument: "after", session },
+      );
+      if (!owner) throw new AppError("User not found", 404, "USER_NOT_FOUND");
+
+      const deletion = await Freelancer.deleteOne({ _id: freelancerId, ownerId: authenticatedOwnerId }, { session });
+      if (deletion.deletedCount !== 1) throw new AppError("Freelancer not found", 404, "NOT_FOUND");
+
+      await Publication.deleteOne(
+        { entityType: PUBLIC_CONTENT_TYPES.FREELANCER, entityId: String(freelancerId) },
+        { session },
+      );
+    });
+  } finally {
+    await session.endSession();
+  }
 };
 
 export const getPublicFreelancer = async (slug: string) => {

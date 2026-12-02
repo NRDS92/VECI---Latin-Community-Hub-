@@ -34,6 +34,10 @@ export const getDiscoverFeed = async (req: Request, res: Response) => {
       date,
     });
 
+    if (type === "freelancers" || type === "all") {
+      res.setHeader("Cache-Control", "no-store");
+    }
+
     res.json({
       success: true,
       data,

@@ -10,6 +10,8 @@ import {
 import {
     resolveBySlug,
 } from "./public-content.resolver";
+import { PUBLIC_CONTENT_TYPES } from "../constants/public-content.types";
+import { AppError } from "../../errors/AppError";
 
 
 export const getPublicContentBySlug =
@@ -42,10 +44,19 @@ export const getPublicContentBySlug =
             }
 
 
-            const result =
-                await resolveBySlug(
-                    slugParam
-                );
+            let result: Awaited<ReturnType<typeof resolveBySlug>>;
+            try {
+                result = await resolveBySlug(slugParam);
+            } catch (error) {
+                if (error instanceof AppError && error.statusCode === 404) {
+                    res.setHeader("Cache-Control", "no-store");
+                }
+                throw error;
+            }
+
+            if (result.publication.entityType === PUBLIC_CONTENT_TYPES.FREELANCER) {
+                res.setHeader("Cache-Control", "no-store");
+            }
 
 
             res.json({
