@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   CalendarDays,
   ChevronDown,
@@ -86,6 +86,8 @@ export default function DiscoveryTabs({
   const [showLocationSelector, setShowLocationSelector] =
     useState(false);
 
+  const locationTrigger = useRef<HTMLButtonElement>(null);
+
   const categories =
     activeType === "events"
       ? eventCategories
@@ -108,17 +110,6 @@ export default function DiscoveryTabs({
 
   const locationLabel = location?.city || "Ciudad";
 
-  const categoryLabel =
-    categories.find((item) => item.value === selectedCategory)
-      ?.label ?? "Categoría";
-
-  const dateLabel = date
-    ? new Date(`${date}T12:00:00`).toLocaleDateString("es-ES", {
-        day: "numeric",
-        month: "short",
-      })
-    : "Fecha";
-
   const locationButton = (
     <button
       type="button"
@@ -126,9 +117,10 @@ export default function DiscoveryTabs({
         setShowLocationSelector((previous) => !previous)
       }
       aria-expanded={showLocationSelector}
-      aria-controls="discovery-location-panel"
+      ref={locationTrigger}
+      aria-controls={showLocationSelector ? "discovery-location-panel" : undefined}
       aria-label={`Seleccionar ciudad. Actual: ${locationLabel}`}
-      className="flex min-w-0 items-center justify-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-[#111827] transition hover:bg-gray-50"
+      className="flex min-h-11 w-full min-w-0 items-center justify-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-[#111827] transition hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900"
     >
       <MapPin size={17} className="shrink-0 text-gray-500" />
       <span className="max-w-28 truncate">{locationLabel}</span>
@@ -142,7 +134,7 @@ export default function DiscoveryTabs({
   );
 
   const dateControl = (
-    <label className="flex min-w-0 items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-2.5 transition hover:bg-gray-50">
+    <label className="flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-2.5 transition hover:bg-gray-50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-gray-900">
       <CalendarDays
         size={17}
         className="shrink-0 text-gray-500"
@@ -160,7 +152,7 @@ export default function DiscoveryTabs({
   );
 
   const categoryControl = (
-    <label className="flex min-w-0 flex-1 items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-2.5">
+    <label className="col-span-2 flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-gray-900 sm:col-span-1">
       <SlidersHorizontal
         size={17}
         className="shrink-0 text-gray-500"
@@ -185,149 +177,111 @@ export default function DiscoveryTabs({
     </label>
   );
 
+  const closeLocationSelector = () => {
+    setShowLocationSelector(false);
+    locationTrigger.current?.focus();
+  };
+
   return (
     <section
       aria-label="Filtros de descubrimiento"
       className="relative z-20 w-full px-4 py-4 sm:px-6 sm:py-6 md:py-8"
     >
-      <div className="mx-auto w-full max-w-7xl">
-        {/* MOBILE */}
-        <div className="space-y-3 md:hidden">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 xl:w-fit xl:flex-row xl:items-center xl:rounded-full xl:border xl:border-white/80 xl:bg-white/90 xl:p-1.5 xl:shadow-sm">
+        <div
+          className="grid grid-cols-2 rounded-2xl border border-gray-200/80 bg-white p-1 shadow-sm sm:grid-cols-4 xl:rounded-full xl:border-0 xl:bg-gray-100/80 xl:shadow-none"
+          role="group"
+          aria-label="Tipo de contenido"
+        >
+          {tabs.map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              onClick={() => handleTypeChange(tab.value)}
+              aria-pressed={activeType === tab.value}
+              className={`min-h-11 rounded-xl px-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 sm:px-4 xl:rounded-full ${
+                activeType === tab.value
+                  ? "bg-[#111827] text-white shadow-sm"
+                  : "text-gray-600 hover:bg-gray-50 hover:text-[#111827]"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)] xl:grid-cols-[auto_10rem_13rem]">
           <div
-            className="grid grid-cols-3 rounded-2xl border border-gray-200/80 bg-white p-1 shadow-sm"
-            role="group"
-            aria-label="Tipo de contenido"
+            className="min-w-0"
+            onBlur={(event) => {
+              if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+                setShowLocationSelector(false);
+              }
+            }}
+            onKeyDown={(event) => {
+              if (showLocationSelector && event.key === "Escape" && !event.defaultPrevented) {
+                event.stopPropagation();
+                closeLocationSelector();
+              }
+            }}
           >
-            {tabs.map((tab) => {
-              const active = activeType === tab.value;
-
-              return (
-                <button
-                  key={tab.value}
-                  type="button"
-                  onClick={() => handleTypeChange(tab.value)}
-                  aria-pressed={active}
-                  className={`min-h-11 rounded-xl px-2 text-sm font-semibold transition-colors ${
-                    active
-                      ? "bg-[#111827] text-white shadow-sm"
-                      : "text-gray-600 hover:bg-gray-50 hover:text-[#111827]"
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
             {locationButton}
-            {dateControl}
-          </div>
 
+            {showLocationSelector && (
+              <>
+                <div
+                  aria-hidden="true"
+                  className="fixed inset-0 z-40 bg-black/20 md:bg-transparent"
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={closeLocationSelector}
+                />
+                <div
+                  id="discovery-location-panel"
+                  className="absolute left-4 right-4 top-full z-50 mt-1 rounded-2xl border border-gray-200 bg-white p-4 shadow-xl sm:left-auto sm:right-6 sm:w-[min(420px,calc(100vw-3rem))] md:left-1/2 md:right-auto md:w-[420px] md:-translate-x-1/2"
+                >
+                  <div className="mb-3 flex items-center justify-between">
+                    <h2 className="text-sm font-semibold text-[#111827]">
+                      ¿Dónde quieres descubrir?
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={closeLocationSelector}
+                      aria-label="Cerrar"
+                      className="rounded-full p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
+
+                  <LocationSelector
+                    value={location}
+                    onChange={(nextLocation) => {
+                      onLocationChange(nextLocation);
+                      if (nextLocation) closeLocationSelector();
+                    }}
+                    compact
+                    showMap={false}
+                  />
+
+                  {location && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onLocationChange(null);
+                        closeLocationSelector();
+                      }}
+                      className="mt-3 w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+                    >
+                      Quitar ciudad
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+          {dateControl}
           {categoryControl}
         </div>
-
-        {/* DESKTOP */}
-        <div className="hidden md:flex md:justify-center">
-          <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/80 bg-white/90 p-1.5 shadow-[0_4px_20px_rgba(17,24,39,0.10)] backdrop-blur-xl">
-            {locationButton}
-
-            <div className="mx-1 h-7 w-px shrink-0 bg-gray-200" />
-
-            {dateControl}
-
-            <div className="mx-1 h-7 w-px shrink-0 bg-gray-200" />
-
-            <div
-              className="flex shrink-0 items-center rounded-full bg-gray-100/80 p-1"
-              role="group"
-              aria-label="Tipo de contenido"
-            >
-              {tabs.map((tab) => {
-                const active = activeType === tab.value;
-
-                return (
-                  <button
-                    key={tab.value}
-                    type="button"
-                    onClick={() => handleTypeChange(tab.value)}
-                    aria-pressed={active}
-                    className={`min-h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition-all ${
-                      active
-                        ? "bg-[#111827] text-white shadow-sm"
-                        : "text-gray-600 hover:text-[#111827]"
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="mx-1 h-7 w-px shrink-0 bg-gray-200" />
-
-            <div className="w-52 shrink-0">
-              {categoryControl}
-            </div>
-          </div>
-        </div>
-
-        {/* LOCATION POPOVER */}
-        {showLocationSelector && (
-          <>
-            <button
-              type="button"
-              aria-label="Cerrar selector de ciudad"
-              className="fixed inset-0 z-40 cursor-default bg-black/20 md:bg-transparent"
-              onClick={() => setShowLocationSelector(false)}
-            />
-
-            <div
-              id="discovery-location-panel"
-              className="absolute left-4 right-4 top-full z-50 mt-1 rounded-2xl border border-gray-200 bg-white p-4 shadow-xl sm:left-auto sm:right-6 sm:w-[min(420px,calc(100vw-3rem))] md:left-1/2 md:right-auto md:w-[420px] md:-translate-x-1/2"
-            >
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-sm font-semibold text-[#111827]">
-                  ¿Dónde quieres descubrir?
-                </h2>
-                <button
-                  type="button"
-                  onClick={() => setShowLocationSelector(false)}
-                  aria-label="Cerrar"
-                  className="rounded-full p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
-                >
-                  <X size={18} />
-                </button>
-              </div>
-
-              <LocationSelector
-                value={location}
-                onChange={(nextLocation) => {
-                  onLocationChange(nextLocation);
-
-                  if (nextLocation) {
-                    setShowLocationSelector(false);
-                  }
-                }}
-                compact
-                showMap={false}
-              />
-
-              {location && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onLocationChange(null);
-                    setShowLocationSelector(false);
-                  }}
-                  className="mt-3 w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
-                >
-                  Quitar ciudad
-                </button>
-              )}
-            </div>
-          </>
-        )}
       </div>
     </section>
   );
