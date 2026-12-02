@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const apiMock = vi.hoisted(() => ({ post: vi.fn(), patch: vi.fn(), get: vi.fn() }));
+const apiMock = vi.hoisted(() => ({ post: vi.fn(), patch: vi.fn(), get: vi.fn(), delete: vi.fn() }));
 vi.mock("@/lib/api", () => ({ default: apiMock }));
 
 import api from "@/lib/api";
@@ -25,5 +25,32 @@ describe("freelancerService", () => {
     vi.mocked(api.patch).mockResolvedValue({ data: { success: true, data: { ...owner, headline: "Updated" } } } as never);
     await expect(freelancerService.update("freelancer-1", { headline: "Updated" })).resolves.toMatchObject({ headline: "Updated" });
     expect(api.patch).toHaveBeenCalledWith("/freelancers/freelancer-1", { headline: "Updated" });
+  });
+
+  it("deletes an owner profile through the authenticated API client and accepts a 204 response", async () => {
+    vi.mocked(api.delete).mockResolvedValue({ status: 204, data: undefined } as never);
+    await expect(freelancerService.delete("freelancer/one")).resolves.toBeUndefined();
+    expect(api.delete).toHaveBeenCalledWith("/freelancers/freelancer%2Fone");
+  });
+
+  it.each([401, 403, 404, undefined])("propagates delete failures without hiding status %s", async (status) => {
+    const failure = status === undefined ? new Error("offline") : { response: { status } };
+    vi.mocked(api.delete).mockRejectedValue(failure);
+    await expect(freelancerService.delete("freelancer-1")).rejects.toBe(failure);
+  });
+
+  it("does not cache public Freelancer detail fetches", async () => {
+    const originalFetch = globalThis.fetch;
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 404 });
+    globalThis.fetch = fetchMock;
+    try {
+      await expect(freelancerService.publicBySlug("ana professional")).rejects.toThrow("(404)");
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining("/public/content/ana%20professional"),
+        { cache: "no-store" },
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });
