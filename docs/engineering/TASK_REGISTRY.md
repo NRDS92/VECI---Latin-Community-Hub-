@@ -1,0 +1,17 @@
+# Task registry
+
+Integration is the sole writer. Agents submit handoffs and dependency requests with the task ID. Integration records the request, assigns the resource owner and updates dependents. Registry states are READY, IN_PROGRESS, BLOCKED, REVIEW, INTEGRATED and COMPLETED. READY means workspace and dependencies are verified. INTEGRATED means the authorized integration has landed. COMPLETED means acceptance evidence is recorded.
+
+| Task | Owner | Repo and write scope | Branch and checkout | Contracts | Objective and acceptance |
+| --- | --- | --- | --- | --- | --- |
+| VECI-BE-001 | Backend Engineer | Monorepo, `apps/backend/**` | [Worktree registry](WORKTREE_REGISTRY.md) | 0.7.0 | Communities Phase 0 technical stabilization. Review lifecycle, permissions, Event registration and reference integrity. Deliver focused coverage of accepted behaviors. |
+| VECI-WEB-001 | Web UX/UI Engineer | Landing product files | [Worktree registry](WORKTREE_REGISTRY.md) | 0.7.0 | Web UX/UI optimization. Demonstrate responsive, keyboard and localized UX for the approved scope. |
+| VECI-MOB-001 | Mobile UX/UI Engineer | Monorepo, `apps/mobile/**` | [Worktree registry](WORKTREE_REGISTRY.md) | 0.7.0 | Mobile UX/UI optimization. Demonstrate native navigation, accessible controls and device evidence for the approved scope. |
+
+Statuses and workspace blockers are recorded in the worktree registry. The tasks have no intended overlapping source edits. Root lockfiles, CI, shared docs and token artifacts require Integration or the designated owner. Contracts changes go through a dependency request. Web and Mobile can start with validated fixtures after their workspace is authorized. Live write checks depend on isolation and compatible API behavior.
+
+- **VECI-BE-001** uses `veci-backend-engineering`, product rules and the environment guide. Run root build and targeted Jest under the Community module with local disposable MongoMemory. Land changes through an authorized Backend PR and notify clients of externally visible behavior changes.
+- **VECI-WEB-001** uses `veci-web-ux`, Landing AGENTS and the design policy. Run Next typegen, TypeScript, Vitest, lint and Webpack build, then collect browser evidence against mocks or isolated API. Coordinate any required contract or lifecycle change before cross-client verification.
+- **VECI-MOB-001** uses `veci-mobile-ux`, Mobile AGENTS and the design policy. Run Mobile Jest, type-check, lint and Android export. Keep the existing Freelancer deletion prerequisite visible and align integration with its authorized landing order.
+
+All workstreams use `veci-task-handoff` and the [integration protocol](INTEGRATION_PROTOCOL.md). This registry prepares the tasks without starting feature work.

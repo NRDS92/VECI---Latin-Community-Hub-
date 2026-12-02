@@ -1,0 +1,9 @@
+# Worktree registry
+
+| Task | Owner | Repo | Branch | Base commit | Worktree path | Write scope | Status |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| VECI-BE-001 | Backend Engineer | Monorepo | `codex/veci-be-001` | `6da191e354acb3a577003f503b53bb9cd6646a01` | `C:/Users/acami/.codex/worktrees/veci-be/monorepo` | `apps/backend/**` | READY for code and isolated fixtures. External writes blocked pending service validation. |
+| VECI-MOB-001 | Mobile UX/UI Engineer | Monorepo | `codex/veci-mob-001` | `6da191e354acb3a577003f503b53bb9cd6646a01` | `C:/Users/acami/.codex/worktrees/veci-mob/monorepo` | `apps/mobile/**` | READY for code and fixtures. Device and live-write validation depend on an isolated API. |
+| VECI-WEB-001 | Web UX/UI Engineer | Landing | `codex/veci-web-001` | `c737fde4f274969e26ccfe630ec09657b8ec2613` | `C:/Users/acami/.codex/worktrees/veci-web/landing` | Landing product files | READY for code and fixtures. Live-write validation depends on an isolated API. |
+
+These assignments reserve the paths and describe workstream readiness. Confirm workspace write authorization in each new Codex session before editing. Integration updates this registry. Create Admin and Contracts worktrees when assigned tasks need isolated concurrent writers. Preserve the existing Contracts candidate and all legacy checkouts. The old Freelancer branches are already ancestors of fetched main. No long-lived integration branch is needed for these workstreams.
