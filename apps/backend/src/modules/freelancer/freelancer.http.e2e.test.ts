@@ -19,7 +19,8 @@ let server: Server;
 let base = "";
 const request = async (method: string, path: string, token?: string, body?: unknown) => {
   const response = await fetch(`${base}${path}`, { method, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...(body !== undefined ? { "content-type": "application/json" } : {}) }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
-  return { status: response.status, body: await response.json() as ApiResponse };
+  const responseText = await response.text();
+  return { status: response.status, cacheControl: response.headers.get("cache-control"), body: responseText ? JSON.parse(responseText) as ApiResponse : {} as ApiResponse };
 };
 const makeUser = async (role: "user" | "admin" = "user"): Promise<TestUser> => {
   const id = new mongoose.Types.ObjectId().toString();
@@ -79,6 +80,7 @@ describe("Freelancer HTTP and MongoDB replica-set integration", () => {
     expect((await request("POST", `/admin/freelancers/${created.id}/approve`, admin.token)).status).toBe(200);
     const publicContent = await request("GET", `/public/content/${created.slug}`);
     expect(publicContent.status).toBe(200);
+    expect(publicContent.cacheControl).toBe("no-store");
     expect(publicContent.body.data.entity).toMatchObject({ id: created.id, category: "repair" });
     expect(publicContent.body.data.entity).not.toHaveProperty("ownerId");
     expect(publicContent.body.data.entity.contact.email).toBe("public@example.test");
@@ -234,5 +236,136 @@ describe("Freelancer HTTP and MongoDB replica-set integration", () => {
     const created = await request("POST", "/freelancers", owner.token, payload("Privacy"));
     expect(created.body.data.contact.email).toBe("public@example.test");
     expect(created.body.data).not.toHaveProperty("accountEmail");
+  });
+
+  it("deletes an owner's pending profile and releases the FREE Freelancer slot", async () => {
+    const owner = await makeUser();
+    const created = await request("POST", "/freelancers", owner.token, payload("Delete pending"));
+    expect(created.status).toBe(201);
+    expect(created.body!.data.moderationStatus).toBe("pending");
+
+    const deleted = await request("DELETE", `/freelancers/${created.body!.data.id}`, owner.token);
+    expect(deleted.status).toBe(204);
+    expect(deleted.body).toEqual({});
+    expect(await Freelancer.countDocuments({ ownerId: owner.id })).toBe(0);
+    expect((await request("GET", `/freelancers/${created.body!.data.id}`, owner.token)).status).toBe(404);
+
+    const replacement = await request("POST", "/freelancers", owner.token, payload("Delete replacement"));
+    expect(replacement.status).toBe(201);
+    expect(await Freelancer.countDocuments({ ownerId: owner.id })).toBe(1);
+  });
+
+  it("deletes an approved profile and publication so public detail and Discovery stop returning it", async () => {
+    const owner = await makeUser();
+    const admin = await makeUser("admin");
+    const { created, publication } = await createAndApprove("Delete approved", owner, admin);
+    const unrelatedPublicationId = new mongoose.Types.ObjectId().toString();
+    const unrelatedPublication = await Publication.create({
+      entityType: "BUSINESS",
+      entityId: unrelatedPublicationId,
+      status: "PUBLISHED",
+      slug: `unrelated-business-${unrelatedPublicationId}`,
+    });
+    expect((await request("GET", `/public/content/${publication.slug}`)).status).toBe(200);
+    expect((await request("GET", "/discover?type=freelancers")).body!.data.recommended.some((item: { id: string }) => item.id === created.id)).toBe(true);
+
+    const deleted = await request("DELETE", `/freelancers/${created.id}`, owner.token);
+    expect(deleted.status).toBe(204);
+    expect(await Freelancer.findById(created.id)).toBeNull();
+    expect(await Publication.findOne({ entityType: "FREELANCER", entityId: created.id })).toBeNull();
+    expect(await Publication.findById(unrelatedPublication._id)).not.toBeNull();
+    expect((await request("GET", `/public/content/${publication.slug}`)).status).toBe(404);
+    expect((await request("GET", `/public/content/${publication.slug}`)).cacheControl).toBe("no-store");
+    expect((await request("GET", `/freelancers/slug/${publication.slug}`)).status).toBe(404);
+    expect((await request("GET", `/freelancers/slug/${publication.slug}`)).cacheControl).toBe("no-store");
+    const directDiscovery = await request("GET", "/freelancers");
+    expect(directDiscovery.cacheControl).toBe("no-store");
+    expect(directDiscovery.body!.data.items.some((item: { id: string }) => item.id === created.id)).toBe(false);
+    expect((await request("GET", "/discover?type=freelancers")).body!.data.recommended.some((item: { id: string }) => item.id === created.id)).toBe(false);
+    expect((await request("GET", "/discover?type=freelancers")).cacheControl).toBe("no-store");
+  });
+
+  it("allows owner deletion of rejected and blocked profiles", async () => {
+    const owner = await makeUser();
+    const admin = await makeUser("admin");
+    const rejected = await request("POST", "/freelancers", owner.token, payload("Delete rejected"));
+    expect((await request("POST", `/admin/freelancers/${rejected.body!.data.id}/reject`, admin.token, { reason: "Please improve this profile" })).status).toBe(200);
+    expect((await request("DELETE", `/freelancers/${rejected.body!.data.id}`, owner.token)).status).toBe(204);
+
+    const approved = await request("POST", "/freelancers", owner.token, payload("Delete blocked"));
+    expect((await request("POST", `/admin/freelancers/${approved.body!.data.id}/approve`, admin.token)).status).toBe(200);
+    expect((await request("POST", `/admin/freelancers/${approved.body!.data.id}/block`, admin.token)).status).toBe(200);
+    expect((await request("DELETE", `/freelancers/${approved.body!.data.id}`, owner.token)).status).toBe(204);
+    expect(await Publication.findOne({ entityType: "FREELANCER", entityId: approved.body!.data.id })).toBeNull();
+  });
+
+  it("requires authentication, enforces ownership, validates IDs, and returns 404 for missing profiles", async () => {
+    const owner = await makeUser();
+    const other = await makeUser();
+    const created = await request("POST", "/freelancers", owner.token, payload("Delete access"));
+    const id = created.body!.data.id as string;
+
+    expect((await request("DELETE", `/freelancers/${id}`)).status).toBe(401);
+    expect((await request("DELETE", `/freelancers/${id}`, other.token)).status).toBe(403);
+    expect((await request("GET", `/freelancers/${id}`, owner.token)).status).toBe(200);
+    expect((await request("DELETE", "/freelancers/not-an-object-id", owner.token)).status).toBe(400);
+    expect((await request("DELETE", `/freelancers/${new mongoose.Types.ObjectId()}`, owner.token)).status).toBe(404);
+    expect(await Freelancer.findById(id)).not.toBeNull();
+  });
+
+  it("rolls back both profile and publication when publication deletion fails", async () => {
+    const owner = await makeUser();
+    const admin = await makeUser("admin");
+    const { created, publication } = await createAndApprove("Delete rollback", owner, admin);
+    const deletePublication = jest.spyOn(Publication, "deleteOne").mockRejectedValueOnce(new Error("synthetic publication delete failure"));
+    let response: Awaited<ReturnType<typeof request>>;
+    try {
+      response = await request("DELETE", `/freelancers/${created.id}`, owner.token);
+    } finally {
+      deletePublication.mockRestore();
+    }
+
+    expect(response!.status).toBe(500);
+    expect(await Freelancer.findById(created.id)).not.toBeNull();
+    expect(await Publication.findById(publication._id)).not.toBeNull();
+    expect((await User.findById(owner.id).select("+resourceQuotaLockVersion"))?.resourceQuotaLockVersion).toBe(1);
+  });
+
+  it("serializes concurrent deletion and creation without exceeding the Freelancer quota", async () => {
+    const owner = await makeUser();
+    const existing = await request("POST", "/freelancers", owner.token, payload("Delete concurrent"));
+    const [deleted, created] = await Promise.all([
+      request("DELETE", `/freelancers/${existing.body!.data.id}`, owner.token),
+      request("POST", "/freelancers", owner.token, payload("Create concurrent")),
+    ]);
+
+    expect(deleted.status).toBe(204);
+    expect([201, 409]).toContain(created.status);
+    expect(await Freelancer.countDocuments({ ownerId: owner.id })).toBeLessThanOrEqual(1);
+    if (created.status === 409) {
+      expect(created.body!.code).toBe("RESOURCE_LIMIT_REACHED");
+      expect((await request("POST", "/freelancers", owner.token, payload("Create after delete"))).status).toBe(201);
+    }
+  });
+
+  it("deletes only Freelancer data and leaves Business and Community quota records intact", async () => {
+    const owner = await makeUser();
+    const ownerObjectId = new mongoose.Types.ObjectId(owner.id);
+    const created = await request("POST", "/freelancers", owner.token, payload("Delete cross quota"));
+    const business = await Business.create({
+      name: "Retained Business", slug: `retained-business-${new mongoose.Types.ObjectId()}`, category: "food", owner: ownerObjectId,
+      images: { profile: "https://example.test/business.jpg", gallery: [] }, location: { cityId: "cologne" },
+    });
+    const community = await Community.create({
+      name: "Retained Community", slug: `retained-community-${new mongoose.Types.ObjectId()}`, cityId: "cologne", country: "Germany",
+      owner: ownerObjectId, membershipPolicy: "open", memberCount: 1,
+    });
+
+    expect((await request("DELETE", `/freelancers/${created.body!.data.id}`, owner.token)).status).toBe(204);
+    expect(await Business.countDocuments({ _id: business._id, owner: ownerObjectId })).toBe(1);
+    expect(await Community.countDocuments({ _id: community._id, owner: ownerObjectId })).toBe(1);
+    expect(await Freelancer.countDocuments({ ownerId: ownerObjectId })).toBe(0);
+    expect(await Business.countDocuments({ owner: ownerObjectId })).toBe(1);
+    expect(await Community.countDocuments({ owner: ownerObjectId })).toBe(1);
   });
 });

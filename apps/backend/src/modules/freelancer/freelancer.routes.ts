@@ -9,4 +9,5 @@ router.get("/me", controller.mine);
 router.post("/", controller.create);
 router.get("/:id", controller.owner);
 router.patch("/:id", controller.update);
+router.delete("/:id", controller.remove);
 export default router;
