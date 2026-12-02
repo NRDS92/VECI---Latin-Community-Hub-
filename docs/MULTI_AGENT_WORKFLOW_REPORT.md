@@ -20,7 +20,7 @@ The [checkout inventory](engineering/CHECKOUT_INVENTORY.md) covers 36 visible ch
 - Monorepo uses npm and the root lockfile for Backend, Mobile and Contracts. Use `npm ci`, `npm run dev` for Backend, and `npm run start --workspace=mobile` for Expo. Contracts build and test via `npm run build --workspace=@ndrs92/contracts` and `npm run test --workspace=@ndrs92/contracts`. CI validates Contracts, root build/Jest, Mobile Jest, type-check/lint and Android export. The in-tree Vite Landing app has its own lockfile and `npm run dev`. Its deployment role is unresolved.
 - Landing and Admin use npm with independent lockfiles and `npm run dev`. Landing CI runs typegen, type-check, tests, lint and Webpack build. Admin CI runs typegen, type-check, lint and Webpack build. Admin tests are available locally via `npm test`.
 - veciUi uses npm with its own lockfile. Local commands include `npm run dev`, `npm run storybook`, `npm test` and `npm run test:e2e`. No release automation was established.
-- The active GitHub Actions workflows are validation workflows on configured pushes and PRs. Render, EAS and Web hosting can operate independently of those workflows. Provider triggers and branch protections remain unverified. No remote settings were changed.
+- The active GitHub Actions workflows are validation workflows on configured pushes and PRs. Render, EAS and Web hosting can operate independently of those workflows. Provider deployment triggers remain unverified. Public branch rule findings appear below. No remote settings were changed.
 
 ## Architecture and responsibilities
 
@@ -41,31 +41,54 @@ flowchart LR
 
 Source boundaries, shared writers, PR requirements and the handoff template are in the [integration protocol](engineering/INTEGRATION_PROTOCOL.md). Existing [architecture](ARCHITECTURE.md) is reused. Canonical additions cover [product rules](engineering/PRODUCT_RULES.md), [Contracts](engineering/CONTRACTS_POLICY.md), [design governance](engineering/DESIGN_SYSTEM_POLICY.md), and [environment isolation](engineering/DEVELOPMENT_ENVIRONMENTS.md). The workflow adds root and nested monorepo AGENTS and extends the existing Landing and Admin instructions.
 
-## Skills and workspace discovery
+## Final opening prompts
 
-The monorepo holds `veci-backend-engineering`, `veci-contracts-management`, `veci-mobile-ux`, `veci-web-ux`, `veci-admin-engineering`, `veci-integration` and `veci-task-handoff` under `.agents/skills`. Each uses standard SKILL.md name and description metadata. Discovery by a new Codex session was not verified. These task worktrees use clean fetched commits. The infrastructure files are local, uncommitted changes in the source checkouts pending review, so task agents need explicit guidance until the infrastructure is integrated. When opening a session, verify the expected Skill appears. If it does not, load the canonical SKILL.md explicitly or have Integration install a reviewed copy into that workspace's `.agents/skills` or the supported user-level Skills directory. Keep the monorepo as canonical source. The user-level directory was left untouched.
+Open the specified existing workspace in Codex. Use `codex -C '<workspace path>' '<prompt>'` for CLI startup.
 
-## Open workspaces
+### VECI-BE-001
 
-Run the following PowerShell lines separately. The opening prompt gives each agent the canonical source until repo-local guidance lands on the task branches.
+`C:/Users/acami/.codex/worktrees/veci-be/monorepo`
+
+> Start VECI-BE-001 on codex/veci-be-001. Read the local AGENTS.md and apps/backend/AGENTS.md. Use the canonical monorepo at C:/Users/acami/Desktop/VECI Landing/VECI-DEV/monorepo, pinned to 0b401d0679943b027b221089772849af619d5ca4. Load docs/engineering product rules, engineering policies and task registry, and explicitly read .agents/skills/veci-backend-engineering/SKILL.md and .agents/skills/veci-task-handoff/SKILL.md there. Run the report's assigned path and branch preflight from this workspace before editing. Write only within apps/backend/**. Use local fixtures or mocks until isolated services are verified. Record cross-scope dependencies and handoff evidence. No deploy, publish, merge to main, or remote database writes.
+
+### VECI-MOB-001
+
+`C:/Users/acami/.codex/worktrees/veci-mob/monorepo`
+
+> Start VECI-MOB-001 on codex/veci-mob-001. Read the local AGENTS.md and apps/mobile/AGENTS.md. Use the canonical monorepo at C:/Users/acami/Desktop/VECI Landing/VECI-DEV/monorepo, pinned to 0b401d0679943b027b221089772849af619d5ca4. Load docs/engineering product rules, engineering policies and task registry, and explicitly read .agents/skills/veci-mobile-ux/SKILL.md and .agents/skills/veci-task-handoff/SKILL.md there. Run the report's assigned path and branch preflight from this workspace before editing. Write only within apps/mobile/**. Use local fixtures or mocks until isolated services are verified. Record cross-scope dependencies and handoff evidence. No deploy, publish, merge to main, or remote database writes.
+
+### VECI-WEB-001
+
+`C:/Users/acami/.codex/worktrees/veci-web/landing`
+
+> Start VECI-WEB-001 on codex/veci-web-001. Read the local AGENTS.md. Use the canonical monorepo at C:/Users/acami/Desktop/VECI Landing/VECI-DEV/monorepo, pinned to 0b401d0679943b027b221089772849af619d5ca4. Load docs/engineering product rules, engineering policies and task registry, and explicitly read .agents/skills/veci-web-ux/SKILL.md and .agents/skills/veci-task-handoff/SKILL.md there. Run the report's assigned path and branch preflight from this workspace before editing. Write only within Landing product files. Use local fixtures or mocks until isolated services are verified. Record cross-scope dependencies and handoff evidence. No deploy, publish, merge to main, or remote database writes.
+
+Run the following command from the assigned physical workspace before editing. For app or database work also supply the applicable local-service flag from the environment guide with a deliberately configured endpoint.
 
 ```powershell
-$governance = 'C:/Users/acami/Desktop/VECI Landing/VECI-DEV/monorepo'
-codex -C 'C:/Users/acami/.codex/worktrees/veci-be/monorepo' "Open VECI-BE-001. Read AGENTS.md, apps/backend/AGENTS.md and docs/engineering/TASK_REGISTRY.md from $governance."
-codex -C 'C:/Users/acami/.codex/worktrees/veci-mob/monorepo' "Open VECI-MOB-001. Read AGENTS.md, apps/mobile/AGENTS.md and docs/engineering/TASK_REGISTRY.md from $governance."
-codex -C 'C:/Users/acami/.codex/worktrees/veci-web/landing' "Open VECI-WEB-001. Read C:/Users/acami/Desktop/VECI-WORKSPACE/landing/AGENTS.md and docs/engineering/TASK_REGISTRY.md from $governance."
+$check = 'C:/Users/acami/Desktop/VECI Landing/VECI-DEV/monorepo/scripts/veci-preflight.mjs'
+node $check codex/veci-be-001 apps/backend 0.7.0 '--worktree=C:/Users/acami/.codex/worktrees/veci-be/monorepo' --clean
+node $check codex/veci-mob-001 apps/mobile 0.7.0 '--worktree=C:/Users/acami/.codex/worktrees/veci-mob/monorepo' --clean
+node $check codex/veci-web-001 . 0.7.0 '--worktree=C:/Users/acami/.codex/worktrees/veci-web/landing' --clean
 ```
 
-Use the [worktree registry](engineering/WORKTREE_REGISTRY.md) for precise bases and [task registry](engineering/TASK_REGISTRY.md) for validation, dependencies and acceptance. Admin and Contracts will use dedicated worktrees when concurrent tasks need them.
+See the [worktree registry](engineering/WORKTREE_REGISTRY.md) and [task registry](engineering/TASK_REGISTRY.md) for role scope, status, dependencies and acceptance.
+
 
 ## Environment and contract coordination
 
 Separate Metro, Next.js and Backend ports. Use per-task env files and disposable databases. The environment guide provides secret-free templates. Use mocks for external write effects and confirm isolated Cloudinary, email and staging accounts before live checks. Consumers use workspace Contracts or registry versions. An unpublished tarball can be tested in a disposable consumer checkout. Integration verifies matching versions and downstream compatibility before an authorized merge. No automatic publication.
 
-## Validation and readiness
+## Finalization and readiness
 
-`scripts/veci-preflight.mjs` checks the current branch, dirty and out-of-scope paths, changed lockfiles, contract pins and optional local environment variables. For example, from the Backend worktree, invoke it via the canonical source with `codex/veci-be-001 apps/backend 0.7.0 --clean --local-backend` after setting local environment values. Use `.` for Web or Admin product scope and the corresponding flag. The script validates process variables and local URL patterns. Review dotenv, resolved client config, committed PR paths, actual database ownership and external service access separately. AGENTS, registries and local preflight are advisory.
+The infrastructure branch is `codex/veci-agent-infrastructure` in each repository. The canonical policies, AGENTS, preflight and Skills are pinned to monorepo commit `0b401d0679943b027b221089772849af619d5ca4`. Landing's local AGENTS is committed at `4ffd234b86dbd07d05088603a9b2d34c13b541a0` and Admin's at `deb1ba15bf5668077e7aaa1f717bbf38d9da65f7`. The branch tips include only reviewed infrastructure, including this evidence update on the monorepo. The inventory is a historical snapshot. Backend and Mobile carry the same canonical commit. Web reads the same pinned files in the local monorepo. To read any pinned file directly, use `git -C "<canonical path>" show <pin>:<relative-path>`. The task registry is maintained by Integration at the current tip of the infrastructure branch.
 
-Verified clean named task branches at the registry SHAs, metadata on all seven Skills, JavaScript syntax, valid preflight inputs, and rejection of incorrect branch, scope, contract version, dirty state and a remote database URL. The bundled Skill validator could not run because the default Python launcher was inaccessible. Product test suites and deployment checks were outside this infrastructure validation.
+The Codex app-server skills/list probe returned all seven VECI Skills enabled when queried for the actual Backend and Mobile roots. It returned zero VECI Skills for Landing. The Web opening prompt names the canonical Skill files explicitly. Each checkout independently verified 15 canonical instruction and Skill files against the pin and confirmed local AGENTS presence.
 
-Concurrent work is ready against local fixtures once each session has scoped write access and has read the canonical guidance. Live integration remains blocked on isolated services. Provider protection, automatic Skill discovery and the durable integration of this infrastructure remain open.
+Preflight passed independently with the assigned physical checkout, branch, clean tree, Contracts 0.7.0 and synthetic local endpoint. An unset endpoint and a remote-shaped endpoint failed on all three. Backend and Mobile each rejected the other's physical path and branch. No dotenv files were found in the checked roots or Backend/Mobile app roots. These checks do not start an application, connect to a database or verify an isolated live service. The directory check protects the prescribed startup workflow. It is advisory and does not confer OS-level isolation.
+
+The Integration Engineer is the sole writer for shared docs, both registries, Skills, root config, CI and lockfiles and is interim owner for shared tokens. The designated Contracts Engineer owns schema and version changes. Role scopes do not overlap.
+
+Public GitHub branch metadata reported Landing main protected. Its public rules listed deletion, non-fast-forward updates, pull requests and required status checks. Monorepo and Admin main reported unprotected with no returned public rules. The detailed protection endpoint returned HTTP 401 for all three. No remote settings were modified.
+
+All three workstreams are **READY WITH RESTRICTIONS**. Use local fixtures or mocks. Live integration and device checks that require a write-capable service begin only after its isolation is verified. Landing requires explicit Skill loading. No product tests, live services, PR merges, publishing or deployment were executed in this finalization.
