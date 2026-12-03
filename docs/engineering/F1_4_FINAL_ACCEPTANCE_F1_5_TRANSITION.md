@@ -35,3 +35,7 @@ D-017 and D-020 retain internal defaults for new and existing records. D-018 and
 **Media dependency:** Keep the proposed F1.4-MEDIA investigation separate from metadata-only Discover. An isolated provider environment is required before write tests or architecture selection. Continue rejecting new post attachments and withholding stored URLs. Historical exposure and provider-side revocation remain unverified. Formal media activation remains subject to the F1.4 text acceptance decision.
 
 **Next authorized action:** Obtain access to the authorized isolated security workflow and record the pending F1.4 security result against the exact candidate. Integration can prepare the Product and PH1-CTR-05 decisions above in parallel. Do not start F1.5 implementation or activate client rollout. Production remains blocked.
+
+## Subsequent development decision
+
+The [continuous development and release governance](CONTINUOUS_DEVELOPMENT_AND_RELEASE_GOVERNANCE.md) authorizes isolated F1.5 metadata-only technical design from accepted F1.3. Backend implementation remains gated on its direct Product, Contracts, assignment and fixture prerequisites. This decision preserves the F1.4 acceptance and production restrictions recorded above.

@@ -15,6 +15,10 @@ The Integration Engineer is the sole writer for shared governance, both registri
 
 Lifecycle: register, verify workspace and scope, implement, run repository checks, hand off, prepare a PR, verify compatibility, review, and integrate through the authorized process. Require contract build and tests, Backend checks and affected client checks before integrating shared contract changes. Use isolated live-flow tests when behavior depends on cross-client state. PRs include task ID, scope and repositories, contract version, tests and skipped coverage, migration, deployment dependencies and rollback. Recommend required CI, review and no force pushes on default branches. Provider settings require separate authorization.
 
+## Independent gates
+
+Use the [continuous development and release governance](CONTINUOUS_DEVELOPMENT_AND_RELEASE_GOVERNANCE.md) to record Development, Integration, Acceptance and Release separately. Apply unresolved criteria to the scopes and environments that depend on them. Keep exact baseline and artifact evidence with each decision.
+
 ## Handoff template
 
 - Task ID, owner, branch and commit
