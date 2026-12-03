@@ -22,3 +22,10 @@ All workstreams use `veci-task-handoff` and the [integration protocol](INTEGRATI
 | --- | --- | --- | --- |
 | PH1-CTR-03 | Contracts Engineer with Integration | COMPLETED | Exact `@ndrs92/contracts@0.9.0` candidate `b0bf066b222d79dcc73e859030fc543c094480a7` approved for isolated Backend development. [Approval](PH1_CTR_03_APPROVAL_F1_3_ACTIVATION.md) |
 | VECI-BE-004 | Backend Engineer | READY | D-010–D-016 from `707286e652e86bb0f88cb9a7357019d1fcc11abe` on `codex/veci-be-004`. Clean preflight passed. Scope `apps/backend/**`. Use the checksummed 0.9.0 overlay in scratch. [Continuation](PH1_CTR_03_APPROVAL_F1_3_ACTIVATION.md) |
+
+## F1.4 Community post visibility and publishing
+
+| ID | Owner | Status | Dependency or scope |
+| --- | --- | --- | --- |
+| PH1-CTR-04 | Contracts Engineer with Integration | COMPLETED | Exact `@ndrs92/contracts@0.10.0` candidate `fe900e114d1f0e279bf44fa5f98b813596833a77` approved for isolated Backend development. [Approval](PH1_CTR_04_APPROVAL_F1_4_ACTIVATION.md) |
+| VECI-BE-005 | Backend Engineer | READY | D-017–D-026 from `9bff66e1b9f4af6cb386a4ea2b661f0e922192ed`, on `codex/veci-be-005`. Clean preflight passed. Scope `apps/backend/**`. Use the verified 0.10.0 overlay in scratch. [Continuation](PH1_CTR_04_APPROVAL_F1_4_ACTIVATION.md) |

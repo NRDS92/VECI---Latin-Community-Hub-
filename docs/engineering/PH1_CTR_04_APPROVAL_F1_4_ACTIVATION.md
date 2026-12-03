@@ -1,0 +1,44 @@
+# PH1-CTR-04 approval and F1.4 Backend activation
+
+**APPROVED FOR ISOLATED BACKEND DEVELOPMENT.** VECI-BE-005 is **READY**. This approves the shared transport and artifact for local development. Runtime privacy, client opt-in, and production remain independently gated.
+
+| Item | Exact value |
+| --- | --- |
+| Candidate source | `fe900e114d1f0e279bf44fa5f98b813596833a77` on `codex/veci-ctr-004` |
+| Approved Contracts parent | `b0bf066b222d79dcc73e859030fc543c094480a7` |
+| Package | `@ndrs92/contracts@0.10.0` |
+| Stable local artifact | `C:/Users/acami/.codex/artifacts/veci/PH1-CTR-04/fe900e114d1f0e279bf44fa5f98b813596833a77/ndrs92-contracts-0.10.0.tgz` |
+| SHA-256 | `09D0C2E924EC790E33E2DC949320CE504AF241CCA209A237495876FB49889F66` |
+| Backend base | `9bff66e1b9f4af6cb386a4ea2b661f0e922192ed` |
+| Backend worktree | `C:/Users/acami/.codex/worktrees/veci-be-005/monorepo` on `codex/veci-be-005` |
+| Write scope | `apps/backend/**` |
+
+## Independent gates
+
+| Gate | Decision | Evidence |
+| --- | --- | --- |
+| A · Integrity | PASS | Exact source and parent, scoped changes, clean diff check, submitted SHA-256 and 110-entry inventory verified. The pack contains only the package manifest and two built distributions. No tests, local settings or credential files are present. The only runtime dependency is the existing Zod range `^4.6.6`. The independent Node 26.13.1 build reproduced the submitted tarball byte-for-byte. The stable copy matched the original checksum. |
+| B · Compatibility | PASS | Fresh offline installs of 0.7.0, checksum-verified 0.8.0 and 0.9.0, and the submitted tarball passed seven comparative DTO groups. Strict legacy post reads, creates and updates exclude publishing fields. Foundation and Lifecycle representations and Event and notification parsers retain behavior. All previous named runtime and type exports remain available. The candidate has 131 runtime exports with ESM/CJS parity and 118 type exports in both declaration formats. |
+| C · Product decisions | PASS | D-017 and D-020 use internal defaults and an explicit public literal. D-018 and D-023 use a configurable permission enum with the active-member default. D-019 is supported by distinct strict projections. D-021 separates revision-checked author choice from a tightening-only manager action. D-022 defaults to direct publishing with configurable prior approval. D-024 represents Community review exemption independently of moderation. D-025 binds approval to the current publication revision. D-026 separates policy changes from existing approval state and offers no bulk requeue operation. Backend must enforce approved role, lifecycle, eligibility, and transition rules. |
+| D · Projection privacy | PASS for transport | Positive public and authorized fixtures passed. The strict public projection rejected internal visibility, reviewer IDs, attachment metadata, membership counts, submission IDs and moderation reasons. An authorized post with stale approval, hidden moderation or an incompatible restriction failed validation. Member feed DTOs rejected pending submissions. Public collection pages expose eligible items and an optional cursor. Content eligibility and safe media delivery are Backend requirements. |
+| E · Independent validation | PASS | All 152 Contracts tests passed across 9 suites, including 33 publishing tests. ESM, CJS and declarations built. Fresh installs passed strict TypeScript NodeNext and both emitted programs ran. The accepted Backend base type-checked against the exact tarball. Reviewed supplied reports showing Backend 170/170 in 22 suites and Mobile 35/35 in 9 suites. Shared root and Mobile manifests and root lockfile match the locked 0.7.0 baseline. Backend clean preflight passed. |
+
+[Independent Contracts report](C:/Users/acami/AppData/Local/Temp/veci-f14-independent-fe900e1/contracts.json) · [Supplied Backend report](C:/Users/acami/AppData/Local/Temp/veci-ctr-004-f14/candidate/backend-tests.json) · [Supplied Mobile report](C:/Users/acami/AppData/Local/Temp/veci-ctr-004-f14/candidate/mobile-tests.json) · [Contracts handoff](C:/Users/acami/.codex/worktrees/veci-ctr-004/monorepo/packages/contracts/PH1-CTR-04_F1_4_HANDOFF.md)
+
+## Backend preflight and artifact consumption
+
+Official preflight passed on Node 26.13.1 with the exact base, clean assigned checkout, `NODE_ENV=test`, and `MONGO_URI=mongodb://127.0.0.1:27017/veci_be_005`. Run from the assigned checkout with `node scripts/veci-preflight.mjs codex/veci-be-005 apps/backend 0.7.0 --worktree=C:/Users/acami/.codex/worktrees/veci-be-005/monorepo --clean --local-backend`.
+
+Export tracked Backend sources from the assigned revision into a new disposable assembly. Run `npm ci --offline --ignore-scripts --no-audit --no-fund` using the tracked 0.7.0 pins. Verify the SHA-256 above with `Get-FileHash -Algorithm SHA256` and extract the stable tarball in the scratch assembly with `tar -xf <approved-tarball> --strip-components=1 -C packages/contracts`. Confirm version 0.10.0 and use scratch TypeScript and Jest binaries directly to avoid rebuilding the legacy workspace distribution. Overlay later work only under `apps/backend/**`. Keep tracked manifests, pins and lockfiles unchanged.
+
+## Exact Backend continuation prompt
+
+> Start VECI-BE-005 in `C:/Users/acami/.codex/worktrees/veci-be-005/monorepo` on `codex/veci-be-005` from `9bff66e1b9f4af6cb386a4ea2b661f0e922192ed`. Read local AGENTS, the Backend Engineering skill, canonical PRODUCT_RULES.md and F1_4_ACTIVATION_HANDOFF.md, this approval and the Contracts handoff. Run clean official preflight. Write only in `apps/backend/**`. Consume `@ndrs92/contracts@0.10.0` from `C:/Users/acami/.codex/artifacts/veci/PH1-CTR-04/fe900e114d1f0e279bf44fa5f98b813596833a77/ndrs92-contracts-0.10.0.tgz` with SHA-256 `09D0C2E924EC790E33E2DC949320CE504AF241CCA209A237495876FB49889F66` using the verified disposable overlay. Preserve shared 0.7.0 pins and lockfiles.
+>
+> Execute D-017–D-026 in order. **A — Visibility and configuration:** Keep historical and new posts internal by default. Allow eligible managers to configure publishing permissions and prior approval. Defaults are active-member publishing permission and direct approval policy. **B — Public and internal read authorization:** Authorize database queries before counting, sorting and pagination. Separate public, member, author and reviewer reads, including direct IDs. Require explicit public selection, current eligible approval, active moderation and an operational published Community for the public view. Preserve existing member-only interactions and withhold public comments. **C — Creation and visibility transitions:** Recheck role, account, membership, restriction and lifecycle at transactional writes. Permit authorized author transitions and manager tightening. Withdraw public access when tightening commits. **D — Approval and moderation:** Preserve independent Community review and moderation. Limit the eligible manager exemption to Community prior approval. Require renewed approval for applicable edits or expansion, including stale revision protection, and preserve previous approval when policy changes. **E — Integration and privacy:** Verify protections delivered in A–D under concurrent updates and across legacy and opt-in list, detail, comments, media, notifications, counts, cursors and caches. Preserve Phase 0 and F1.1–F1.3, including eligible nonmember Event registration.
+>
+> Deliver privacy protection in the batch that introduces each read or write. Bind every direct resource ID to the authorized Community and parent. Exclude ineligible records before computing counts, cursors, previews and notifications. Keep private responses out of shared caches and prove withdrawal invalidates public-derived surfaces. Investigate actual media delivery with isolated fixtures, including whether direct, previously known or transformed Cloudinary URLs bypass application authorization. A public URL is not private media. Withhold affected media paths if the provider cannot enforce access, register the exact infrastructure dependency if needed, and continue unaffected work without claiming complete runtime privacy. Scope out Event.createdBy authorship, F1.5 Discover, reactions, polls and Phase 2. Run focused and full regressions, report exact local commits, and hand off for independent acceptance. Do not push, merge, publish or deploy.
+
+## Remaining restrictions
+
+Backend must establish database-level runtime authorization and effective media privacy. The transport carries public image URLs and cannot make an already public provider URL private. Provider access controls, URL reuse, notification redaction, cache withdrawal and derived metadata require runtime evidence. There is no demonstrated artifact or workspace blocker. Production stays blocked and prior phase acceptance is retained.
