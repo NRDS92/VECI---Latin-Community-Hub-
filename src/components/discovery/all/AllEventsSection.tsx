@@ -1,5 +1,7 @@
 "use client";
 
+import { Text } from "@/components/ui/primitives/Text";
+
 import { useDiscover } from "../../../features/discover/useDiscover";
 import EventBento from "../../../components/events/EventBento";
 
@@ -28,15 +30,15 @@ export default function AllEventsSection({
         return (
             <section>
                 <div className="mb-6 flex items-center justify-between">
-                    <h2 className="text-2xl font-bold text-[#111827]">
+                    <Text as="h2" variant="heading">
                         Eventos cerca de ti
-                    </h2>
+                    </Text>
                 </div>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {[1, 2, 3].map((item) => (
                         <div
                             key={item}
-                            className="h-64 animate-pulse rounded-2xl bg-gray-200"
+                            className="h-64 animate-pulse rounded-2xl bg-veci-subtle"
                         />
                     ))}
                 </div>
@@ -47,11 +49,11 @@ export default function AllEventsSection({
     if (error) {
         return (
             <section>
-                <h2 className="mb-6 text-2xl font-bold text-[#111827]">
+                <Text as="h2" variant="heading" className="mb-6">
                     Eventos cerca de ti
-                </h2>
+                </Text>
 
-                <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm text-red-600">
+                <div className="rounded-2xl border border-veci-error/40 bg-veci-surface p-6 text-center text-sm text-veci-error">
                     No pudimos cargar los eventos.
                 </div>
             </section>
@@ -65,12 +67,12 @@ export default function AllEventsSection({
     if (events.length === 0) {
         return (
             <section>
-                <h2 className="mb-6 text-2xl font-bold text-[#111827]">
+                <Text as="h2" variant="heading" className="mb-6">
                     Eventos cerca de ti
-                </h2>
+                </Text>
 
-                <div className="rounded-2xl border border-gray-200 bg-white p-10 text-center">
-                    <p className="text-gray-500">
+                <div className="rounded-2xl border border-veci-divider/45 bg-veci-surface p-10 text-center">
+                    <p className="text-veci-muted">
                         No hay eventos disponibles en este momento.
                     </p>
                 </div>
@@ -82,11 +84,11 @@ export default function AllEventsSection({
         <section>
             <div className="mb-6 flex items-center justify-between">
                 <div>
-                    <h2 className="text-2xl font-bold text-[#111827]">
+                    <Text as="h2" variant="heading">
                         Eventos cerca de ti
-                    </h2>
+                    </Text>
 
-                    <p className="mt-1 text-sm text-gray-500">
+                    <p className="mt-1 text-sm text-veci-muted">
                         Descubre lo que está pasando en tu comunidad.
                     </p>
                 </div>

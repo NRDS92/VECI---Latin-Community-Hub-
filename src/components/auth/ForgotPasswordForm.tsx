@@ -43,12 +43,12 @@ export default function ForgotPasswordForm() {
   };
 
   return (
-    <main className="min-h-screen bg-gray-50 px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
-      <section className="mx-auto w-full max-w-md rounded-2xl bg-white p-6 shadow-lg sm:p-8">
-        <h1 className="mb-2 text-3xl font-bold text-gray-900">
+    <main className="min-h-screen bg-veci-canvas px-4 pb-20 pt-28 sm:px-6 sm:pt-32">
+      <section className="mx-auto w-full max-w-md rounded-2xl bg-veci-surface p-6 shadow-lg sm:p-8">
+        <h1 className="mb-2 text-3xl font-bold text-veci-text">
           {t("forgotTitle")}
         </h1>
-        <p className="mb-8 text-gray-500">{t("forgotDescription")}</p>
+        <p className="mb-8 text-veci-muted">{t("forgotDescription")}</p>
 
         <form
           aria-label="forgot-password-form"
@@ -58,7 +58,7 @@ export default function ForgotPasswordForm() {
           <div>
             <label
               htmlFor="forgot-password-email"
-              className="mb-2 block text-sm font-medium text-gray-700"
+              className="mb-2 block text-sm font-medium text-veci-text"
             >
               {t("emailLabel")}
             </label>
@@ -73,7 +73,7 @@ export default function ForgotPasswordForm() {
               aria-invalid={Boolean(error)}
               aria-describedby={error ? "forgot-password-error" : undefined}
               placeholder={t("emailPlaceholder")}
-              className="w-full rounded-lg border border-gray-300 p-3 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-lg border border-veci-border p-3 outline-none transition focus:border-veci-focus focus:ring-2 focus:ring-veci-focus/35 disabled:cursor-not-allowed disabled:opacity-60"
             />
           </div>
 
@@ -105,7 +105,7 @@ export default function ForgotPasswordForm() {
         <div className="mt-6 text-center">
           <Link
             href="/login"
-            className="text-sm font-medium text-blue-600 hover:underline"
+            className="text-sm font-medium text-veci-information hover:underline"
           >
             {t("backToLogin")}
           </Link>

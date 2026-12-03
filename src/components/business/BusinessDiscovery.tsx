@@ -35,14 +35,14 @@ export default function BusinessDiscovery({
         return (
             <div className="space-y-4 mb-32">
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-                    <div className="h-[420px] animate-pulse rounded-3xl bg-gray-200 md:col-span-2" />
-                    <div className="h-[280px] animate-pulse rounded-3xl bg-gray-200" />
-                    <div className="h-[280px] animate-pulse rounded-3xl bg-gray-200" />
+                    <div className="h-[420px] animate-pulse rounded-3xl bg-veci-subtle md:col-span-2" />
+                    <div className="h-[280px] animate-pulse rounded-3xl bg-veci-subtle" />
+                    <div className="h-[280px] animate-pulse rounded-3xl bg-veci-subtle" />
                 </div>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-                    <div className="h-[280px] animate-pulse rounded-3xl bg-gray-200" />
-                    <div className="h-[420px] animate-pulse rounded-3xl bg-gray-200 md:col-span-2" />
-                    <div className="h-[280px] animate-pulse rounded-3xl bg-gray-200" />
+                    <div className="h-[280px] animate-pulse rounded-3xl bg-veci-subtle" />
+                    <div className="h-[420px] animate-pulse rounded-3xl bg-veci-subtle md:col-span-2" />
+                    <div className="h-[280px] animate-pulse rounded-3xl bg-veci-subtle" />
                 </div>
             </div>
         );
@@ -50,7 +50,7 @@ export default function BusinessDiscovery({
     if (error) {
         return (
             <div className="py-12 text-center">
-                <p className="text-red-500">
+                <p className="text-veci-error">
                     {error}
                 </p>
             </div>
@@ -59,7 +59,7 @@ export default function BusinessDiscovery({
     if (businesses.length === 0) {
         return (
             <div className="py-12 text-center">
-                <p className="text-gray-500">
+                <p className="text-veci-muted">
                     No hay negocios disponibles.
                 </p>
             </div>

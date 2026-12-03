@@ -11,7 +11,7 @@ export default function Home() {
         <>
             <VeciBackground />
 
-            <main className="relative z-10">
+            <main className="relative z-10 min-w-0">
                 
                 <Discovery />
                 <Hero

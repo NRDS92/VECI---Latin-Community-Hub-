@@ -126,7 +126,7 @@ return (
 <div className={compact ? "space-y-3" : "space-y-4"}>
 {/* SEARCH */} <div className="relative"> <label
        htmlFor="location-search"
-       className="mb-2 block text-sm font-medium text-gray-700"
+       className="mb-2 block text-sm font-medium text-veci-text"
      >
 {compact ? "Buscar ciudad" : "Search location"} </label>
 
@@ -143,32 +143,32 @@ return (
             : "Search for a city or address..."
         }
         autoComplete="off"
-        className="w-full rounded-xl border border-gray-300 px-4 py-3 pr-12 outline-none transition focus:border-[#FF7A00] focus:ring-2 focus:ring-[#FF7A00]/20 disabled:bg-gray-100"
+        className="w-full rounded-xl border border-veci-border px-4 py-3 pr-12 outline-none transition focus:border-veci-focus focus:ring-2 focus:ring-veci-focus/35 disabled:bg-veci-subtle"
       />
 
       {loading && (
         <div className="absolute right-4 top-1/2 -translate-y-1/2">
-          <div className="h-5 w-5 animate-spin rounded-full border-2 border-gray-300 border-t-[#FF7A00]" />
+          <div className="h-5 w-5 animate-spin rounded-full border-2 border-veci-border border-t-veci-action" />
         </div>
       )}
     </div>
 
     {/* RESULTS */}
     {results.length > 0 && (
-      <div className="absolute left-0 right-0 z-50 mt-2 max-h-64 overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-lg">
+      <div className="absolute left-0 right-0 z-50 mt-2 max-h-64 overflow-y-auto rounded-xl border border-veci-divider/45 bg-veci-surface shadow-lg">
         {results.map((location) => (
           <button
             key={location.placeId}
             type="button"
             disabled={disabled}
             onClick={() => handleSelect(location)}
-            className="block w-full border-b border-gray-100 px-4 py-3 text-left transition last:border-b-0 hover:bg-gray-50 disabled:opacity-50"
+            className="block w-full border-b border-veci-divider/25 px-4 py-3 text-left transition last:border-b-0 hover:bg-veci-subtle disabled:opacity-50"
           >
-            <div className="font-medium text-gray-900">
+            <div className="font-medium text-veci-text">
               {location.city}
             </div>
 
-            <div className="mt-1 text-sm text-gray-500">
+            <div className="mt-1 text-sm text-veci-muted">
               {location.formattedAddress}
             </div>
           </button>
@@ -187,24 +187,24 @@ return (
   {/* SELECTED LOCATION */}
   {value && (
     <div className="space-y-4">
-      <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+      <div className="rounded-xl border border-veci-divider/45 bg-veci-subtle p-4">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-sm font-medium text-gray-500">
+            <p className="text-sm font-medium text-veci-muted">
               {compact ? "Ciudad seleccionada" : "Selected location"}
             </p>
 
-            <p className="mt-1 font-semibold text-gray-900">
+            <p className="mt-1 font-semibold text-veci-text">
               {value.city}
             </p>
 
             {!compact && (
               <>
-                <p className="mt-1 text-sm text-gray-600">
+                <p className="mt-1 text-sm text-veci-muted">
                   {value.formattedAddress}
                 </p>
 
-                <p className="mt-1 text-sm text-gray-500">
+                <p className="mt-1 text-sm text-veci-muted">
                   {value.country}
                   {value.state ? ` · ${value.state}` : ""}
                 </p>
@@ -216,7 +216,7 @@ return (
             type="button"
             onClick={handleClear}
             disabled={disabled}
-            className="shrink-0 rounded-lg px-3 py-2 text-sm font-medium text-gray-600 transition hover:bg-white hover:text-gray-900 disabled:opacity-50"
+            className="shrink-0 rounded-lg px-3 py-2 text-sm font-medium text-veci-muted transition hover:bg-veci-surface hover:text-veci-text disabled:opacity-50"
           >
             {compact ? "Cambiar" : "Change"}
           </button>
@@ -225,7 +225,7 @@ return (
 
       {/* MAP */}
       {showMap && coordinates && value && (
-        <div className="overflow-hidden rounded-xl border border-gray-200">
+        <div className="overflow-hidden rounded-xl border border-veci-divider/45">
           <LocationMapClient
             coordinates={coordinates}
             address={value.formattedAddress}
@@ -238,18 +238,18 @@ return (
 
   {/* EMPTY STATE */}
   {!value && !loading && !compact && (
-    <div className="relative h-64 overflow-hidden rounded-xl border border-dashed border-gray-300 bg-gray-50">
+    <div className="relative h-64 overflow-hidden rounded-xl border border-dashed border-veci-border bg-veci-subtle">
       <div className="absolute inset-0 flex items-center justify-center">
         <div className="text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-sm">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-veci-surface shadow-sm">
             <span className="text-2xl">🗺️</span>
           </div>
 
-          <p className="font-medium text-gray-700">
+          <p className="font-medium text-veci-text">
             Select a location
           </p>
 
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="mt-1 text-sm text-veci-muted">
             Search for a city or address above.
           </p>
         </div>

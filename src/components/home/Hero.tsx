@@ -1,5 +1,6 @@
 "use client";
 
+import { Text } from "@/components/ui/primitives/Text";
 import { useEffect, useState } from "react";
 import {
     MapPin,
@@ -39,7 +40,7 @@ export default function Hero({
                 <>
                     {t("slide1.title")}
                     <br />
-                    <span className="text-[#F2C94C]">
+                    <span className="text-veci-warning">
                         {t("slide1.highlight")}
                     </span>
                 </>
@@ -64,7 +65,7 @@ export default function Hero({
                 <>
                     {t("slide2.title")}
                     <br />
-                    <span className="text-[#F2C94C]">
+                    <span className="text-veci-warning">
                         {t("slide2.highlight")}
                     </span>
                 </>
@@ -89,7 +90,7 @@ export default function Hero({
                 <>
                     {t("slide3.title")}
                     <br />
-                    <span className="text-[#F2C94C]">
+                    <span className="text-veci-warning">
                         {t("slide3.highlight")}
                     </span>
                 </>
@@ -114,7 +115,7 @@ export default function Hero({
                 <>
                     {t("slide4.title")}
                     <br />
-                    <span className="text-[#F2C94C]">
+                    <span className="text-veci-warning">
                         {t("slide4.highlight")}
                     </span>
                 </>
@@ -169,7 +170,7 @@ export default function Hero({
     const slide = slides[currentSlide];
 
     return (
-        <section className="relative isolate mt-24 mb-10 overflow-hidden rounded-none md:rounded-b-2xl">
+        <section data-veci-theme="dark" className="relative isolate mt-24 mb-10 overflow-hidden rounded-none md:rounded-b-2xl">
 
             {/* Background */}
             <div
@@ -206,16 +207,16 @@ export default function Hero({
 
                         {/* Heading */}
                         <div className="mt-4 flex h-[125px] items-start">
-                            <h1 className="text-5xl font-extrabold leading-[0.95] tracking-tight md:text-5xl lg:text-6xl">
+                            <Text as="h1" variant="display" className="tracking-tight">
                                 {slide.title}
-                            </h1>
+                            </Text>
                         </div>
 
                         {/* Description */}
                         <div className="mt-4 flex h-[70px] items-start">
-                            <p className="max-w-xl text-m leading-relaxed md:text-lg text-white/90 lg:text-xl">
+                            <Text as="p" variant="body" className="max-w-xl">
                                 {slide.description}
-                            </p>
+                            </Text>
                         </div>
 
                         {/* CTA */}
@@ -228,17 +229,17 @@ export default function Hero({
                                     items-center
                                     gap-3
                                     rounded-full
-                                    bg-[#F2C94C]
+                                    bg-veci-warning
                                     px-7
                                     py-3.5
                                     text-sm
                                     font-bold
-                                    text-[#111827]
+                                    text-veci-canvas
                                     shadow-lg
                                     transition-all
                                     duration-200
                                     hover:-translate-y-0.5
-                                    hover:bg-[#f5d45e]
+                                    hover:bg-veci-warning/90
                                     hover:shadow-xl
                                 "
                             >
@@ -260,7 +261,7 @@ export default function Hero({
                                 {slide.brand}
                             </p>
 
-                            <div className="mt-4 h-1 w-20 -rotate-3 rounded-full bg-[#F2C94C]" />
+                            <div className="mt-4 h-1 w-20 -rotate-3 rounded-full bg-veci-warning" />
 
                         </div>
                     </div>
@@ -337,7 +338,7 @@ export default function Hero({
                             duration-300
                             ${
                                 currentSlide === index
-                                    ? "w-8 bg-[#F2C94C]"
+                                    ? "w-8 bg-veci-warning"
                                     : "w-2 bg-white/60 hover:bg-white"
                             }
                         `}

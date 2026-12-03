@@ -1,30 +1,41 @@
 @import "tailwindcss";
-
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@import "@veci/design-tokens/web.css";
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--veci-color-canvas);
+  --color-foreground: var(--veci-color-text);
+  --color-veci-canvas: var(--veci-color-canvas);
+  --color-veci-surface: var(--veci-color-surface);
+  --color-veci-overlay: var(--veci-color-overlay);
+  --color-veci-text: var(--veci-color-text);
+  --color-veci-muted: var(--veci-color-muted);
+  --color-veci-divider: var(--veci-color-divider);
+  --color-veci-border: var(--veci-color-interactive-border);
+  --color-veci-subtle: var(--veci-color-subtle-hover);
+  --color-veci-action: var(--veci-color-action);
+  --color-veci-on-action: var(--veci-color-on-action);
+  --color-veci-focus: var(--veci-color-focus);
+  --color-veci-error: var(--veci-color-error);
+  --color-veci-information: var(--veci-color-information);
+  --color-veci-warning: var(--veci-color-warning);
+  --font-sans: system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  body {
+    background-color: var(--veci-color-canvas);
+    color: var(--veci-color-text);
+    font-family: system-ui, sans-serif;
+    font-size: var(--veci-typography-body-size);
+    font-weight: var(--veci-typography-body-weight);
+    line-height: var(--veci-typography-body-line-height);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--veci-color-focus);
+    outline-offset: 2px;
   }
 }
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
-
 
 /* background animation */
 @keyframes float {
@@ -44,4 +55,3 @@ body {
 .animate-float {
   animation: float 8s ease-in-out infinite;
 }
-

@@ -106,24 +106,24 @@ export default function VeciBackground() {
   const iconsY = useTransform(scrollY, [0, 2000], [0, -150]);
 
   return (
-    <div className="fixed inset-0 -z-10 overflow-hidden bg-[#FAF9F5]">
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden bg-veci-canvas text-veci-information">
 
       {/* BACKGROUND */}
 
       <div
         className="
           absolute inset-0
-          bg-[radial-gradient(circle_at_top,#FFFFFF_0%,#FAF9F5_45%,#F3EBDD_100%)]
+          bg-[radial-gradient(ellipse_at_top,var(--veci-color-surface),transparent_72%)]
         "
       />
 
       {/* GLOWS */}
 
-      <div className="absolute top-[-300px] left-[-300px] h-[1000px] w-[1000px] rounded-full bg-[#FBBF24]/10 blur-3xl" />
+      <div className="absolute top-[-300px] left-[-300px] h-[1000px] w-[1000px] rounded-full bg-veci-warning/5 blur-3xl" />
 
-      <div className="absolute bottom-[-400px] right-[-400px] h-[1200px] w-[1200px] rounded-full bg-[#2563EB]/10 blur-3xl" />
+      <div className="absolute bottom-[-400px] right-[-400px] h-[1200px] w-[1200px] rounded-full bg-veci-information/8 blur-3xl" />
 
-      <div className="absolute left-1/2 top-1/2 h-[700px] w-[700px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#EF4444]/5 blur-3xl" />
+      <div className="absolute left-1/2 top-1/2 h-[700px] w-[700px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-veci-action/5 blur-3xl" />
         <motion.svg
   style={{ y: routesY }}
   viewBox="0 0 1000 700"
@@ -148,7 +148,7 @@ export default function VeciBackground() {
       C160 230 190 180 250 150
       Z
     "
-    fill="#2563EB"
+    fill="currentColor"
   />
 </motion.svg>
 
@@ -174,7 +174,7 @@ export default function VeciBackground() {
               ${end.x} ${end.y}
             `}
             fill="none"
-            stroke="#2563EB"
+            stroke="currentColor"
             strokeWidth="1"
             opacity="0.12"
           />
@@ -200,7 +200,7 @@ export default function VeciBackground() {
           >
             {/* DOT */}
 
-            <div className="h-1.5 w-1.5 rounded-full bg-[#2563EB]" />
+            <div className="h-1.5 w-1.5 rounded-full bg-veci-information/45" />
 
             {/* LABEL */}
 
@@ -211,7 +211,7 @@ export default function VeciBackground() {
                 top-[-8px]
                 text-[10px]
                 font-medium
-                text-neutral-400
+                text-veci-muted/55
                 whitespace-nowrap
               "
             >
@@ -248,7 +248,7 @@ export default function VeciBackground() {
               return (
                 <div
                   key={index}
-                  className="absolute animate-float opacity-20"
+                  className="absolute animate-float opacity-15"
                   style={{
                     left: pos.x,
                     top: pos.y,
@@ -257,7 +257,7 @@ export default function VeciBackground() {
                 >
                   <Icon
                     size={28}
-                    className="text-[#2563EB]"
+                    className="text-veci-information"
                   />
                 </div>
               );

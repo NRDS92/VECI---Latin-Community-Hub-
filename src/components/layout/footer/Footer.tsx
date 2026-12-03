@@ -167,23 +167,23 @@ export default function Footer() {
         };
 
     return (
-        <footer className="relative isolate overflow-hidden border-t border-white/10 bg-[#111827] text-white">
+        <footer className="relative isolate overflow-hidden border-t border-veci-divider/35 bg-veci-surface text-veci-text">
         {/* Ambient background */}
         <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-28 -top-32 -z-10 h-80 w-80 rounded-full bg-[#4C76F2]/10 blur-3xl"
+            className="pointer-events-none absolute -right-28 -top-32 -z-10 h-80 w-80 rounded-full bg-veci-information/10 blur-3xl"
         />
 
         <div
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-40 -left-24 -z-10 h-80 w-80 rounded-full bg-[#F2C94C]/10 blur-3xl"
+            className="pointer-events-none absolute -bottom-40 -left-24 -z-10 h-80 w-80 rounded-full bg-veci-warning/10 blur-3xl"
         />
 
         <div className="mx-auto max-w-7xl px-6 pb-6 pt-12 sm:px-8 sm:pt-16 lg:px-10">
             {/* Brand section */}
             <motion.div
             {...reveal}
-            className="mb-12 flex flex-col justify-between gap-7 rounded-3xl border border-white/10 bg-white/[0.035] p-6 sm:p-8 md:flex-row md:items-center"
+            className="mb-12 flex flex-col justify-between gap-7 rounded-3xl border border-veci-divider/35 bg-veci-overlay p-6 sm:p-8 md:flex-row md:items-center"
             >
             <div className="max-w-xl">
                 <Link
@@ -217,14 +217,14 @@ export default function Footer() {
                 {t.tagline}
                 </h2>
 
-                <p className="mt-2 max-w-lg text-sm leading-6 text-gray-400">
+                <p className="mt-2 max-w-lg text-sm leading-6 text-veci-muted">
                 {t.description}
                 </p>
             </div>
 
             <motion.div
                 whileHover={reduceMotion ? undefined : { y: -3 }}
-                className="flex shrink-0 items-center gap-3 self-start rounded-2xl border border-[#F2C94C]/20 bg-[#F2C94C]/[0.07] px-4 py-3 md:self-center"
+                className="flex shrink-0 items-center gap-3 self-start rounded-2xl border border-veci-warning/30 bg-veci-warning/10 px-4 py-3 md:self-center"
             >
                 <motion.span
                 aria-hidden="true"
@@ -236,12 +236,12 @@ export default function Footer() {
                     repeat: Infinity,
                     ease: "easeInOut",
                 }}
-                className="text-[#F2C94C]"
+                className="text-veci-warning"
                 >
                 <FaIcon name="compass" className="text-xl" />
                 </motion.span>
 
-                <span className="text-sm font-medium text-gray-200">
+                <span className="text-sm font-medium text-veci-text">
                 {t.explore}
                 </span>
             </motion.div>
@@ -254,12 +254,12 @@ export default function Footer() {
                 {...reveal}
                 className="lg:col-span-4"
             >
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-gray-500">
-                <span className="h-px w-6 bg-[#F2C94C]" />
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-veci-muted">
+                <span className="h-px w-6 bg-veci-warning" />
                 {t.about}
                 </div>
 
-                <p className="mt-4 max-w-xs text-sm leading-6 text-gray-400">
+                <p className="mt-4 max-w-xs text-sm leading-6 text-veci-muted">
                 {t.description}
                 </p>
 
@@ -274,7 +274,7 @@ export default function Footer() {
                 whileTap={
                     reduceMotion ? undefined : { scale: 0.94 }
                 }
-                className="mt-5 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-gray-300 transition-colors hover:border-[#F2C94C]/50 hover:bg-[#F2C94C]/10 hover:text-[#F2C94C]"
+                className="mt-5 inline-flex h-11 w-11 items-center justify-center rounded-xl border border-veci-divider/35 bg-veci-overlay text-veci-muted transition-colors hover:border-veci-warning/50 hover:bg-veci-warning/10 hover:text-veci-warning"
                 >
                 <FaIcon
                     name="instagram"
@@ -300,8 +300,8 @@ export default function Footer() {
                 }
                 className="lg:col-span-2"
                 >
-                <h3 className="flex items-center gap-2 text-sm font-bold text-white">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F2C94C]/10 text-[#F2C94C]">
+                <h3 className="flex items-center gap-2 text-sm font-bold text-veci-text">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-veci-warning/10 text-veci-warning">
                     <FaIcon
                         name={column.icon}
                         className="text-base"
@@ -316,11 +316,11 @@ export default function Footer() {
                     <li key={`${column.key}-${link.key}`}>
                         <Link
                         href={localizedHref(link.href)}
-                        className="group flex w-fit items-center gap-2 text-sm text-gray-400 transition-colors duration-200 hover:text-white"
+                        className="group flex w-fit items-center gap-2 text-sm text-veci-muted transition-colors duration-200 hover:text-veci-text"
                         >
                         <FaIcon
                             name={link.icon}
-                            className="shrink-0 text-sm text-gray-600 transition-colors group-hover:text-[#F2C94C]"
+                            className="shrink-0 text-sm text-veci-muted transition-colors group-hover:text-veci-warning"
                         />
 
                         <span>{t[link.key]}</span>
@@ -342,13 +342,13 @@ export default function Footer() {
             aria-hidden="true"
             className="mt-12 flex h-1.5 overflow-hidden rounded-full opacity-80"
             >
-            <span className="w-1/2 bg-[#F2C94C]" />
-            <span className="w-1/4 bg-[#4C76F2]" />
-            <span className="w-1/4 bg-[#EF4444]" />
+            <span className="w-1/2 bg-veci-warning" />
+            <span className="w-1/4 bg-veci-information" />
+            <span className="w-1/4 bg-veci-error" />
             </div>
 
             {/* Bottom bar */}
-            <div className="flex flex-col gap-4 pt-6 text-xs text-gray-500 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-4 pt-6 text-xs text-veci-muted sm:flex-row sm:items-center sm:justify-between">
             <p>
                 © {new Date().getFullYear()} Veci. {t.rights}
             </p>
@@ -365,7 +365,7 @@ export default function Footer() {
                     duration: 1.4,
                     repeat: Infinity,
                 }}
-                className="text-[#F2C94C]"
+                className="text-veci-warning"
                 >
                 <FaIcon name="heart" className="text-xs" />
                 </motion.span>
@@ -373,10 +373,10 @@ export default function Footer() {
                 {t.forCommunity}
             </p>
 
-            <div className="flex items-center gap-2 self-start rounded-full border border-white/10 px-3 py-2 sm:self-auto">
+            <div className="flex items-center gap-2 self-start rounded-full border border-veci-divider/35 px-3 py-2 sm:self-auto">
                 <FaIcon
                 name="earth-europe"
-                className="text-sm text-[#F2C94C]"
+                className="text-sm text-veci-warning"
                 />
 
                 <span className="font-semibold tracking-wide">

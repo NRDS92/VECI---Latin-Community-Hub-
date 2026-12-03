@@ -14,7 +14,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html suppressHydrationWarning>
+    <html data-veci-theme="system" suppressHydrationWarning>
       <body suppressHydrationWarning>
         {children}
 

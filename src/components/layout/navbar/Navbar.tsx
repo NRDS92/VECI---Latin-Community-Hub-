@@ -162,13 +162,13 @@ export default function Navbar() {
                     ${
                         scrolled
                             ? `
-                                bg-white/70
+                                bg-veci-surface/90
                                 backdrop-blur-xl
                                 border
-                                border-black/5
+                                border-veci-divider/35
                                 shadow-lg
                             `
-                            : "bg-transparent"
+                            : "bg-veci-surface/90"
                     }
                 `}
             >
@@ -227,13 +227,13 @@ export default function Navbar() {
                                 ${
                                     pathname.includes("/events")
                                         ? `
-                                            bg-[#F2C94C]/20
-                                            text-[#111827]
+                                            bg-veci-subtle
+                                            text-veci-text
                                         `
                                         : `
-                                            text-neutral-600
-                                            hover:bg-[#F2C94C]/10
-                                            hover:text-[#111827]
+                                            text-veci-muted
+                                            hover:bg-veci-subtle
+                                            hover:text-veci-text
                                         `
                                 }
                             `}
@@ -260,7 +260,7 @@ export default function Navbar() {
                                         w-5
                                         -translate-x-1/2
                                         rounded-full
-                                        bg-[#F2C94C]
+                                        bg-veci-subtle
                                     "
                                 />
                             )}
@@ -285,13 +285,13 @@ export default function Navbar() {
                                 ${
                                     pathname.includes("/business")
                                         ? `
-                                            bg-[#F2C94C]/20
-                                            text-[#111827]
+                                            bg-veci-subtle
+                                            text-veci-text
                                         `
                                         : `
-                                            text-neutral-600
-                                            hover:bg-[#F2C94C]/10
-                                            hover:text-[#111827]
+                                            text-veci-muted
+                                            hover:bg-veci-subtle
+                                            hover:text-veci-text
                                         `
                                 }
                             `}
@@ -318,7 +318,7 @@ export default function Navbar() {
                                         w-5
                                         -translate-x-1/2
                                         rounded-full
-                                        bg-[#F2C94C]
+                                        bg-veci-subtle
                                     "
                                 />
                             )}
@@ -343,13 +343,13 @@ export default function Navbar() {
                                 ${
                                     pathname.includes("/community")
                                         ? `
-                                            bg-[#F2C94C]/20
-                                            text-[#111827]
+                                            bg-veci-subtle
+                                            text-veci-text
                                         `
                                         : `
-                                            text-neutral-600
-                                            hover:bg-[#F2C94C]/10
-                                            hover:text-[#111827]
+                                            text-veci-muted
+                                            hover:bg-veci-subtle
+                                            hover:text-veci-text
                                         `
                                 }
                             `}
@@ -378,7 +378,7 @@ export default function Navbar() {
                                         w-5
                                         -translate-x-1/2
                                         rounded-full
-                                        bg-[#F2C94C]
+                                        bg-veci-subtle
                                     "
                                 />
                             )}
@@ -406,9 +406,9 @@ export default function Navbar() {
                                     gap-2
                                     text-sm
                                     font-medium
-                                    text-neutral-500
+                                    text-veci-muted
                                     transition
-                                    hover:text-black
+                                    hover:text-veci-text
                                 "
                             >
                                 <span>
@@ -442,8 +442,8 @@ export default function Navbar() {
                                             overflow-hidden
                                             rounded-xl
                                             border
-                                            border-neutral-200
-                                            bg-white
+                                            border-veci-divider/45
+                                            bg-veci-surface
                                             py-1
                                             shadow-lg
                                         "
@@ -468,8 +468,8 @@ export default function Navbar() {
                                                     transition
                                                     ${
                                                         item.code === locale
-                                                            ? "bg-[#F2C94C]/15 text-black"
-                                                            : "text-neutral-500 hover:bg-neutral-50 hover:text-black"
+                                                            ? "bg-veci-subtle text-veci-text"
+                                                            : "text-veci-muted hover:bg-veci-subtle hover:text-veci-text"
                                                     }
                                                 `}
                                             >
@@ -492,7 +492,7 @@ export default function Navbar() {
                                     w-24
                                     animate-pulse
                                     rounded-xl
-                                    bg-neutral-200
+                                    bg-veci-divider/35
                                 "
                             />
                         ) : isAuthenticated &&
@@ -516,9 +516,9 @@ export default function Navbar() {
                                         py-2
                                         text-sm
                                         font-medium
-                                        text-neutral-700
+                                        text-veci-text
                                         transition
-                                        hover:bg-white/70
+                                        hover:bg-veci-surface/90
                                     "
                                 >
                                     {user.profileImage ? (
@@ -545,10 +545,10 @@ export default function Navbar() {
                                                 items-center
                                                 justify-center
                                                 rounded-full
-                                                bg-[#F2C94C]
+                                                bg-veci-subtle
                                                 text-sm
                                                 font-bold
-                                                text-[#111827]
+                                                text-veci-text
                                             "
                                         >
                                             {user.name
@@ -589,8 +589,8 @@ export default function Navbar() {
                                             overflow-hidden
                                             rounded-2xl
                                             border
-                                            border-neutral-100
-                                            bg-white
+                                            border-veci-divider/30
+                                            bg-veci-surface
                                             shadow-xl
                                         "
                                     >
@@ -599,7 +599,7 @@ export default function Navbar() {
                                         <div
                                             className="
                                                 border-b
-                                                border-neutral-100
+                                                border-veci-divider/30
                                                 px-4
                                                 py-4
                                             "
@@ -630,9 +630,9 @@ export default function Navbar() {
                                                             items-center
                                                             justify-center
                                                             rounded-full
-                                                            bg-[#F2C94C]
+                                                            bg-veci-subtle
                                                             font-bold
-                                                            text-[#111827]
+                                                            text-veci-text
                                                         "
                                                     >
                                                         {user.name
@@ -649,7 +649,7 @@ export default function Navbar() {
                                                             truncate
                                                             text-sm
                                                             font-semibold
-                                                            text-neutral-900
+                                                            text-veci-text
                                                         "
                                                     >
                                                         {
@@ -661,7 +661,7 @@ export default function Navbar() {
                                                         className="
                                                             truncate
                                                             text-xs
-                                                            text-neutral-500
+                                                            text-veci-muted
                                                         "
                                                     >
                                                         {
@@ -692,9 +692,9 @@ export default function Navbar() {
                                                     py-2.5
                                                     text-left
                                                     text-sm
-                                                    text-neutral-700
+                                                    text-veci-text
                                                     transition
-                                                    hover:bg-neutral-100
+                                                    hover:bg-veci-subtle
                                                 "
                                             >
                                                 <User
@@ -723,9 +723,9 @@ export default function Navbar() {
                                                     py-2.5
                                                     text-left
                                                     text-sm
-                                                    text-neutral-700
+                                                    text-veci-text
                                                     transition
-                                                    hover:bg-neutral-100
+                                                    hover:bg-veci-subtle
                                                 "
                                             >
                                                 <Heart
@@ -753,9 +753,9 @@ export default function Navbar() {
                                                     py-2.5
                                                     text-left
                                                     text-sm
-                                                    text-neutral-700
+                                                    text-veci-text
                                                     transition
-                                                    hover:bg-neutral-100
+                                                    hover:bg-veci-subtle
                                                 "
                                             >
                                                 <Plus size={17} />
@@ -782,9 +782,9 @@ export default function Navbar() {
                                                     py-2.5
                                                     text-left
                                                     text-sm
-                                                    text-neutral-700
+                                                    text-veci-text
                                                     transition
-                                                    hover:bg-neutral-100
+                                                    hover:bg-veci-subtle
                                                 "
                                             >
                                                 <CalendarDays
@@ -815,9 +815,9 @@ export default function Navbar() {
                                                     py-2.5
                                                     text-left
                                                     text-sm
-                                                    text-neutral-700
+                                                    text-veci-text
                                                     transition
-                                                    hover:bg-neutral-100
+                                                    hover:bg-veci-subtle
                                                 "
                                             >
                                                 <Store
@@ -831,7 +831,7 @@ export default function Navbar() {
                                                 </span>
                                             </button>
 
-                                            <button type="button" onClick={() => handleUserNavigation("/user/myFreelancers")} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-neutral-700 transition hover:bg-neutral-100">
+                                            <button type="button" onClick={() => handleUserNavigation("/user/myFreelancers")} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-veci-text transition hover:bg-veci-subtle">
                                                 <Store size={17} /><span>{t("myFreelancers")}</span>
                                             </button>
                                         </div>
@@ -841,7 +841,7 @@ export default function Navbar() {
                                         <div
                                             className="
                                                 border-t
-                                                border-neutral-100
+                                                border-veci-divider/30
                                                 p-2
                                             "
                                         >
@@ -861,9 +861,9 @@ export default function Navbar() {
                                                     text-left
                                                     text-sm
                                                     font-medium
-                                                    text-red-600
+                                                    text-veci-error
                                                     transition
-                                                    hover:bg-red-50
+                                                    hover:bg-veci-subtle
                                                 "
                                             >
                                                 <LogOut
@@ -885,12 +885,12 @@ export default function Navbar() {
                                 href="/login"
                                 className="
                                     rounded-xl
-                                    bg-[#FF7A00]
+                                    bg-veci-action
                                     px-5
                                     py-3
                                     text-sm
                                     font-semibold
-                                    text-white
+                                    text-veci-on-action
                                     transition
                                     hover:scale-105
                                 "
@@ -945,7 +945,7 @@ export default function Navbar() {
                             right-4
                             z-40
                             rounded-2xl
-                            bg-white
+                            bg-veci-surface
                             p-6
                             shadow-xl
                             lg:hidden
@@ -970,8 +970,8 @@ export default function Navbar() {
                                     duration-200
                                     ${
                                         pathname.includes("/events")
-                                            ? "bg-[#F2C94C]/20 text-[#111827]"
-                                            : "text-neutral-700 hover:bg-[#F2C94C]/10 hover:text-[#111827]"
+                                            ? "bg-veci-subtle text-veci-text"
+                                            : "text-veci-text hover:bg-veci-subtle hover:text-veci-text"
                                     }
                                 `}
                                 onClick={() =>
@@ -1003,8 +1003,8 @@ export default function Navbar() {
                                     duration-200
                                     ${
                                         pathname.includes("/business")
-                                            ? "bg-[#F2C94C]/20 text-[#111827]"
-                                            : "text-neutral-700 hover:bg-[#F2C94C]/10 hover:text-[#111827]"
+                                            ? "bg-veci-subtle text-veci-text"
+                                            : "text-veci-text hover:bg-veci-subtle hover:text-veci-text"
                                     }
                                 `}
                                 onClick={() =>
@@ -1036,8 +1036,8 @@ export default function Navbar() {
                                     duration-200
                                     ${
                                         pathname.includes("/community")
-                                            ? "bg-[#F2C94C]/20 text-[#111827]"
-                                            : "text-neutral-700 hover:bg-[#F2C94C]/10 hover:text-[#111827]"
+                                            ? "bg-veci-subtle text-veci-text"
+                                            : "text-veci-text hover:bg-veci-subtle hover:text-veci-text"
                                     }
                                 `}
                                 onClick={() =>
@@ -1086,9 +1086,9 @@ export default function Navbar() {
                                                     }
                                                     className="
                                                         font-medium
-                                                        text-neutral-500
+                                                        text-veci-muted
                                                         transition
-                                                        hover:text-black
+                                                        hover:text-veci-text
                                                     "
                                                 >
                                                     {
@@ -1099,7 +1099,7 @@ export default function Navbar() {
                                                 {index <
                                                     locales.length -
                                                         1 && (
-                                                    <span className="ml-3 text-neutral-300">
+                                                    <span className="ml-3 text-veci-muted">
                                                         |
                                                     </span>
                                                 )}
@@ -1120,7 +1120,7 @@ export default function Navbar() {
                                         w-full
                                         animate-pulse
                                         rounded-xl
-                                        bg-neutral-200
+                                        bg-veci-divider/35
                                     "
                                 />
                             ) : isAuthenticated &&
@@ -1159,9 +1159,9 @@ export default function Navbar() {
                                                     items-center
                                                     justify-center
                                                     rounded-full
-                                                    bg-[#F2C94C]
+                                                    bg-veci-subtle
                                                     font-bold
-                                                    text-[#111827]
+                                                    text-veci-text
                                                 "
                                             >
                                                 {user.name
@@ -1173,11 +1173,11 @@ export default function Navbar() {
                                         )}
 
                                         <div className="min-w-0">
-                                            <p className="text-xs text-neutral-500">
+                                            <p className="text-xs text-veci-muted">
                                                 {t("loggedInAs")}
                                             </p>
 
-                                            <p className="truncate font-semibold text-neutral-900">
+                                            <p className="truncate font-semibold text-veci-text">
                                                 {
                                                     user.name
                                                 }
@@ -1204,9 +1204,9 @@ export default function Navbar() {
                                             py-3
                                             text-left
                                             text-sm
-                                            text-neutral-700
+                                            text-veci-text
                                             transition
-                                            hover:bg-neutral-100
+                                            hover:bg-veci-subtle
                                         "
                                     >
                                         <User
@@ -1235,9 +1235,9 @@ export default function Navbar() {
                                             py-3
                                             text-left
                                             text-sm
-                                            text-neutral-700
+                                            text-veci-text
                                             transition
-                                            hover:bg-neutral-100
+                                            hover:bg-veci-subtle
                                         "
                                     >
                                         <Heart
@@ -1260,9 +1260,9 @@ export default function Navbar() {
                                             py-2.5
                                             text-left
                                             text-sm
-                                            text-neutral-700
+                                            text-veci-text
                                             transition
-                                            hover:bg-neutral-100
+                                            hover:bg-veci-subtle
                                         "
                                     >
                                         <Plus size={17} />
@@ -1289,9 +1289,9 @@ export default function Navbar() {
                                             py-3
                                             text-left
                                             text-sm
-                                            text-neutral-700
+                                            text-veci-text
                                             transition
-                                            hover:bg-neutral-100
+                                            hover:bg-veci-subtle
                                         "
                                     >
                                         <CalendarDays
@@ -1319,9 +1319,9 @@ export default function Navbar() {
                                             py-3
                                             text-left
                                             text-sm
-                                            text-neutral-700
+                                            text-veci-text
                                             transition
-                                            hover:bg-neutral-100
+                                            hover:bg-veci-subtle
                                         "
                                     >
                                         <Store
@@ -1329,7 +1329,7 @@ export default function Navbar() {
                                         />
                                         {t("myBusinesses")}
                                     </button>
-                                    <button type="button" onClick={() => handleUserNavigation("/user/myFreelancers")} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-neutral-700 transition hover:bg-neutral-100">
+                                    <button type="button" onClick={() => handleUserNavigation("/user/myFreelancers")} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-veci-text transition hover:bg-veci-subtle">
                                         <Store size={18} />{t("myFreelancers")}
                                     </button>
                                     {/* LOGOUT */}
@@ -1356,9 +1356,9 @@ export default function Navbar() {
                                                 text-left
                                                 text-sm
                                                 font-medium
-                                                text-red-600
+                                                text-veci-error
                                                 transition
-                                                hover:bg-red-50
+                                                hover:bg-veci-subtle
                                             "
                                         >
                                             <LogOut
@@ -1382,12 +1382,12 @@ export default function Navbar() {
                                     className="
                                         w-full
                                         rounded-xl
-                                        bg-[#FF7A00]
+                                        bg-veci-action
                                         px-5
                                         py-3
                                         text-center
                                         font-semibold
-                                        text-white
+                                        text-veci-on-action
                                         transition
                                         hover:scale-[1.02]
                                     "

@@ -34,9 +34,9 @@ export default function EventsDiscovery({
   if (isLoading) {
     return (
       <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-        <div className="h-[420px] animate-pulse rounded-3xl bg-gray-200 md:col-span-2" />
-        <div className="h-[420px] animate-pulse rounded-3xl bg-gray-200" />
-        <div className="h-[420px] animate-pulse rounded-3xl bg-gray-200" />
+        <div className="h-[420px] animate-pulse rounded-3xl bg-veci-subtle md:col-span-2" />
+        <div className="h-[420px] animate-pulse rounded-3xl bg-veci-subtle" />
+        <div className="h-[420px] animate-pulse rounded-3xl bg-veci-subtle" />
       </div>
     );
   }
@@ -44,7 +44,7 @@ export default function EventsDiscovery({
   if (error) {
     return (
       <div className="py-12 text-center">
-        <p className="text-red-500">{error}</p>
+        <p className="text-veci-error">{error}</p>
       </div>
     );
   }
@@ -52,7 +52,7 @@ export default function EventsDiscovery({
   if (events.length === 0) {
     return (
       <div className="py-12 text-center">
-        <p className="text-gray-500">No hay eventos disponibles.</p>
+        <p className="text-veci-muted">No hay eventos disponibles.</p>
       </div>
     );
   }

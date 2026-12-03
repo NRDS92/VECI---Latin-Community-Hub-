@@ -120,13 +120,13 @@ export default function DiscoveryTabs({
       ref={locationTrigger}
       aria-controls={showLocationSelector ? "discovery-location-panel" : undefined}
       aria-label={`Seleccionar ciudad. Actual: ${locationLabel}`}
-      className="flex min-h-11 w-full min-w-0 items-center justify-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-[#111827] transition hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900"
+      className="flex min-h-11 w-full min-w-0 items-center justify-center gap-2 rounded-full border border-veci-border bg-veci-surface px-3 py-2.5 text-sm font-medium text-veci-text transition hover:bg-veci-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-veci-focus"
     >
-      <MapPin size={17} className="shrink-0 text-gray-500" />
+      <MapPin size={17} className="shrink-0 text-veci-muted" />
       <span className="max-w-28 truncate">{locationLabel}</span>
       <ChevronDown
         size={15}
-        className={`shrink-0 text-gray-500 transition-transform ${
+        className={`shrink-0 text-veci-muted transition-transform ${
           showLocationSelector ? "rotate-180" : ""
         }`}
       />
@@ -134,10 +134,10 @@ export default function DiscoveryTabs({
   );
 
   const dateControl = (
-    <label className="flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-2.5 transition hover:bg-gray-50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-gray-900">
+    <label className="flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-veci-border bg-veci-surface px-3 py-2.5 transition hover:bg-veci-subtle focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-veci-focus">
       <CalendarDays
         size={17}
-        className="shrink-0 text-gray-500"
+        className="shrink-0 text-veci-muted"
       />
       <span className="sr-only">Filtrar por fecha</span>
       <input
@@ -146,23 +146,23 @@ export default function DiscoveryTabs({
         min={new Date().toLocaleDateString("en-CA")}
         onChange={(event) => onDateChange(event.target.value)}
         aria-label="Filtrar eventos por fecha"
-        className="min-w-0 w-full cursor-pointer bg-transparent text-sm font-medium text-[#111827] outline-none"
+        className="min-w-0 w-full cursor-pointer bg-transparent text-sm font-medium text-veci-text outline-none"
       />
     </label>
   );
 
   const categoryControl = (
-    <label className="col-span-2 flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-gray-900 sm:col-span-1">
+    <label className="col-span-2 flex min-h-11 min-w-0 items-center gap-2 rounded-full border border-veci-border bg-veci-surface px-3 py-2.5 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-veci-focus sm:col-span-1">
       <SlidersHorizontal
         size={17}
-        className="shrink-0 text-gray-500"
+        className="shrink-0 text-veci-muted"
       />
       <span className="sr-only">Filtrar por categoría</span>
       <select
         value={selectedCategory}
         onChange={(event) => onCategoryChange(event.target.value)}
         aria-label="Filtrar por categoría"
-        className="min-w-0 w-full cursor-pointer appearance-none bg-transparent text-sm font-medium text-[#111827] outline-none"
+        className="min-w-0 w-full cursor-pointer appearance-none bg-transparent text-sm font-medium text-veci-text outline-none"
       >
         {categories.map((item) => (
           <option key={item.value} value={item.value}>
@@ -172,7 +172,7 @@ export default function DiscoveryTabs({
       </select>
       <ChevronDown
         size={15}
-        className="shrink-0 text-gray-500"
+        className="shrink-0 text-veci-muted"
       />
     </label>
   );
@@ -187,9 +187,9 @@ export default function DiscoveryTabs({
       aria-label="Filtros de descubrimiento"
       className="relative z-20 w-full px-4 py-4 sm:px-6 sm:py-6 md:py-8"
     >
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 xl:w-fit xl:flex-row xl:items-center xl:rounded-full xl:border xl:border-white/80 xl:bg-white/90 xl:p-1.5 xl:shadow-sm">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 xl:w-fit xl:flex-row xl:items-center xl:rounded-full xl:border xl:border-veci-divider/35 xl:bg-veci-surface/95 xl:p-1.5 xl:shadow-sm">
         <div
-          className="grid grid-cols-2 rounded-2xl border border-gray-200/80 bg-white p-1 shadow-sm sm:grid-cols-4 xl:rounded-full xl:border-0 xl:bg-gray-100/80 xl:shadow-none"
+          className="grid grid-cols-2 rounded-2xl border border-veci-divider/40 bg-veci-surface p-1 shadow-sm sm:grid-cols-4 xl:rounded-full xl:border-0 xl:bg-veci-subtle xl:shadow-none"
           role="group"
           aria-label="Tipo de contenido"
         >
@@ -199,10 +199,10 @@ export default function DiscoveryTabs({
               type="button"
               onClick={() => handleTypeChange(tab.value)}
               aria-pressed={activeType === tab.value}
-              className={`min-h-11 rounded-xl px-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-900 sm:px-4 xl:rounded-full ${
+              className={`min-h-11 rounded-xl px-2 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-veci-focus sm:px-4 xl:rounded-full ${
                 activeType === tab.value
-                  ? "bg-[#111827] text-white shadow-sm"
-                  : "text-gray-600 hover:bg-gray-50 hover:text-[#111827]"
+                  ? "bg-veci-action text-veci-on-action shadow-sm"
+                  : "text-veci-muted hover:bg-veci-subtle hover:text-veci-text"
               }`}
             >
               {tab.label}
@@ -237,17 +237,17 @@ export default function DiscoveryTabs({
                 />
                 <div
                   id="discovery-location-panel"
-                  className="absolute left-4 right-4 top-full z-50 mt-1 rounded-2xl border border-gray-200 bg-white p-4 shadow-xl sm:left-auto sm:right-6 sm:w-[min(420px,calc(100vw-3rem))] md:left-1/2 md:right-auto md:w-[420px] md:-translate-x-1/2"
+                  className="absolute left-4 right-4 top-full z-50 mt-1 rounded-2xl border border-veci-divider/45 bg-veci-surface p-4 shadow-xl sm:left-auto sm:right-6 sm:w-[min(420px,calc(100vw-3rem))] md:left-1/2 md:right-auto md:w-[420px] md:-translate-x-1/2"
                 >
                   <div className="mb-3 flex items-center justify-between">
-                    <h2 className="text-sm font-semibold text-[#111827]">
+                    <h2 className="text-sm font-semibold text-veci-text">
                       ¿Dónde quieres descubrir?
                     </h2>
                     <button
                       type="button"
                       onClick={closeLocationSelector}
                       aria-label="Cerrar"
-                      className="rounded-full p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-900"
+                      className="rounded-full p-2 text-veci-muted transition hover:bg-veci-subtle hover:text-veci-text"
                     >
                       <X size={18} />
                     </button>
@@ -270,7 +270,7 @@ export default function DiscoveryTabs({
                         onLocationChange(null);
                         closeLocationSelector();
                       }}
-                      className="mt-3 w-full rounded-xl border border-gray-200 px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+                      className="mt-3 w-full rounded-xl border border-veci-divider/45 px-4 py-2.5 text-sm font-medium text-veci-text transition hover:bg-veci-subtle"
                     >
                       Quitar ciudad
                     </button>
