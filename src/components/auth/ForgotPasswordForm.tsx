@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/primitives/Button";
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 
@@ -73,7 +74,7 @@ export default function ForgotPasswordForm() {
               aria-invalid={Boolean(error)}
               aria-describedby={error ? "forgot-password-error" : undefined}
               placeholder={t("emailPlaceholder")}
-              className="w-full rounded-lg border border-veci-border p-3 outline-none transition focus:border-veci-focus focus:ring-2 focus:ring-veci-focus/35 disabled:cursor-not-allowed disabled:opacity-60"
+              className="min-h-11 w-full rounded-lg border border-veci-border bg-veci-surface p-3 text-veci-text placeholder:text-veci-muted focus:border-veci-focus disabled:cursor-not-allowed disabled:opacity-60"
             />
           </div>
 
@@ -93,13 +94,13 @@ export default function ForgotPasswordForm() {
             </p>
           )}
 
-          <button
+          <Button
             type="submit"
             disabled={loading || submitted}
-            className="w-full rounded-lg bg-orange-500 py-3 font-medium text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full"
           >
             {loading ? t("sendingForgot") : t("submitForgot")}
-          </button>
+          </Button>
         </form>
 
         <div className="mt-6 text-center">

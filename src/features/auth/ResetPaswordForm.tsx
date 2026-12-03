@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/primitives/Button";
 import axios from "axios";
 import { useState } from "react";
 import { useParams } from "next/navigation";
@@ -166,15 +167,15 @@ export default function ResetPasswordForm() {
                         </div>
                     )}
 
-                    <button
+                    <Button
                         type="submit"
                         disabled={loading}
-                        className="w-full rounded-lg bg-orange-500 py-3 font-medium text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="w-full focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-current"
                     >
                         {loading
                             ? t("submitting")
                             : t("resetTitle")}
-                    </button>
+                    </Button>
 
                     {success && (
                         <button
