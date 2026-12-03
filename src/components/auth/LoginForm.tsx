@@ -1,5 +1,6 @@
 "use client";
 
+import controlStyles from "@/components/ui/primitives/primitives.module.css";
 import axios from "axios";
 import Image from "next/image";
 import { useState } from "react";
@@ -475,7 +476,7 @@ const handleGoogleSuccess = async (
                                     disabled={loading}
                                     whileHover={!loading ? { y: -1 } : {}}
                                     whileTap={!loading ? { scale: 0.99 } : {}}
-                                    className="h-12 w-full rounded-xl bg-[#111827] font-semibold text-white shadow-lg shadow-[#111827]/10 transition hover:bg-[#1F2937] disabled:cursor-not-allowed disabled:opacity-50"
+                                    data-variant="primary" className={`${controlStyles.button} w-full`} aria-busy={loading}
                                 >
                                     {t("submit")}
                                 </motion.button>
@@ -493,7 +494,7 @@ const handleGoogleSuccess = async (
                                     type="button"
                                     onClick={() => router.push("/register")}
                                     disabled={loading}
-                                    className="mt-2 text-sm font-semibold text-[#4C76F2] transition hover:text-[#365FD8] hover:underline disabled:opacity-50"
+                                    data-variant="ghost" className={`${controlStyles.button} mt-2`} data-size="sm" data-veci-theme="light"
                                 >
                                     {t("register")}
                                 </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import controlStyles from "@/components/ui/primitives/primitives.module.css";
 import axios from "axios";
 import Image from "next/image";
 import { useState } from "react";
@@ -445,7 +446,7 @@ export default function RegisterForm() {
                                 }}
                                 type="submit"
                                 disabled={loading}
-                                className="mt-2 w-full rounded-xl bg-black px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-gray-900 disabled:cursor-not-allowed disabled:opacity-60"
+                                data-variant="primary" className={`${controlStyles.button} mt-2 w-full`} aria-busy={loading}
                             >
                                 {loading ? t("submitting") : t("submit")}
                             </motion.button>
@@ -458,7 +459,7 @@ export default function RegisterForm() {
                                 <button
                                     type="button"
                                     onClick={() => router.push("/login")}
-                                    className="font-semibold text-gray-950 transition hover:text-[#4C76F2]"
+                                    data-variant="ghost" className={`${controlStyles.button} mt-2`} data-size="sm" data-veci-theme="light"
                                 >
                                     {t("login")}
                                 </button>

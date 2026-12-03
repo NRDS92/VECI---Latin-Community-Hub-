@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/primitives/Button";
 import { FormEvent, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useNotification } from "@/components/notifications/NotificationProvider";
@@ -687,17 +688,17 @@ export default function BusinessForm({ initialBusiness }: BusinessFormProps) {
                 SUBMIT
             ================================================== */}
 
-            <button
+            <Button
                 type="submit"
                 disabled={loading}
-                className="w-full rounded-xl bg-[#FF7A00] px-6 py-4 font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                size="lg" className="w-full"
             >
 
                 {loading
                     ? initialBusiness ? "Saving business..." : "Creating business..."
                     : initialBusiness ? "Save Changes" : "Create Business"}
 
-            </button>
+            </Button>
 
         </form>
     );

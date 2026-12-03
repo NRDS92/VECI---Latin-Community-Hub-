@@ -12,3 +12,11 @@ This pass covers the password recovery and password reset submit buttons and the
 - Matching German before/after screenshots use the same local-only route setup, Light and Dark, 320 px and desktop. The artifact names start with `vm02-before-` and `vm02-after-`. The loading-state capture is `vm02-after-loading.png`.
 
 Screen-reader sessions, full product-wide control migration and integrated release verification remain open. Production remains blocked.
+
+## VM-02 priority surfaces
+
+The follow-up extends the recovery slice to Home's primary action and carousel arrows, Discover's native date/category controls and content selection, the shared sign-in and mobile menu actions, and sign-in, registration, password change, and profile actions. The Event, Business, Community and Freelancer forms use the existing Button primitive for their submit action. The forms retain their fields, validation, handlers, payloads, and native disabled conditions. Link destinations, motion wrappers, and the distinction between static badges and interactive filters are preserved.
+
+Chrome compared 12 Home and Discover scenes across EN, ES and DE, Light and Dark, and 320 and 1440 CSS px. No scene had horizontal overflow. The responsive menu and carousel controls retained their desktop and mobile visibility. The date focus outline remained visible. Escape restored city-filter focus. Captured filter queries and navigation destinations matched the previous revision. A synthetic read-only auth response verified the profile image action and change-password link without a server mutation.
+
+TypeScript, 133 tests, and the production Webpack build passed. Scoped ESLint reported 15 warnings and zero errors. The production route, previous JavaScript and CSS assets stayed HTTP 404. The output scan found no showcase markers and counted the same 34 production App Router entries. Production, protected writes, and screen-reader testing remain outside this evidence.

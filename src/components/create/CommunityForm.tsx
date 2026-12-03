@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/primitives/Button";
 import { useRef, useState, type FormEvent } from "react";
 import axios from "axios";
 import { useTranslations } from "next-intl";
@@ -186,9 +187,9 @@ export default function CommunityForm() {
                 </div>
             )}
 
-            <button type="submit" disabled={submitting} className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-[#FF7A00] px-5 py-3 font-semibold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60">
+            <Button type="submit" disabled={submitting} size="lg" className="w-full">
                 {submitting ? t("actions.submitting") : t("actions.submit")}
-            </button>
+            </Button>
         </form>
     );
 }

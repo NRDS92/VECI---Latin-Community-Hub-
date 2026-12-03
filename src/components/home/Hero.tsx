@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/ui/primitives/Button";
+import { IconButton } from "@/components/ui/primitives/IconButton";
 import { Text } from "@/components/ui/primitives/Text";
 import { useEffect, useState } from "react";
 import {
@@ -221,35 +223,9 @@ export default function Hero({
 
                         {/* CTA */}
                         <div className="mt-6 h-[52px]">
-                            <button
-                                type="button"
-                                onClick={handleCTA}
-                                className="
-                                    inline-flex
-                                    items-center
-                                    gap-3
-                                    rounded-full
-                                    bg-veci-warning
-                                    px-7
-                                    py-3.5
-                                    text-sm
-                                    font-bold
-                                    text-veci-canvas
-                                    shadow-lg
-                                    transition-all
-                                    duration-200
-                                    hover:-translate-y-0.5
-                                    hover:bg-veci-warning/90
-                                    hover:shadow-xl
-                                "
-                            >
+                            <Button onClick={handleCTA} leadingIcon={<ArrowRight />}>
                                 {slide.cta}
-
-                                <ArrowRight
-                                    size={18}
-                                    strokeWidth={2.5}
-                                />
-                            </button>
+                            </Button>
                         </div>
                     </div>
 
@@ -270,56 +246,22 @@ export default function Hero({
             </div>
 
             {/* Previous */}
-            <button
-                type="button"
+            <IconButton
+                variant="secondary"
                 onClick={previousSlide}
-                aria-label={t("previousSlide")}
-                className="
-                    absolute
-                    left-4
-                    top-1/2
-                    hidden
-                    -translate-y-1/2
-                    rounded-full
-                    border
-                    border-white/30
-                    bg-black/25
-                    p-2
-                    text-white
-                    backdrop-blur-sm
-                    transition
-                    hover:bg-black/50
-                    md:block
-                "
-            >
-                <ChevronLeft size={22} />
-            </button>
+                label={t("previousSlide")}
+                icon={<ChevronLeft />}
+                className="absolute left-4 top-1/2 -translate-y-1/2 max-md:hidden!"
+            />
 
             {/* Next */}
-            <button
-                type="button"
+            <IconButton
+                variant="secondary"
                 onClick={nextSlide}
-                aria-label={t("nextSlide")}
-                className="
-                    absolute
-                    right-4
-                    top-1/2
-                    hidden
-                    -translate-y-1/2
-                    rounded-full
-                    border
-                    border-white/30
-                    bg-black/25
-                    p-2
-                    text-white
-                    backdrop-blur-sm
-                    transition
-                    hover:bg-black/50
-                    md:block
-                "
-            >
-                <ChevronRight size={22} />
-            </button>
+                label={t("nextSlide")}
+                icon={<ChevronRight />}
+                className="absolute right-4 top-1/2 -translate-y-1/2 max-md:hidden!"
+            />
 
             {/* Indicators */}
             <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-2">

@@ -1,5 +1,7 @@
 "use client";
 
+import controlStyles from "@/components/ui/primitives/primitives.module.css";
+import { IconButton } from "@/components/ui/primitives/IconButton";
 import { useState } from "react";
 import {
     motion,
@@ -883,17 +885,7 @@ export default function Navbar() {
                         ) : (
                             <Link
                                 href="/login"
-                                className="
-                                    rounded-xl
-                                    bg-veci-action
-                                    px-5
-                                    py-3
-                                    text-sm
-                                    font-semibold
-                                    text-veci-on-action
-                                    transition
-                                    hover:scale-105
-                                "
+                                data-variant="primary" className={controlStyles.button}
                             >
                                 {t("login")}
                             </Link>
@@ -906,16 +898,15 @@ export default function Navbar() {
                         MOBILE MENU BUTTON
                     ================================================== */}
 
-                    <button
+                    <IconButton
                         onClick={() => {
                             setOpen(!open);
                             setUserMenuOpen(false);
                         }}
-                        className="lg:hidden"
-                        aria-label={t("toggleMenu")}
-                    >
-                        {open ? <X /> : <Menu />}
-                    </button>
+                        className="lg:hidden!"
+                        label={t("toggleMenu")}
+                        icon={open ? <X /> : <Menu />}
+                    />
                 </div>
             </motion.header>
 
@@ -1379,18 +1370,7 @@ export default function Navbar() {
                                             false
                                         )
                                     }
-                                    className="
-                                        w-full
-                                        rounded-xl
-                                        bg-veci-action
-                                        px-5
-                                        py-3
-                                        text-center
-                                        font-semibold
-                                        text-veci-on-action
-                                        transition
-                                        hover:scale-[1.02]
-                                    "
+                                    data-variant="primary" className={`${controlStyles.button} w-full`}
                                 >
                                     {t("login")}
                                 </Link>

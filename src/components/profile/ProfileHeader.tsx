@@ -1,9 +1,9 @@
 "use client";
 
+import { IconButton } from "@/components/ui/primitives/IconButton";
 import {
   Camera,
   CheckCircle2,
-  Loader2,
   Mail,
   UserRound,
 } from "lucide-react";
@@ -55,22 +55,15 @@ export default function ProfileHeader({
 
               </div>
 
-              <button
-                type="button"
+              <IconButton
+                variant="secondary"
                 onClick={onChangeImage}
                 disabled={uploading}
-                className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full bg-gray-900 text-white shadow-md transition hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-60"
-                aria-label="Change profile image"
-              >
-                {uploading ? (
-                  <Loader2
-                    size={16}
-                    className="animate-spin"
-                  />
-                ) : (
-                  <Camera size={16} />
-                )}
-              </button>
+                loading={uploading}
+                className="absolute bottom-0 right-0 shadow-md"
+                label="Change profile image"
+                icon={<Camera />}
+              />
 
             </div>
 

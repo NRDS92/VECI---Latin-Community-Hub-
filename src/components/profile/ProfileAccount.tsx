@@ -1,5 +1,6 @@
 "use client";
 
+import controlStyles from "@/components/ui/primitives/primitives.module.css";
 import {
   CalendarDays,
   CheckCircle2,
@@ -43,7 +44,7 @@ export default function ProfileAccount() {
         <div className="mt-5 space-y-5">
 
           {user.provider === "email" ? (
-            <Link href="/profile/change-password" className="inline-flex items-center gap-2 rounded-xl border border-gray-200 px-4 py-3 font-medium text-gray-900 hover:bg-gray-50">
+            <Link href="/profile/change-password" data-variant="secondary" className={controlStyles.button}>
               <KeyRound size={18} aria-hidden="true" />{t("changeTitle")}
             </Link>
           ) : (

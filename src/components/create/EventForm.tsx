@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/primitives/Button";
 import {
     FormEvent,
     useState,
@@ -1806,20 +1807,20 @@ export default function EventForm() {
                 SUBMIT
             ====================================================== */}
 
-            <button
+            <Button
                 type="submit"
                 disabled={
                     loading ||
                     loadingBusinesses
                 }
-                className="w-full rounded-xl bg-[#FF7A00] px-6 py-4 font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                size="lg" className="w-full"
             >
 
                 {loading
                     ? "Submitting..."
                     : "Create Event"}
 
-            </button>
+            </Button>
 
         </form>
     );

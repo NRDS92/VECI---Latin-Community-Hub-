@@ -1,6 +1,7 @@
 
 "use client";
 
+import { Button } from "@/components/ui/primitives/Button";
 import { useEffect, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -494,24 +495,14 @@ function ProfileFormFields({ user }: { user: AuthUser }) {
 
         {/* Save */}
         <div className="flex justify-end">
-          <button
-            type="button"
+          <Button
             onClick={handleSave}
             disabled={saving || deleting}
-            className="inline-flex items-center gap-2 rounded-xl bg-gray-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-60"
+            loading={saving}
+            leadingIcon={<Save />}
           >
-            {saving ? (
-              <>
-                <Loader2 size={17} className="animate-spin" />
-                {t("form.saving")}
-              </>
-            ) : (
-              <>
-                <Save size={17} />
-                {t("form.save")}
-              </>
-            )}
-          </button>
+            {saving ? t("form.saving") : t("form.save")}
+          </Button>
         </div>
 
         {/* Danger Zone */}

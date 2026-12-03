@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/primitives/Button";
 import axios from "axios";
 import { useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
@@ -109,7 +110,7 @@ export default function ChangePasswordForm() {
             <input type="checkbox" checked={showPasswords} onChange={(event) => setShowPasswords(event.target.checked)} />{t("showPassword")}
           </label>
           {error && !errorField && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-          <button type="submit" disabled={loading} className="w-full rounded-xl bg-orange-500 px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60">{loading ? t("submitting") : t("submitChange")}</button>
+          <Button type="submit" disabled={loading} loading={loading} className="w-full">{loading ? t("submitting") : t("submitChange")}</Button>
         </form>
       </section>
     </main>

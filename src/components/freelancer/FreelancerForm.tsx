@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/primitives/Button";
 import { useRef, useState, type FormEvent } from "react";
 import axios from "axios";
 import { useTranslations } from "next-intl";
@@ -84,6 +85,6 @@ export default function FreelancerForm({ initial, id }: { initial?: OwnerFreelan
     <section className="space-y-4"><h2 className="font-semibold">{t("fields.images")}</h2><div><p className="mb-2 text-sm">{t("fields.profileImage")}</p><ImageUpload value={profile || undefined} onChange={setProfile} onRemove={() => setProfile("")} disabled={busy} /></div><div><p className="mb-2 text-sm">{t("fields.coverImage")}</p><ImageUpload value={cover || undefined} onChange={setCover} onRemove={() => setCover("")} disabled={busy} /></div><div><p className="mb-2 text-sm">{t("fields.gallery")}</p><MultipleImageUpload value={gallery} onChange={setGallery} disabled={busy} maxImages={20} /></div></section>
     <section className="grid gap-4 sm:grid-cols-2"><h2 className="sm:col-span-2 font-semibold">{t("fields.contact")}</h2>{([["website", website, setWebsite, "url"], ["instagram", instagram, setInstagram, "text"], ["whatsapp", whatsapp, setWhatsapp, "tel"], ["email", email, setEmail, "email"]] as const).map(([key, value, setter, type]) => <label key={key} className="space-y-2 text-sm"><span>{t(`fields.${key}`)}</span><input type={type} value={value} onChange={(event) => setter(event.target.value)} disabled={busy} className="w-full rounded-xl border px-4 py-3" /></label>)}</section>
     {error ? <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-800">{error}</p> : null}
-    <button disabled={busy} className="min-h-12 w-full rounded-xl bg-orange-600 px-5 py-3 font-semibold text-white disabled:opacity-50">{busy ? t("actions.saving") : id ? t("actions.update") : t("actions.create")}</button>
+    <Button type="submit" disabled={busy} size="lg" className="w-full">{busy ? t("actions.saving") : id ? t("actions.update") : t("actions.create")}</Button>
   </form>;
 }
