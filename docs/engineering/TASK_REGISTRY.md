@@ -28,4 +28,4 @@ All workstreams use `veci-task-handoff` and the [integration protocol](INTEGRATI
 | ID | Owner | Status | Dependency or scope |
 | --- | --- | --- | --- |
 | PH1-CTR-04 | Contracts Engineer with Integration | COMPLETED | Exact `@ndrs92/contracts@0.10.0` candidate `fe900e114d1f0e279bf44fa5f98b813596833a77` approved for isolated Backend development. [Approval](PH1_CTR_04_APPROVAL_F1_4_ACTIVATION.md) |
-| VECI-BE-005 | Backend Engineer | READY | D-017–D-026 from `9bff66e1b9f4af6cb386a4ea2b661f0e922192ed`, on `codex/veci-be-005`. Clean preflight passed. Scope `apps/backend/**`. Use the verified 0.10.0 overlay in scratch. [Continuation](PH1_CTR_04_APPROVAL_F1_4_ACTIVATION.md) |
+| VECI-BE-005 | Backend Engineer | BLOCKED | Independent review of `95acc587e4e4da870b12211ac3b26d4a0f36f208` reproduced an announcement authorization failure. Return a focused Backend correction on the assigned branch. Media remains restricted and F1.5 activation remains gated. [Acceptance](F1_4_INDEPENDENT_ACCEPTANCE_AND_MEDIA_HANDOFF.md) |
