@@ -7,7 +7,7 @@ $env:NEXT_PUBLIC_API_URL = 'http://127.0.0.1:5317/api/v1'
 npm run dev -- --webpack --hostname 127.0.0.1 --port 5321
 ```
 
-Open [the showcase](http://127.0.0.1:5321/dev/primitives.html?theme=light&lang=en). Choose Light/Dark and English, German or Spanish in the fixture. The dotted path bypasses locale middleware so the fixture avoids the localized auth and navigation layout. The page returns not found outside development. The controls only update local fixture state.
+Open [the showcase](http://127.0.0.1:5321/dev/primitives.html?theme=light&lang=en). Choose Light/Dark and English, German or Spanish in the fixture. The dotted path bypasses locale middleware so the fixture avoids the localized auth and navigation layout. The route is registered only during development. The controls only update local fixture state.
 
 ## Token provenance
 
@@ -40,3 +40,21 @@ The V2.1B browser regression runs with an existing Playwright installation, with
 - Vitest passed 133 tests in 28 files, including 10 new V2.1B cases. Scoped ESLint, Next.js route type generation, TypeScript, and the Webpack production build passed.
 - The Chrome regression verified focus and accessible name through loading, blocked repeat clicks and implicit submissions, preserved native required validation and submitter semantics, and recovered without moving focus. It also checked both themes, all three locales, 320 CSS px reflow, token badge radius, stable Avatar fallback sizing, and accessible separator semantics.
 - The built showcase returned HTTP 404. Approved font binaries remain unavailable. Browser-toolbar zoom and screen-reader speech were outside these automated checks.
+
+## Production isolation
+
+The original `page.tsx` was an App Router entry for every build. Its runtime `notFound()` guard controlled the page response, but Next.js had already followed the static imports and emitted the showcase JavaScript and CSS. Those assets were served directly through `/_next/static/`.
+
+The entry now uses `page.dev.tsx`. Next.js recognizes the `dev.tsx` page extension only in the development-server phase. Production keeps the default extensions and excludes the showcase entry and its private imports during route discovery. The development URL and fixture behavior are preserved. Reusable UI primitives stay in their existing modules and remain available through normal imports.
+
+For release verification, use a fresh Webpack production build. Check the production route manifest and output for showcase entries, then check the route and the previous JavaScript and CSS URLs against a local production server. Each should return HTTP 404.
+
+### Isolation verification at V2.1B
+
+| Local production request | V2.1B build | Corrected build |
+| --- | --- | --- |
+| `/dev/primitives.html?theme=dark&lang=de` | 404 | 404 |
+| `/_next/static/chunks/app/dev/primitives.html/page-2f3cdc0bce1f3de0.js` | 200 | 404 |
+| `/_next/static/css/155a3ccf85b20c9d.css` | 200 | 404 |
+
+The showcase was the only entry removed from the production App Router manifest. All 34 other entries remained, and a scan of server and static output found no showcase route, copy, or CSS module markers. The corrected production server returned HTTP 200 for `/en/login`. The development showcase returned HTTP 200 under Webpack and Turbopack, and a Chrome interaction verified the local action counter. TypeScript, all 14 primitive tests, and the Webpack production build passed.
