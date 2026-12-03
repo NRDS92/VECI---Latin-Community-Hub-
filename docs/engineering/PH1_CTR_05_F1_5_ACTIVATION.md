@@ -50,3 +50,23 @@ The exact candidate files matched the isolated test assembly. Backend regression
 Geoapify documents city-scoped results, place IDs and ISO alpha-2 country codes. Its optional state shortcode requires a verified subdivision mapping. The provider permits storage with source attribution under its published terms. VECI's plan-specific configuration and attribution remain to be verified. No authorized live test configuration was available in the session. Cross-path city ID consistency, supported rollout coverage and real subdivision relationships remain unverified. [Autocomplete](https://apidocs.geoapify.com/docs/geocoding/address-autocomplete/) · [Place IDs](https://apidocs.geoapify.com/docs/place-details/) · [Storage and attribution](https://www.geoapify.com/geocoding-api/)
 
 **Acceptance pending.** Use an authorized Geoapify test configuration to capture city-level responses for representative supported locations. Verify city ID agreement across the intended selectors, distinguish address matches, validate country/subdivision mappings and confirm attribution. Then wire the verified input to the existing Backend seam and verify the Community selection-to-persistence path in isolation. If the existing transport cannot keep both the legacy label and the verified reference, register only the required additive Foundation input. The reviewed candidate contains the adapter and internal persistence, with fixture wiring only. PH1-CTR-05 stays blocked until Integration verifies this evidence. F1.4 status, media restrictions and production restrictions carry forward.
+
+## Live Geoapify verification
+
+On 2026-12-03, Integration used the explicitly authorized VECI Web configuration for 16 read-only geocoding requests. Seven country-constrained city searches were each run with autocomplete and forward geocoding. The first intended result in each was city-level and agreed on country and provider state across both paths.
+
+| City | Country | Geoapify state shortcode | Place ID across paths |
+| --- | --- | --- | --- |
+| Köln | DE | NW | Same |
+| Düsseldorf | DE | NW | Same |
+| Bonn | DE | NW | Different |
+| Berlin | DE | BE | Same |
+| Hamburg | DE | HH | Same |
+| Madrid | ES | MD | Same |
+| Barcelona | ES | CT | Same |
+
+Bonn returned two distinct place IDs with identical locality, coordinates, country and state. Frankfurt returned distinct city records in Hesse and Brandenburg. A Berlin street-address query returned an amenity with a distinct ID from the city record. The seven samples all supplied state metadata. Missing metadata remains fixture-validated. The provider shortcodes represent observed country/state pairs. Mapping them to Foundation subdivision identifiers still requires an authoritative check. No universal ID stability or broader coverage is inferred.
+
+Evidence is retained locally in the sanitized JSON. Source © OpenStreetMap contributors, Open Database License, via Geoapify. [Sanitized provider evidence](C:/Users/acami/AppData/Local/Temp/veci-f15-geoapify-provider-evidence.json) · [OpenStreetMap attribution and license](https://www.openstreetmap.org/copyright)
+
+**Acceptance pending on city identity.** Candidate b57e7a1e596e7f2ef07337697fbcc98c3acd06ea uses geoapify:<place_id> as the city key. Its current behavior cannot give both observed Bonn IDs the same exact anchor. In the existing Backend assignment, make a single verified city-level resolution path authoritative for Community anchors, or explicitly map verified equivalent references to a single key. Require the two Bonn representations to resolve to the same approved key without collapsing the Frankfurt results. Validate the observed country/subdivision mappings and rerun the adapter and strict legacy regressions before wiring and accepting the reference provider. Client rollout remains a separate dependency. PH1-CTR-05 stays gated on accepted reference evidence. Product decisions, F1.4 status and shared pins carry forward.
