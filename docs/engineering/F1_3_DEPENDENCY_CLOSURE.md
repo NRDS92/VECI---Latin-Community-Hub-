@@ -18,7 +18,7 @@ Integration ran the official preflight. It returned the expected `Workspace cont
 
 ## Conditional Backend activation · VECI-BE-004
 
-Status is **BLOCKED** pending independent PH1-CTR-03 candidate approval. At approval, record the exact artifact and checksum, provision a clean registered worktree from `707286e652e86bb0f88cb9a7357019d1fcc11abe`, limit writes to `apps/backend/**`, execute preflight and issue the implementation handoff against the reviewed artifact. No Backend worktree or implementation was started.
+Status is **READY**. Integration approved the exact PH1-CTR-03 candidate for isolated Backend development and completed worktree registration and clean preflight. The Backend Engineer can start from `707286e652e86bb0f88cb9a7357019d1fcc11abe` using the pinned candidate. [Approval, artifact and exact Backend continuation](PH1_CTR_03_APPROVAL_F1_3_ACTIVATION.md)
 
 | Batch | Approved scope boundary |
 | --- | --- |

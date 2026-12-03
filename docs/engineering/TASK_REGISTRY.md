@@ -15,3 +15,10 @@ All three tasks are **READY WITH RESTRICTIONS** for local fixture work. Explicit
 - **VECI-MOB-001** uses `veci-mobile-ux`, Mobile AGENTS and the design policy. Run Mobile Jest, type-check, lint and Android export. The Freelancer deletion prerequisite is already in the fetched base.
 
 All workstreams use `veci-task-handoff` and the [integration protocol](INTEGRATION_PROTOCOL.md). This registry prepares the tasks without starting feature work.
+
+## F1.3 ownership and Community lifecycle
+
+| Task | Owner | Status | Evidence and scope |
+| --- | --- | --- | --- |
+| PH1-CTR-03 | Contracts Engineer with Integration | COMPLETED | Exact `@ndrs92/contracts@0.9.0` candidate `b0bf066b222d79dcc73e859030fc543c094480a7` approved for isolated Backend development. [Approval](PH1_CTR_03_APPROVAL_F1_3_ACTIVATION.md) |
+| VECI-BE-004 | Backend Engineer | READY | D-010–D-016 from `707286e652e86bb0f88cb9a7357019d1fcc11abe` on `codex/veci-be-004`. Clean preflight passed. Scope `apps/backend/**`. Use the checksummed 0.9.0 overlay in scratch. [Continuation](PH1_CTR_03_APPROVAL_F1_3_ACTIVATION.md) |
