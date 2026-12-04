@@ -1,18 +1,21 @@
 # Veci platform monorepo
 
-Veci connects Latin Americans living in Europe with local events, businesses and communities. This repository contains the Express API, Expo Mobile client, shared TypeScript/Zod contracts, and a Vite project at apps/landing. The separately maintained Next.js public site is [NRDS92/Veci-web-app](https://github.com/NRDS92/Veci-web-app); the administration client is [NRDS92/Veci---Admin](https://github.com/NRDS92/Veci---Admin).
+Veci connects Latin Americans living in Europe with local events, businesses and communities. This is the canonical development repository for the Express API, Expo Mobile client, Next.js Web and Admin applications, shared Contracts and design tokens.
 
 ## Repository map
 
 | Path | Responsibility |
 | --- | --- |
 | apps/backend | Express REST API, MongoDB persistence, auth, moderation, public content and admin API |
+| apps/web | Next.js public Web application |
 | apps/mobile | Expo Router React Native client |
-| apps/landing | Vite/React application in this monorepo; its relationship to the separate Next.js site is not declared by the workspace manifest |
-| packages/contracts | Shared Zod schemas and inferred transport types; version 0.6.0 |
+| apps/admin | Next.js administration and moderation application |
+| apps/landing | Inactive Vite scaffold retained for review |
+| packages/contracts | Shared Zod schemas and inferred transport types, version 0.11.1 |
+| packages/design-tokens | Shared semantic design tokens, version 1.0.0 |
 | docs | Product notes, ADRs, screenshots and engineering documentation |
 
-The root npm workspace includes packages/contracts and apps/mobile. The root package-lock.json is canonical; install from the repository root.
+The root manages Backend dependencies, Mobile, Web, Admin and both shared packages. Install from the repository root using its active `package-lock.json`.
 
 ## Implemented areas
 

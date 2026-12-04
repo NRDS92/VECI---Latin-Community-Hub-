@@ -59,5 +59,5 @@ for (const [app, port] of [["web", "3000"], ["admin", "3001"]]) {
 if (targets.includes("mobile")) {
   const cwd = path.join(root, "apps", "mobile");
   console.log(`For Android, run adb reverse tcp:${apiPort} tcp:${apiPort} and adb reverse tcp:8081 tcp:8081.`);
-  launch([require.resolve("expo/bin/cli", {paths: [cwd]}), "start", "--offline", "--localhost", "--port", "8081"], cwd);
+  launch([require.resolve("expo/bin/cli", {paths: [cwd]}), "start", "--localhost", "--port", "8081"], cwd);
 }

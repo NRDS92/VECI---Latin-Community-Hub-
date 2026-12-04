@@ -5,6 +5,7 @@ import type { NextConfig } from "next";
 const withNextIntl = createNextIntlPlugin();
 
 const nextConfig: NextConfig = {
+  agentRules: false,
   transpilePackages: ["@ndrs92/contracts"],
   images: {
     remotePatterns: [

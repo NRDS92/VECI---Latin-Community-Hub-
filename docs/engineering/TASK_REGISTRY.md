@@ -39,3 +39,9 @@ All workstreams use `veci-task-handoff` and the [integration protocol](INTEGRATI
 ### Deferred F1.5 Product enhancements
 
 Communities in All is a separate deferred Product enhancement. Coverage matching, advanced search and suggestions, profile multimedia, member counts, Event previews, advanced ranking, personalization and internal Community content discovery are also deferred. No implementation assignments are active for these enhancements.
+
+## Repository consolidation
+
+| Task | Owner | Status | Evidence |
+| --- | --- | --- | --- |
+| C0–C7 repository consolidation | Integration | LOCAL INTEGRATION COMPLETE, RELEASE GATES OPEN | Feature work paused. Native Android acceptance, provider evidence and retirement approval remain open. [Canonical consolidation report](REPOSITORY_CONSOLIDATION.md) |
