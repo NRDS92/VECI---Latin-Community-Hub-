@@ -1,0 +1,636 @@
+{
+  "CommunityDiscover": {
+    "title": "Comunidades",
+    "search": "El nombre de la comunidad empieza por",
+    "city": "Ciudad de referencia",
+    "anyCity": "Todas las ciudades",
+    "category": "Categoría",
+    "anyCategory": "Todas las categorías",
+    "scope": "Alcance geográfico",
+    "anyScope": "Todos los alcances",
+    "apply": "Aplicar filtros",
+    "clear": "Borrar filtros",
+    "loading": "Cargando comunidades…",
+    "loaded": "{count, plural, one {# comunidad visible} other {# comunidades visibles}}",
+    "empty": "Todavía no hay comunidades para descubrir.",
+    "filteredEmpty": "Ninguna comunidad coincide con estos filtros.",
+    "failed": "No se pudieron cargar las comunidades.",
+    "unavailable": "La búsqueda de comunidades no está disponible temporalmente. Vuelve a intentarlo en breve.",
+    "unsupported": "La búsqueda de comunidades no está disponible.",
+    "retry": "Reintentar",
+    "refresh": "Actualizar resultados",
+    "more": "Cargar más",
+    "displayLocation": "{cityId}, {country}",
+    "attribution": "Datos de ciudades © colaboradores de OpenStreetMap a través de Geoapify",
+    "categories": {
+      "sports": "Deporte y actividad física",
+      "culture": "Cultura y arte",
+      "social": "Vida social y estilo de vida",
+      "identity": "Nacionalidad e identidad",
+      "business": "Negocios y emprendimiento",
+      "professional": "Profesiones y tecnología",
+      "education": "Educación e idiomas",
+      "support": "Apoyo y bienestar",
+      "hobbies": "Pasatiempos e intereses",
+      "other": "Otros"
+    },
+    "scopes": {
+      "local": "Local",
+      "regional": "Regional",
+      "national": "Nacional",
+      "international": "Internacional"
+    }
+  },
+  "Navbar": {
+    "events": "Eventos",
+    "businesses": "Negocios",
+    "community": "Comunidad",
+    "login": "Iniciar sesión / Registrarse",
+    "downloadApp": "Descargar App",
+    "profile": "Perfil",
+    "favorites": "Favoritos",
+    "myEvents": "Mis eventos",
+    "myBusinesses": "Mis negocios",
+    "myFreelancers": "Mis perfiles profesionales",
+    "logout": "Cerrar sesión",
+    "loggedInAs": "Sesión iniciada como",
+    "toggleMenu": "Abrir menú"
+  },
+  "Freelancer": {
+    "create": {"cardTitle":"Crear perfil de profesional","cardDescription":"Presenta tus servicios y conecta con quienes necesitan tus habilidades.","cardCta":"Crear perfil","title":"Crea tu perfil profesional","description":"Cuéntale a la comunidad qué haces y cómo contactarte."},
+    "edit": {"title":"Editar perfil profesional"},
+    "manage": {"title":"Mis perfiles profesionales","empty":"Todavía no has creado un perfil profesional.","create":"Crear perfil","edit":"Editar perfil","deleteButton":"Eliminar","deleteDialogTitle":"¿Eliminar el perfil profesional?","deleteDialogDescription":"¿Quieres eliminar permanentemente {name} y quitarlo del descubrimiento público? Esta acción no se puede deshacer.","deleteCancel":"Cancelar","deleteConfirm":"Eliminar definitivamente","deletePending":"Eliminando…","deleteSuccess":"Perfil profesional eliminado.","deleteCreateAnother":"Crear otro perfil"},
+    "fields": {"displayName":"Nombre","headline":"Presentación profesional","description":"Sobre ti y tu trabajo","category":"Categoría","specialties":"Especialidades (separadas por coma)","services":"Servicios (separados por coma)","languages":"Idiomas (separados por coma)","country":"País","serviceArea":"Zona de servicio (separada por coma)","serviceModes":"Cómo ofreces tus servicios","images":"Imágenes del perfil","profileImage":"Imagen de perfil (obligatoria)","coverImage":"Portada (opcional)","gallery":"Galería (opcional)","contact":"Contacto","website":"Sitio web (opcional)","instagram":"Instagram (opcional)","whatsapp":"WhatsApp (opcional)","email":"Correo público (opcional)"},
+    "categories": {"home_services":"Servicios a domicilio","repair":"Reparaciones","design_creative":"Diseño y creatividad","beauty_wellness":"Belleza y bienestar","photography":"Fotografía","education_tutoring":"Educación y tutorías","translation":"Traducción","gardening":"Jardinería","crafts_products":"Artesanía y productos","pet_care":"Cuidado de mascotas","childcare":"Cuidado infantil","consulting":"Consultoría","other":"Otros"},
+    "modes": {"online":"En línea","at_home":"En mi ubicación","mobile":"Me desplazo a clientes","on_site":"En sitio"},
+    "moderation": {"pending":"Pendiente de revisión","approved":"Aprobado","rejected":"Rechazado"},
+    "actions": {"create":"Enviar para revisión","update":"Guardar cambios","saving":"Guardando…","loading":"Cargando…"},
+    "errors": {"invalid":"Revisa los campos obligatorios y los datos de contacto.","unauthorized":"Tu sesión expiró. Inicia sesión de nuevo.","quota":"Ya tienes un perfil profesional en el plan gratuito.","generic":"No se pudo guardar el perfil. Inténtalo de nuevo.","load":"No se pudo cargar el perfil. Verifica el acceso e inténtalo de nuevo.","deleteUnauthorized":"Tu sesión expiró. Inicia sesión de nuevo para eliminar este perfil.","deleteForbidden":"No tienes permiso para eliminar este perfil.","deleteNotFound":"Este perfil ya no existe. Actualiza la página.","deleteNetwork":"No se pudo eliminar el perfil. Comprueba tu conexión e inténtalo de nuevo."},
+    "success": {"title":"Perfil enviado","pending":"Tu perfil está pendiente de moderación por VECI. No será público hasta que se apruebe.","id":"ID de referencia: {id}","manage":"Administrar mis perfiles"}
+  },
+  "CommunityCreation": {
+    "card": {
+      "title": "Crear una comunidad",
+      "description": "Crea un espacio donde las personas puedan conectar, compartir intereses y organizar actividades.",
+      "cta": "Crear comunidad"
+    },
+    "page": {
+      "title": "Crear una comunidad",
+      "description": "Crea un espacio donde las personas puedan conectar, compartir intereses y organizar actividades."
+    },
+    "sections": { "details": "Detalles de la comunidad", "images": "Imágenes", "contact": "Información de contacto" },
+    "fields": {
+      "name": "Nombre",
+      "description": "Descripción",
+      "country": "País",
+      "interests": "Intereses",
+      "interestsPlaceholder": "Cultura, comida, deportes",
+      "interestsHelp": "Separa los intereses con comas o saltos de línea.",
+      "membershipPolicy": "Política de membresía",
+      "open": "Abierta — cualquiera puede unirse",
+      "approval": "Con aprobación — las solicitudes requieren aprobación",
+      "profileImage": "Imagen de perfil (opcional)",
+      "coverImage": "Imagen de portada (opcional)",
+      "gallery": "Galería (opcional)",
+      "website": "Sitio web (opcional)",
+      "instagram": "Instagram (opcional)",
+      "whatsapp": "WhatsApp (opcional)",
+      "email": "Correo electrónico (opcional)"
+    },
+    "actions": { "submit": "Enviar comunidad para revisión", "submitting": "Enviando..." },
+    "errors": {
+      "invalidForm": "Revisa los campos obligatorios y confirma que los datos de contacto sean válidos.",
+      "login": "Inicia sesión de nuevo",
+      "unauthorized": "Tu sesión expiró. Inicia sesión de nuevo para enviar la comunidad."
+    },
+    "success": {
+      "title": "Comunidad creada",
+      "pending": "Tu comunidad está pendiente de moderación por VECI. No aparecerá públicamente hasta que sea aprobada.",
+      "received": "Recibimos tu comunidad. Todavía no aparece públicamente.",
+      "reference": "ID de referencia: {id}",
+      "home": "Volver a Veci",
+      "back": "Crear otra"
+    }
+  },
+
+  "hero": {
+      "slide1": {
+          "title": "Tu comunidad",
+          "highlight": "más cerca",
+          "description": "Descubre personas, cultura y oportunidades de la comunidad latina cerca de ti.",
+          "cta": "Explorar Veci",
+          "brand1": "Gente.",
+          "brand2": "Cultura.",
+          "brand3": "Oportunidades."
+      },
+
+      "slide2": {
+          "title": "Explora la",
+          "highlight": "comunidad latina",
+          "description": "Descubre eventos, negocios y emprendimientos de la comunidad latina en tu ciudad.",
+          "cta": "Explorar eventos",
+          "brand1": "Descubre.",
+          "brand2": "Conecta.",
+          "brand3": "Vive."
+      },
+
+      "slide3": {
+          "title": "Oportunidades",
+          "highlight": "para tu negocio",
+          "description": "Para emprendedores y business owners: crea eventos, conoce tu comunidad y abre nuevas oportunidades.",
+          "cta": "Crear negocio",
+          "brand1": "Crea.",
+          "brand2": "Conecta.",
+          "brand3": "Crece."
+      },
+
+      "slide4": {
+          "title": "Vive la",
+          "highlight": "cultura latina",
+          "description": "Descubre sabores, experiencias y lugares que te hacen sentir como en casa.",
+          "cta": "Explorar ahora",
+          "brand1": "Sabores.",
+          "brand2": "Experiencias.",
+          "brand3": "Hogar."
+      },
+
+      "previousSlide": "Slide anterior",
+      "nextSlide": "Siguiente slide",
+      "goToSlide": "Ir al slide {number}"
+  },
+  "Privacy": {
+    "title": "Tus ajustes de privacidad",
+    "description": "Veci utiliza tecnologías de almacenamiento necesarias para el funcionamiento de la plataforma. Con tu consentimiento, utilizamos Google Analytics para analizar el uso del sitio web y mejorar nuestros servicios. Puedes cambiar tu decisión en cualquier momento.",
+    "accept": "Aceptar todo",
+    "reject": "Rechazar",
+    "customize": "Personalizar ajustes",
+    "save": "Guardar selección",
+    "settings": "Ajustes de privacidad",
+    "analytics": "Analítica",
+    "analyticsDescription": "Permite que Google Analytics recopile información sobre el uso de nuestro sitio web para ayudarnos a mejorar Veci.",
+    "dataPolicySummary": "Cómo utiliza Veci tus datos",
+    "accountData": "Cuenta: Veci utiliza los datos necesarios para gestionar la cuenta, autenticar al usuario y prestar las funciones solicitadas.",
+    "communityContent": "Comunidad: los negocios, eventos y perfiles pueden mostrar información pública según la configuración y las funciones de Veci.",
+    "analyticsPolicy": "Analítica: Google Analytics solo debe activarse después de que aceptes la opción de analítica. Puedes cambiar tu decisión desde los ajustes de privacidad.",
+    "readFullPolicy": "Leer la política de privacidad completa",
+    "page": {
+      "title": "Política de privacidad",
+      "introduction": "En esta página explicamos qué información utiliza Veci, para qué se utiliza y qué opciones tienes para gestionar tus datos.",
+      "dataTitle": "1. Información que utilizamos",
+      "dataDescription": "Veci utiliza la información necesaria para proporcionar las funciones de la plataforma, gestionar las cuentas y mostrar el contenido que los usuarios publican. Los datos concretos dependen de las funciones que utilices y de la información que decidas proporcionar.",
+      "accountTitle": "2. Datos de la cuenta",
+      "accountDescription": "Al crear una cuenta, puedes proporcionar información como tu nombre, correo electrónico, ciudad, país de origen, fotografía de perfil y biografía. Estos datos permiten gestionar tu cuenta y ofrecer las funciones disponibles.",
+      "communityTitle": "3. Contenido de la comunidad",
+      "communityDescription": "Los negocios, eventos y perfiles pueden mostrar información públicamente según las funciones y la configuración de Veci. Antes de publicar información, comprueba qué datos serán visibles para otros usuarios.",
+      "analyticsTitle": "4. Analítica y Google Analytics",
+      "analyticsDescription": "Veci utiliza Google Analytics para analizar el uso del sitio web únicamente cuando se ha otorgado el consentimiento correspondiente. Puedes cambiar tu decisión desde los ajustes de privacidad. La implementación debe respetar tu elección.",
+      "storageTitle": "5. Almacenamiento y conservación",
+      "storageDescription": "Veci utiliza almacenamiento local para recordar tu elección de consentimiento de analítica. La información de tu cuenta y otros datos se almacenan según las necesidades técnicas de la plataforma. Los plazos concretos de conservación deben definirse según cada categoría de datos.",
+      "rightsTitle": "6. Tus opciones y derechos",
+      "rightsDescription": "Puedes modificar tus preferencias de analítica desde los ajustes de privacidad. Según la legislación aplicable, también puedes tener derecho a solicitar acceso, rectificación, eliminación o limitación del tratamiento de tus datos.",
+      "deletionTitle": "7. Eliminación de la cuenta",
+      "deletionDescription": "Puedes solicitar la eliminación de tu cuenta desde la configuración del perfil si esta función está disponible. El alcance de la eliminación de eventos, negocios, imágenes y otros contenidos asociados depende del procedimiento de eliminación implementado por Veci.",
+      "contactTitle": "8. Contacto",
+      "contactDescription": "Para consultas relacionadas con la privacidad, utiliza los datos de contacto oficiales que Veci publique en esta página cuando estén disponibles.",
+      "backHome": "Volver al inicio"
+    }
+  },
+   "PublicEvents": {
+    "discovery": {
+      "eyebrow": "Qué está pasando",
+      "titleLine1": "Descubre lo que está",
+      "titleLine2": "pasando.",
+      "description": "Fiestas, gastronomía, cultura, deportes y experiencias creadas por la comunidad latina.",
+      "exploreAll": "Explorar todos los eventos"
+    },
+    "categories": {
+      "music": "Música",
+      "culture": "Cultura",
+      "party": "Fiesta",
+      "food": "Gastronomía",
+      "sports": "Deportes",
+      "community": "Comunidad"
+    },
+    "events": {
+      "imageFallback": "Imagen del evento",
+      "official": "Oficial",
+      "community": "Comunidad",
+      "empty": "No hay eventos públicos disponibles por ahora.",
+      "createFirst": "Sé el primero en crear uno"
+    },
+    "whyVeci": {
+      "eyebrow": "Por qué Veci",
+      "titleLine1": "Tu evento merece",
+      "titleLine2": "ser descubierto.",
+      "description": "Conecta tus actividades con personas que buscan experiencias, cultura y comunidad en su ciudad.",
+      "benefits": {
+        "discoverability": {
+          "title": "Más visibilidad",
+          "description": "Tu evento puede aparecer ante personas que buscan actividades y experiencias."
+        },
+        "community": {
+          "title": "Conecta con la comunidad",
+          "description": "Llega a personas interesadas en cultura, gastronomía, música y experiencias latinas."
+        },
+        "eventPage": {
+          "title": "Tu propia página",
+          "description": "Presenta la información que tus asistentes necesitan para conocer tu evento."
+        },
+        "sharing": {
+          "title": "Fácil de compartir",
+          "description": "Comparte una página de evento que las personas puedan consultar y difundir."
+        }
+      },
+      "primaryCta": "Publicar mi evento",
+      "secondaryCta": "Explorar eventos",
+      "processEyebrow": "Un proceso sencillo",
+      "processTitle": "Publicar es fácil.",
+      "processDescription": "No necesitas conocimientos técnicos. Solo necesitas algo que quieras compartir.",
+      "steps": [
+        {
+          "title": "Crea tu evento",
+          "description": "Añade el nombre, la fecha, la ubicación, las imágenes y los detalles importantes."
+        },
+        {
+          "title": "Haz que destaque",
+          "description": "Una buena imagen y una descripción clara ayudan a explicar qué hace especial tu evento."
+        },
+        {
+          "title": "Compártelo en Veci",
+          "description": "Publica tu evento para que la comunidad pueda encontrarlo y compartirlo."
+        }
+      ],
+      "eventBelongsEyebrow": "Tu evento tiene un lugar aquí",
+      "eventBelongsTitle": "Tu evento. Tu comunidad. Más posibilidades de conectar.",
+      "eventBelongsDescription": "Ayuda a que más personas descubran lo que estás organizando y encuentren nuevas formas de conectar."
+    },
+    "upcoming": {
+      "eyebrow": "Próximamente",
+      "title": "Descubre lo que viene.",
+      "viewAll": "Ver todos los eventos"
+    }
+  },
+   "PublicBusinesses": {
+    "discovery": {
+      "eyebrow": "Veci Business",
+      "titleLine1": "Tu comunidad",
+      "titleLine2": "también es",
+      "titleLine3": "tu mercado.",
+      "description": "Descubre qué está pasando, conecta con las personas adecuadas y encuentra oportunidades para hacer crecer tu negocio dentro de la comunidad latina.",
+      "primaryCta": "Añadir mi negocio",
+      "secondaryCta": "Explorar eventos",
+      "listEyebrow": "Conoce tu comunidad",
+      "listTitle": "Negocios que conectan.",
+      "listDescription": "Descubre los negocios que forman parte de tu comunidad y encuentra oportunidades para colaborar.",
+      "viewAll": "Ver negocios"
+    },
+    "categories": {
+      "restaurants": "Restaurantes",
+      "cafes": "Cafés",
+      "shops": "Tiendas",
+      "services": "Servicios",
+      "beauty": "Belleza",
+      "health": "Salud"
+    },
+    "businesses": {
+      "empty": "Todavía no hay negocios públicos disponibles.",
+      "createFirst": "Añade tu negocio",
+      "imageFallback": "Imagen del negocio"
+    },
+    "whyVeci": {
+      "eyebrow": "Por qué Veci",
+      "titleLine1": "Menos ruido.",
+      "titleLine2": "Más oportunidades.",
+      "description": "No se trata solo de anunciarte. Se trata de entender tu comunidad, conectar con tu público y descubrir nuevas posibilidades para tu negocio.",
+      "benefits": {
+        "visibility": {
+          "title": "Aumenta tu visibilidad",
+          "description": "Presenta tu negocio ante personas que buscan productos, servicios y experiencias."
+        },
+        "community": {
+          "title": "Conecta con tu comunidad",
+          "description": "Acércate a personas interesadas en la cultura y los negocios latinoamericanos."
+        },
+        "businessProfile": {
+          "title": "Presenta tu negocio",
+          "description": "Ofrece un lugar donde las personas puedan conocer tu negocio y encontrar información útil."
+        },
+        "opportunities": {
+          "title": "Descubre oportunidades",
+          "description": "Encuentra ideas para colaborar, participar en eventos y conectar con otros negocios."
+        }
+      },
+      "primaryCta": "Añadir mi negocio",
+      "processEyebrow": "Cómo funciona",
+      "processTitle": "Empieza en tres pasos.",
+      "processDescription": "Crea tu presencia, explica qué ofreces y conecta con las personas que forman parte de tu comunidad.",
+      "steps": [
+        {
+          "title": "Crea tu presencia",
+          "description": "Registra tu negocio y añade la información necesaria para que las personas puedan conocerlo."
+        },
+        {
+          "title": "Muestra lo que ofreces",
+          "description": "Presenta tus productos, servicios y propuesta de valor de forma clara."
+        },
+        {
+          "title": "Conecta con la comunidad",
+          "description": "Comparte tu perfil y busca oportunidades para participar y colaborar."
+        }
+      ],
+      "businessBelongsEyebrow": "Tu negocio tiene un lugar aquí",
+      "businessBelongsTitle": "Tu negocio. Tu comunidad. Nuevas conexiones.",
+      "businessBelongsDescription": "Forma parte del ecosistema de Veci y ayuda a que más personas descubran lo que tienes para ofrecer."
+    },
+    "directory": {
+      "eyebrow": "El ecosistema",
+      "title": "Descubre más negocios.",
+      "description": "Explora negocios de la comunidad y encuentra nuevas ideas, servicios y posibles colaboraciones.",
+      "viewAll": "Ver todos los negocios",
+      "noMoreBusinesses": "No hay más negocios disponibles para mostrar."
+    }
+  },
+  "NotificationToast": {
+    "close": "Cerrar notificación"
+    },
+  "LoginForm": {
+    "loader": "Conectándote con Veci",
+    "brand": "Colombia → Europa",
+    "headline": {
+      "first": "Tu gente.",
+      "second": "Tu cultura.",
+      "third": "Tu lugar."
+    },
+    "description": "Descubre las personas, los lugares y las experiencias que hacen que Latinoamérica se sienta más cerca de casa.",
+    "welcome": "Qué bueno tenerte de vuelta",
+    "heading": "Nos alegra verte de nuevo.",
+    "subtitle": "Inicia sesión y sigue descubriendo tu comunidad.",
+    "email": "Correo electrónico",
+    "emailPlaceholder": "tu@ejemplo.com",
+    "password": "Contraseña",
+    "passwordPlaceholder": "Introduce tu contraseña",
+    "forgotPassword": "¿Olvidaste tu contraseña?",
+    "submit": "Iniciar sesión",
+    "noAccount": "¿Todavía no tienes una cuenta?",
+    "register": "Crea tu cuenta →",
+    "community": "Creado para nuestra comunidad",
+    "validation": {
+      "emailRequired": {
+        "title": "Correo electrónico requerido",
+        "message": "Introduce tu correo electrónico para continuar."
+      },
+      "passwordRequired": {
+        "title": "Contraseña requerida",
+        "message": "Introduce tu contraseña para continuar."
+      }
+    },
+    "success": {
+      "title": "¡Bienvenido a Veci!",
+      "message": "Has iniciado sesión correctamente."
+    },
+    "errors": {
+      "invalidCredentials": {
+        "title": "No se pudo iniciar sesión",
+        "message": "El correo electrónico o la contraseña son incorrectos."
+      },
+      "emailNotVerified": {
+        "title": "Verifica tu correo electrónico",
+        "message": "Debes verificar tu correo antes de iniciar sesión."
+      },
+      "googleAccount": {
+        "title": "Cuenta vinculada a Google",
+        "message": "Esta cuenta se creó con Google. Inicia sesión con ese método."
+      },
+      "generic": {
+        "title": "Error al iniciar sesión",
+        "message": "No ha sido posible iniciar sesión. Inténtalo de nuevo."
+      }
+    }
+  },
+  "RegisterForm": {
+    "loader": "Creando tu cuenta de Veci",
+    "brand": "Únete a Veci",
+    "eyebrow": "Construye con tu comunidad",
+    "headline": {
+      "first": "Crea.",
+      "second": "Conecta.",
+      "third": "Crece."
+    },
+    "description": "Crea eventos, promociona tu negocio y descubre nuevas oportunidades con tu comunidad en Europa.",
+    "events": "Eventos",
+    "businesses": "Negocios",
+    "opportunities": "Oportunidades",
+    "heading": "Encuentra tu lugar en la comunidad.",
+    "subtitle": "Crea eventos, descubre negocios y conecta con oportunidades en toda Europa.",
+    "name": "Nombre",
+    "namePlaceholder": "Tu nombre",
+    "email": "Correo electrónico",
+    "emailPlaceholder": "tu@ejemplo.com",
+    "password": "Contraseña",
+    "passwordPlaceholder": "Mínimo 8 caracteres",
+    "confirmPassword": "Confirmar contraseña",
+    "confirmPasswordPlaceholder": "Repite tu contraseña",
+    "city": "Ciudad",
+    "cologne": "Colonia",
+    "submit": "Crear cuenta",
+    "submitting": "Creando tu cuenta...",
+    "alreadyRegistered": "¿Ya formas parte de Veci?",
+    "login": "Iniciar sesión →",
+    "community": "Creado para nuestra comunidad",
+    "validation": {
+      "nameRequired": {
+        "title": "Nombre requerido",
+        "message": "Introduce tu nombre para continuar."
+      },
+      "emailRequired": {
+        "title": "Correo electrónico requerido",
+        "message": "Introduce tu correo electrónico para continuar."
+      },
+      "passwordLength": {
+        "title": "Contraseña demasiado corta",
+        "message": "Tu contraseña debe tener al menos 8 caracteres."
+      },
+      "passwordMismatch": {
+        "title": "Las contraseñas no coinciden",
+        "message": "Comprueba que ambas contraseñas sean iguales."
+      },
+      "cityRequired": {
+        "title": "Ciudad requerida",
+        "message": "Selecciona una ciudad para continuar."
+      },
+      "passwordPolicy": {
+        "title": "Requisitos de contraseña",
+        "message": "Elige una contraseña que cumpla todos los requisitos."
+      }
+    },
+    "success": {
+      "title": "¡Cuenta creada!",
+      "message": "Revisa tu correo electrónico para verificar tu cuenta."
+    },
+    "errors": {
+      "emailExists": {
+        "title": "Correo ya registrado",
+        "message": "Ya existe una cuenta con este correo electrónico. Intenta iniciar sesión."
+      },
+      "validation": {
+        "title": "Revisa tus datos",
+        "message": "Algunos datos no son válidos. Comprueba la información e inténtalo de nuevo."
+      },
+      "generic": {
+        "title": "No se pudo crear la cuenta",
+        "message": "Ha ocurrido un error. Inténtalo de nuevo más tarde."
+      }
+    }
+  },
+  "CitySelector": {
+      "label": "Ciudad",
+      "placeholder": "Busca una ciudad...",
+      "loading": "Buscando ciudades",
+      "change": "Cambiar",
+      "errors": {
+        "search": {
+          "title": "Error al buscar ciudades",
+          "message": "No se pudieron cargar las ciudades. Inténtalo de nuevo."
+        }
+      }
+  },
+  "Profile": {
+    "page": {
+      "eyebrow": "Cuenta",
+      "title": "Tu perfil",
+      "description": "Administra tu información personal y tu cuenta de Veci."
+    },
+    "form": {
+      "title": "Información personal",
+      "description": "Mantén tu perfil actualizado.",
+      "name": "Nombre completo",
+      "email": "Correo electrónico",
+      "emailHint": "No puedes cambiar tu correo electrónico aquí.",
+      "city": "Ciudad actual",
+      "selectCity": "Selecciona tu ciudad",
+      "country": "País de origen",
+      "selectCountry": "Selecciona tu país",
+      "bio": "Biografía",
+      "bioPlaceholder": "Cuéntale un poco sobre ti a la comunidad de Veci...",
+      "save": "Guardar cambios",
+      "saving": "Guardando...",
+      "nameError": "El nombre debe tener entre 1 y 100 caracteres.",
+      "cityError": "Selecciona tu ciudad antes de guardar.",
+      "bioError": "La biografía no puede superar los 500 caracteres.",
+      "validationTitle": "Revisa tus datos",
+      "successTitle": "Perfil actualizado",
+      "successMessage": "Tu información personal se ha guardado.",
+      "errorTitle": "No se pudo guardar el perfil",
+      "errorMessage": "No pudimos actualizar tu perfil. Inténtalo de nuevo."
+    },
+    "cities": {
+      "cologne": "Colonia",
+      "berlin": "Berlín",
+      "hamburg": "Hamburgo",
+      "munich": "Múnich",
+      "frankfurt": "Fráncfort"
+    },
+    "countries": {
+      "CO": "Colombia",
+      "VE": "Venezuela",
+      "AR": "Argentina",
+      "BR": "Brasil",
+      "CL": "Chile",
+      "EC": "Ecuador",
+      "PE": "Perú",
+      "MX": "México",
+      "BO": "Bolivia",
+      "PY": "Paraguay",
+      "UY": "Uruguay"
+    },
+    "delete": {
+      "sectionTitle": "Zona de peligro",
+      "sectionDescription": "Eliminar tu cuenta es una acción importante. Podrías perder el acceso a tu perfil y a los datos asociados a tu cuenta. Esta acción no se puede deshacer.",
+      "button": "Eliminar cuenta",
+      "dialogTitle": "¿Eliminar tu cuenta?",
+      "dialogDescription": "Esta acción es irreversible. Antes de continuar, asegúrate de comprender qué sucederá con tu perfil y el contenido asociado a tu cuenta.",
+      "confirmationLabel": "Escribe DELETE para confirmar",
+      "confirmationErrorTitle": "Confirmación necesaria",
+      "confirmationErrorMessage": "Escribe DELETE para confirmar la eliminación de tu cuenta.",
+      "cancel": "Cancelar",
+      "confirm": "Eliminar definitivamente",
+      "deleting": "Eliminando...",
+      "successTitle": "Cuenta eliminada",
+      "successMessage": "La solicitud de eliminación de tu cuenta se ha completado.",
+      "errorTitle": "No se pudo eliminar la cuenta",
+      "errorMessage": "No pudimos eliminar tu cuenta. Inténtalo de nuevo."
+    },
+    "notifications": {
+      "imageInvalidTitle": "Imagen no válida",
+      "imageInvalidMessage": "Selecciona una imagen JPG, PNG o WEBP.",
+      "imageTooLargeTitle": "Imagen demasiado grande",
+      "imageTooLargeMessage": "El tamaño máximo de la imagen es de 5 MB.",
+      "imageSuccessTitle": "Foto de perfil actualizada",
+      "imageSuccessMessage": "Tu nueva foto de perfil está lista.",
+      "imageErrorTitle": "Error al subir la imagen",
+      "imageErrorMessage": "No pudimos subir tu foto de perfil. Inténtalo de nuevo."
+    }
+  },
+  "PasswordSecurity": {
+    "title": "Requisitos de contraseña",
+    "minLength": "Al menos 8 caracteres",
+    "uppercase": "Una letra mayúscula",
+    "lowercase": "Una letra minúscula",
+    "number": "Un número",
+    "special": "Un carácter especial",
+    "maxBytes": "Máximo 72 bytes UTF-8",
+    "changeTitle": "Cambiar contraseña",
+    "changeDescription": "Confirma tu contraseña actual y elige una nueva contraseña segura.",
+    "currentPassword": "Contraseña actual",
+    "newPassword": "Nueva contraseña",
+    "confirmPassword": "Confirmar nueva contraseña",
+    "showPassword": "Mostrar contraseñas",
+    "submitChange": "Cambiar contraseña",
+    "submitting": "Actualizando contraseña…",
+    "successTitle": "Contraseña cambiada",
+    "successMessage": "Tu contraseña se cambió. Se cerraron las demás sesiones.",
+    "invalidCurrentPassword": "La contraseña actual no es correcta.",
+    "googleOnly": "Esta cuenta usa Google y no tiene una contraseña para cambiar.",
+    "required": "La contraseña es obligatoria.",
+    "currentRequired": "Introduce tu contraseña actual.",
+    "mismatch": "La nueva contraseña y su confirmación no coinciden.",
+    "policyError": "La nueva contraseña no cumple todos los requisitos o coincide con la actual.",
+    "genericError": "No se pudo cambiar la contraseña. Inténtalo de nuevo.",
+    "invalidToken": "El enlace para restablecer la contraseña no es válido o ha caducado.",
+    "resetTitle": "Restablecer contraseña",
+    "resetDescription": "Introduce una nueva contraseña.",
+    "newPasswordPlaceholder": "Introduce tu nueva contraseña",
+    "confirmPasswordPlaceholder": "Confirma tu nueva contraseña",
+    "resetSuccess": "La contraseña se actualizó correctamente.",
+    "resetError": "No se pudo restablecer la contraseña.",
+    "rateLimited": "Demasiados intentos. Espera antes de volver a intentarlo.",
+    "goToLogin": "Ir al inicio de sesión",
+    "forgotTitle": "¿Olvidaste tu contraseña?",
+    "forgotDescription": "Introduce el correo asociado a tu cuenta. Si existe una cuenta, te enviaremos un enlace para restablecerla.",
+    "emailLabel": "Correo electrónico",
+    "emailPlaceholder": "tu@ejemplo.com",
+    "invalidEmail": "Introduce una dirección de correo válida.",
+    "submitForgot": "Enviar enlace",
+    "sendingForgot": "Enviando…",
+    "forgotSuccess": "Si existe una cuenta con este correo, recibirás un enlace para restablecer la contraseña.",
+    "forgotError": "No se pudo procesar la solicitud. Inténtalo de nuevo.",
+    "backToLogin": "Volver al inicio de sesión",
+    "backToProfile": "Volver al perfil",
+    "requirements": {
+      "title": "Requisitos de contraseña",
+      "minLength": "Al menos 8 caracteres",
+      "uppercase": "Una letra mayúscula",
+      "lowercase": "Una letra minúscula",
+      "number": "Un número",
+      "special": "Un carácter especial",
+      "maxBytes": "Máximo 72 bytes UTF-8"
+    }
+  }
+
+
+
+
+  
+
+
+}
