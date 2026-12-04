@@ -8,7 +8,10 @@ import { optionalAuthMiddleware } from "../../middleware/optionalAuth.middleware
 
 import { uploadPdfFile } from "../../middleware/upload.middleware";
 
+import { createAccountRateLimiter } from "../../middleware/auth-rate-limit.middleware";
+
 const router = Router();
+const limitRegistration = createAccountRateLimiter("event-registration", { limit: 30, windowMs: 60_000 });
 
 router.get(
     "/me",
@@ -37,6 +40,7 @@ router.get(
 router.post(
     "/:id/attend",
     authMiddleware,
+    limitRegistration,
     eventsController.attendEvent
 );
 

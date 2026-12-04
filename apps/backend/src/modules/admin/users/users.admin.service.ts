@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 
 import { User } from "../../users/user.model";
-import { removeUserBusinessEngagement } from "../../business/business-engagement.service";
+import { deleteAccountWithReferences } from "../../users/account-deletion.service";
 
 import { AppError } from "../../../shared/errors/AppError";
 
@@ -77,14 +77,9 @@ export const changeUserRole = async (
 // DELETE USER
 // ------------------------------------------------
 
-export const deleteUser = async (
-    userId: string
-) => {
-
-    const user =
-        await getUserById(userId);
-
-    await removeUserBusinessEngagement(userId);
-    await user.deleteOne();
-
+export const deleteUser = async (userId: string) => {
+    if (!mongoose.Types.ObjectId.isValid(userId)) {
+        throw new AppError("Invalid user id", 400, "INVALID_ID");
+    }
+    await deleteAccountWithReferences(userId);
 };

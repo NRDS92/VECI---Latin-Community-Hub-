@@ -1,8 +1,9 @@
+import { tryLockActiveAccount, withAccountTransaction } from "../users/active-account-lock";
 import mongoose from "mongoose";
 import { CommunityCommentSchema, CommunityContentReportSchema, CommunityNotificationSchema, CommunityPostSchema, CreateCommunityCommentSchema, CreateCommunityContentReportSchema, CreateCommunityPostSchema, UpdateCommunityPostSchema } from "@ndrs92/contracts";
 import { AppError } from "../../shared/errors/AppError";
 import { CommunityComment, CommunityContentReport, CommunityMembership, CommunityNotification, CommunityPost } from "./community.models";
-import { requireManager, requireMembership } from "./community.service";
+import { requireManager, requireManagerForWrite, requireMembership } from "./community.service";
 
 const objectId = (value: string, kind: string) => {
   if (!mongoose.Types.ObjectId.isValid(value)) throw new AppError(`Invalid ${kind} ID`, 400, "INVALID_ID");
@@ -36,16 +37,44 @@ const commentDto = (comment: ContentDocument) => CommunityCommentSchema.parse({
   text: comment.text, createdAt: comment.createdAt.toISOString(), updatedAt: comment.updatedAt.toISOString(),
 });
 
-const sendAnnouncementNotifications = async (communityId: mongoose.Types.ObjectId, postId: mongoose.Types.ObjectId, authorId: mongoose.Types.ObjectId) => {
-  const memberships = await CommunityMembership.find({ communityId, status: "active", userId: { $ne: authorId } }).select("userId").lean();
-  if (!memberships.length) return;
-  await CommunityNotification.bulkWrite(memberships.map(({ userId }) => ({
-    updateOne: {
-      filter: { userId, eventKey: `announcement:${postId}` },
-      update: { $setOnInsert: { userId, communityId, type: "announcement", eventKey: `announcement:${postId}` } },
-      upsert: true,
-    },
-  })), { ordered: false });
+const fanOutNotifications = async (
+  communityId: mongoose.Types.ObjectId,
+  notification: { type: "event_published"; eventKey: string } |
+    { type: "announcement"; eventKey: string; postId: mongoose.Types.ObjectId; authorId: mongoose.Types.ObjectId },
+) => {
+  const authorFilter = notification.type === "announcement" ? { userId: { $ne: notification.authorId } } : {};
+  const recipients = await CommunityMembership.find({ communityId, status: "active", ...authorFilter }).select("userId").lean();
+  const session = await mongoose.startSession();
+  let failure: { error: unknown } | undefined;
+  try {
+    for (const { userId } of recipients) {
+      try {
+        await session.withTransaction(async () => {
+          if (!await tryLockActiveAccount(userId, session)) return;
+          if (notification.type === "announcement") {
+            // Redaction writes the same post and removes its existing notifications.
+            const post = await CommunityPost.updateOne(
+              { _id: notification.postId, communityId, status: "active", type: "announcement", authorId: notification.authorId },
+              { $inc: { __v: 1 } }, { session, timestamps: false },
+            );
+            if (!post.matchedCount) return;
+          }
+          const { type, eventKey } = notification;
+          await CommunityNotification.updateOne(
+            { userId, eventKey },
+            { $setOnInsert: { userId, eventKey, communityId, type } },
+            { upsert: true, session },
+          );
+        }, { timeoutMS: 15_000 });
+      } catch (error) {
+        // Keep the previous unordered batch behavior for independent recipients.
+        failure ??= { error };
+      }
+    }
+    if (failure) throw failure.error;
+  } finally {
+    await session.endSession();
+  }
 };
 
 export const listCommunityPosts = async (communityId: string, userId: string, cursor?: string, limit = 20) => {
@@ -65,45 +94,51 @@ export const listCommunityPosts = async (communityId: string, userId: string, cu
 
 export const createCommunityPost = async (communityId: string, userId: string, input: unknown) => {
   const data = CreateCommunityPostSchema.parse(input);
-  const membership = await requireMembership(communityId, userId);
-  if (data.type === "announcement" && !["owner", "admin"].includes(membership.role)) {
-    throw new AppError("Only Community Owner/Admin can publish announcements", 403, "FORBIDDEN");
-  }
-  const [post] = await CommunityPost.create([{
-    communityId: objectId(communityId, "community"), authorId: objectId(userId, "user"), ...data, status: "active",
-  }]);
+  const { post, response } = await withAccountTransaction(userId, async (session) => {
+    const membership = await requireMembership(communityId, userId, session);
+    if (data.type === "announcement" && !["owner", "admin"].includes(membership.role)) {
+      throw new AppError("Only Community Owner/Admin can publish announcements", 403, "FORBIDDEN");
+    }
+    const [post] = await CommunityPost.create([{
+      communityId: objectId(communityId, "community"), authorId: objectId(userId, "user"), ...data, status: "active",
+    }], { session });
+    await post.populate("authorId", "name profileImage");
+    const response = postDto(post as unknown as ContentDocument);
+    return { post: { _id: post._id, type: post.type, communityId: post.communityId, authorId: objectId(userId, "user") }, response };
+  });
   if (post.type === "announcement") {
     try {
-      await sendAnnouncementNotifications(post.communityId, post._id, post.authorId);
+      await fanOutNotifications(post.communityId, {
+        type: "announcement", eventKey: `announcement:${post._id}`, postId: post._id, authorId: post.authorId,
+      });
     } catch (error) {
       console.error("Community announcement notification dispatch failed", error);
     }
   }
-  const populated = await CommunityPost.findById(post._id).populate("authorId", "name profileImage");
-  return postDto(populated as unknown as ContentDocument);
+  return response;
 };
 
-export const updateCommunityPost = async (communityId: string, postId: string, userId: string, input: unknown) => {
+export const updateCommunityPost = async (communityId: string, postId: string, userId: string, input: unknown) => withAccountTransaction(userId, async (session) => {
   const data = UpdateCommunityPostSchema.parse(input);
-  const membership = await requireMembership(communityId, userId);
-  const post = await CommunityPost.findOne({ _id: objectId(postId, "post"), communityId: objectId(communityId, "community"), status: "active" });
+  const membership = await requireMembership(communityId, userId, session);
+  const post = await CommunityPost.findOne({ _id: objectId(postId, "post"), communityId: objectId(communityId, "community"), status: "active" }).session(session);
   if (!post) throw new AppError("Post not found", 404, "NOT_FOUND");
   if (String(post.authorId) !== userId && !["owner", "admin"].includes(membership.role)) throw new AppError("Cannot modify this post", 403, "FORBIDDEN");
   if (data.type === "announcement" && !["owner", "admin"].includes(membership.role)) throw new AppError("Only Community Owner/Admin can publish announcements", 403, "FORBIDDEN");
   Object.assign(post, data);
-  await post.save();
-  const populated = await CommunityPost.findById(post._id).populate("authorId", "name profileImage");
-  return postDto(populated as unknown as ContentDocument);
-};
+  await post.save({ session });
+  await post.populate("authorId", "name profileImage");
+  return postDto(post as unknown as ContentDocument);
+});
 
-export const removeCommunityPost = async (communityId: string, postId: string, userId: string) => {
-  const membership = await requireMembership(communityId, userId);
-  const post = await CommunityPost.findOne({ _id: objectId(postId, "post"), communityId: objectId(communityId, "community"), status: "active" });
+export const removeCommunityPost = async (communityId: string, postId: string, userId: string) => withAccountTransaction(userId, async (session) => {
+  const membership = await requireMembership(communityId, userId, session);
+  const post = await CommunityPost.findOne({ _id: objectId(postId, "post"), communityId: objectId(communityId, "community"), status: "active" }).session(session);
   if (!post) throw new AppError("Post not found", 404, "NOT_FOUND");
   if (String(post.authorId) !== userId && !["owner", "admin"].includes(membership.role)) throw new AppError("Cannot delete this post", 403, "FORBIDDEN");
   post.status = "removed";
-  await post.save();
-};
+  await post.save({ session });
+});
 
 export const listPostComments = async (communityId: string, postId: string, userId: string, cursor?: string, limit = 50) => {
   await requireMembership(communityId, userId);
@@ -121,30 +156,39 @@ export const listPostComments = async (communityId: string, postId: string, user
 
 export const createCommunityComment = async (communityId: string, postId: string, userId: string, input: unknown) => {
   const data = CreateCommunityCommentSchema.parse(input);
-  await requireMembership(communityId, userId);
   const community = objectId(communityId, "community");
-  const post = await CommunityPost.findOne({ _id: objectId(postId, "post"), communityId: community, status: "active" });
-  if (!post) throw new AppError("Post not found", 404, "NOT_FOUND");
-  const [comment] = await CommunityComment.create([{
-    communityId: community, postId: post._id, authorId: objectId(userId, "user"), ...data, status: "active",
-  }]);
+  const comment = await withAccountTransaction(userId, async (session) => {
+    await requireMembership(communityId, userId, session);
+    const post = await CommunityPost.findOne({ _id: objectId(postId, "post"), communityId: community, status: "active" }).session(session);
+    if (!post) throw new AppError("Post not found", 404, "NOT_FOUND");
+    const [comment] = await CommunityComment.create([{
+      communityId: community, postId: post._id, authorId: objectId(userId, "user"), ...data, status: "active",
+    }], { session });
+    return comment;
+  });
   const populated = await CommunityComment.findById(comment._id).populate("authorId", "name profileImage");
   return commentDto(populated as unknown as ContentDocument);
 };
 
 export const reportCommunityContent = async (communityId: string, reporterId: string, input: unknown) => {
   const data = CreateCommunityContentReportSchema.parse(input);
-  await requireMembership(communityId, reporterId);
   const community = objectId(communityId, "community");
-  const target = data.targetType === "post"
-    ? await CommunityPost.exists({ _id: objectId(data.targetId, "content"), communityId: community, status: "active" })
-    : await CommunityComment.exists({ _id: objectId(data.targetId, "content"), communityId: community, status: "active" });
-  if (!target) throw new AppError("Content not found", 404, "NOT_FOUND");
-  const report = await CommunityContentReport.findOneAndUpdate(
-    { reporterId: objectId(reporterId, "user"), targetType: data.targetType, targetId: objectId(data.targetId, "content") },
-    { $setOnInsert: { communityId: community, reporterId: objectId(reporterId, "user"), ...data, targetId: objectId(data.targetId, "content"), status: "pending" } },
-    { upsert: true, new: true },
-  );
+  const report = await withAccountTransaction(reporterId, async (session) => {
+    await requireMembership(communityId, reporterId, session);
+    const filter = { _id: objectId(data.targetId, "content"), communityId: community, status: "active" as const };
+    const update = { $inc: { __v: 1 } };
+    const options = { session, timestamps: false };
+    const target = data.targetType === "post"
+      ? await CommunityPost.updateOne(filter, update, options)
+      : await CommunityComment.updateOne(filter, update, options);
+    if (!target.matchedCount) throw new AppError("Content not found", 404, "NOT_FOUND");
+    const report = await CommunityContentReport.findOneAndUpdate(
+      { reporterId: objectId(reporterId, "user"), targetType: data.targetType, targetId: objectId(data.targetId, "content") },
+      { $setOnInsert: { communityId: community, reporterId: objectId(reporterId, "user"), ...data, targetId: objectId(data.targetId, "content"), status: "pending" } },
+      { upsert: true, new: true, session },
+    );
+    return report;
+  });
   return CommunityContentReportSchema.parse({
     id: String(report!._id), communityId: String(report!.communityId), targetType: report!.targetType,
     targetId: String(report!.targetId), reason: report!.reason, status: report!.status,
@@ -158,28 +202,30 @@ export const listCommunityContentReports = async (communityId: string, actorId: 
   return reports.map(reportDto);
 };
 
-export const resolveCommunityContentReport = async (communityId: string, reportId: string, actorId: string, status: "resolved" | "dismissed", resolutionNote?: string) => {
-  const { community } = await requireManager(communityId, actorId);
-  const report = await CommunityContentReport.findOneAndUpdate(
-    { _id: objectId(reportId, "report"), communityId: community._id, status: "pending" },
-    { $set: { status, resolvedBy: objectId(actorId, "user"), resolutionNote: resolutionNote?.slice(0, 1000) } },
-    { new: true },
-  );
-  if (!report) throw new AppError("Pending report not found", 404, "NOT_FOUND");
-  return reportDto(report);
-};
+export const resolveCommunityContentReport = async (communityId: string, reportId: string, actorId: string, status: "resolved" | "dismissed", resolutionNote?: string) =>
+  withAccountTransaction(actorId, async (session) => {
+    const community = await requireManagerForWrite(communityId, actorId, session);
+    const report = await CommunityContentReport.findOneAndUpdate(
+      { _id: objectId(reportId, "report"), communityId: community._id, status: "pending" },
+      { $set: { status, resolvedBy: objectId(actorId, "user"), resolutionNote: resolutionNote?.slice(0, 1000) } },
+      { returnDocument: "after", session },
+    );
+    if (!report) throw new AppError("Pending report not found", 404, "NOT_FOUND");
+    return reportDto(report);
+  });
 
-export const moderateCommunityContent = async (communityId: string, targetType: "post" | "comment", targetId: string, actorId: string, status: "hidden" | "removed") => {
-  const { community } = await requireManager(communityId, actorId);
-  const filter = { _id: objectId(targetId, "content"), communityId: community._id, status: "active" as const };
-  const content = targetType === "post"
-    ? await CommunityPost.findOne(filter)
-    : await CommunityComment.findOne(filter);
-  if (!content) throw new AppError("Content not found", 404, "NOT_FOUND");
-  content.status = status;
-  await content.save();
-  return { id: String(content._id), status };
-};
+export const moderateCommunityContent = async (communityId: string, targetType: "post" | "comment", targetId: string, actorId: string, status: "hidden" | "removed") =>
+  withAccountTransaction(actorId, async (session) => {
+    const community = await requireManagerForWrite(communityId, actorId, session);
+    const filter = { _id: objectId(targetId, "content"), communityId: community._id, status: "active" as const };
+    const content = targetType === "post"
+      ? await CommunityPost.findOne(filter).session(session)
+      : await CommunityComment.findOne(filter).session(session);
+    if (!content) throw new AppError("Content not found", 404, "NOT_FOUND");
+    content.status = status;
+    await content.save({ session });
+    return { id: String(content._id), status };
+  });
 
 const reportDto = (report: InstanceType<typeof CommunityContentReport>) => CommunityContentReportSchema.parse({
   id: String(report._id), communityId: String(report.communityId), targetType: report.targetType,
@@ -188,41 +234,34 @@ const reportDto = (report: InstanceType<typeof CommunityContentReport>) => Commu
 });
 export const listPendingContentReports = async () => (await CommunityContentReport.find({ status: "pending" }).sort({ createdAt: 1 })).map(reportDto);
 
-export const resolveContentReport = async (reportId: string, adminId: string, status: "resolved" | "dismissed", resolutionNote?: string) => {
-  const report = await CommunityContentReport.findOneAndUpdate(
-    { _id: objectId(reportId, "report"), status: "pending" },
-    { $set: { status, resolvedBy: objectId(adminId, "admin"), resolutionNote: resolutionNote?.slice(0, 1000) } },
-    { new: true },
-  );
-  if (!report) throw new AppError("Pending report not found", 404, "NOT_FOUND");
-  return reportDto(report);
-};
+export const resolveContentReport = async (reportId: string, adminId: string, status: "resolved" | "dismissed", resolutionNote?: string) =>
+  withAccountTransaction(adminId, async (session) => {
+    const report = await CommunityContentReport.findOneAndUpdate(
+      { _id: objectId(reportId, "report"), status: "pending" },
+      { $set: { status, resolvedBy: objectId(adminId, "admin"), resolutionNote: resolutionNote?.slice(0, 1000) } },
+      { returnDocument: "after", session },
+    );
+    if (!report) throw new AppError("Pending report not found", 404, "NOT_FOUND");
+    return reportDto(report);
+  });
 
 const notificationDto = (notification: InstanceType<typeof CommunityNotification>) => CommunityNotificationSchema.parse({
   id: String(notification._id), userId: String(notification.userId), communityId: String(notification.communityId),
   type: notification.type, eventKey: notification.eventKey,
   ...(notification.readAt ? { readAt: notification.readAt.toISOString() } : {}), createdAt: notification.createdAt.toISOString(),
 });
-export const listNotifications = async (userId: string, limit = 50) => (await CommunityNotification.find({ userId: objectId(userId, "user") }).sort({ createdAt: -1 }).limit(Math.max(1, Math.min(100, limit)))).map(notificationDto);
+export const listNotifications = async (userId: string, limit = 50) => (await CommunityNotification.find({ userId: objectId(userId, "user"), type: { $ne: "community_suspended" } }).sort({ createdAt: -1 }).limit(Math.max(1, Math.min(100, limit)))).map(notificationDto);
 
 export const markNotificationRead = async (userId: string, notificationId: string) => {
   const notification = await CommunityNotification.findOneAndUpdate(
-    { _id: objectId(notificationId, "notification"), userId: objectId(userId, "user") },
+    { _id: objectId(notificationId, "notification"), userId: objectId(userId, "user"), type: { $ne: "community_suspended" } },
     { $set: { readAt: new Date() } }, { new: true },
   );
   if (!notification) throw new AppError("Notification not found", 404, "NOT_FOUND");
   return notificationDto(notification);
 };
 
-export const notifyCommunityEventPublished = async (communityId: string, eventId: string) => {
-  const memberships = await CommunityMembership.find({ communityId: objectId(communityId, "community"), status: "active" }).select("userId").lean();
-  if (!memberships.length) return;
-  const community = objectId(communityId, "community");
-  await CommunityNotification.bulkWrite(memberships.map(({ userId }) => ({
-    updateOne: {
-      filter: { userId, eventKey: `event-published:${eventId}` },
-      update: { $setOnInsert: { userId, communityId: community, type: "event_published", eventKey: `event-published:${eventId}` } },
-      upsert: true,
-    },
-  })), { ordered: false });
-};
+export const notifyCommunityEventPublished = async (communityId: string, eventId: string) =>
+  fanOutNotifications(objectId(communityId, "community"), {
+    type: "event_published", eventKey: `event-published:${eventId}`,
+  });

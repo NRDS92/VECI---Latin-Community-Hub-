@@ -5,15 +5,14 @@ type RateLimitOptions = { limit: number; windowMs: number };
 
 const buckets = new Map<string, Bucket>();
 
-export const createAuthRateLimiter = ({ limit, windowMs }: RateLimitOptions) =>
+const createRateLimiter = ({ limit, windowMs }: RateLimitOptions, keyFor: (req: Request) => string) =>
   (req: Request, res: Response, next: NextFunction) => {
     const now = Date.now();
     for (const [key, bucket] of buckets) {
       if (bucket.expiresAt <= now) buckets.delete(key);
     }
 
-    const clientIp = req.ip || req.socket.remoteAddress || "unknown";
-    const key = `${req.baseUrl}${req.path}:${clientIp}`;
+    const key = keyFor(req);
     let bucket = buckets.get(key);
     if (!bucket || bucket.expiresAt <= now) {
       bucket = { count: 0, expiresAt: now + windowMs };
@@ -39,6 +38,17 @@ export const createAuthRateLimiter = ({ limit, windowMs }: RateLimitOptions) =>
 
     return next();
   };
+
+export const createAuthRateLimiter = (options: RateLimitOptions) =>
+  createRateLimiter(options, (req) => {
+    const clientIp = req.ip || req.socket.remoteAddress || "unknown";
+    return `auth:${req.baseUrl}${req.path}:${clientIp}`;
+  });
+
+// Mount after authentication. Use a fixed key per action so changing resource
+// IDs does not reset a user's budget.
+export const createAccountRateLimiter = (action: string, options: RateLimitOptions) =>
+  createRateLimiter(options, (req) => `account:${action}:${(req as Request & { user: { id: string } }).user.id}`);
 
 export const forgotPasswordRateLimit = createAuthRateLimiter({ limit: 5, windowMs: 15 * 60 * 1000 });
 export const resetPasswordRateLimit = createAuthRateLimiter({ limit: 10, windowMs: 15 * 60 * 1000 });

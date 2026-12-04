@@ -1,3 +1,4 @@
+import { withAccountTransaction } from "../users/active-account-lock";
 import mongoose from "mongoose";
 import {
   CreateFreelancerRequestSchema, UpdateFreelancerRequestSchema, PublicFreelancerSchema, OwnerFreelancerSchema,
@@ -13,7 +14,7 @@ import { resolveBySlug } from "../../shared/public-content/resolver/public-conte
 import { Publication } from "../../shared/public-content/publication/publication.model";
 import { PUBLIC_CONTENT_TYPES } from "../../shared/public-content/constants/public-content.types";
 import { PUBLICATION_STATUS } from "../../shared/public-content/publication/publication-status";
-import { createPublication, publish, unpublish } from "../../shared/public-content/publication/publication.service";
+import { createPublication, notifyPublicationPublished, publish, unpublish } from "../../shared/public-content/publication/publication.service";
 
 const objectId = (id: string) => {
   if (!mongoose.Types.ObjectId.isValid(id)) throw new AppError("Invalid Freelancer ID", 400, "INVALID_ID");
@@ -170,52 +171,54 @@ export const listFreelancersForAdmin = async (pendingOnly = false) => {
 };
 
 export const moderateFreelancer = async (id: string, action: "approve" | "reject" | "block" | "restore", adminId: string, reason?: string) => {
-  const record = await Freelancer.findById(objectId(id));
-  if (!record) throw new AppError("Freelancer not found", 404, "NOT_FOUND");
-  const reviewer = objectId(adminId);
-  if (action === "approve") {
-    record.moderation.status = "APPROVED";
-    record.status = "active";
-    record.moderation.reviewedBy = reviewer;
-    record.moderation.reviewedAt = new Date();
-    record.moderation.rejectionComment = undefined;
-  } else if (action === "reject") {
-    record.moderation.status = "REJECTED";
-    record.moderation.reviewedBy = reviewer;
-    record.moderation.reviewedAt = new Date();
-    record.moderation.rejectionComment = reason?.slice(0, 1000) || "Rejected by platform moderation";
-  } else if (action === "block") {
-    if (record.moderation.status !== "APPROVED") throw new AppError("Only approved profiles can be blocked", 409, "INVALID_MODERATION_STATE");
-    record.status = "blocked";
-  } else {
-    if (record.moderation.status !== "APPROVED" || record.status !== "blocked") throw new AppError("Only blocked approved profiles can be restored", 409, "INVALID_MODERATION_STATE");
-    record.status = "active";
-  }
-  const previousModeration = { ...record.moderation };
-  const previousStatus = record.status;
-  const previousSlug = record.slug;
-  await record.save();
-  const entityId = String(record._id);
-  if (action === "approve") {
-    try {
-      const existingPublication = await Publication.findOne({ entityType: PUBLIC_CONTENT_TYPES.FREELANCER, entityId });
-      const publication = existingPublication || await createPublication({ entityType: PUBLIC_CONTENT_TYPES.FREELANCER, entityId, title: record.displayName, slug: record.slug, slugContext: "freelancer", seoTitle: record.headline, seoDescription: record.description });
-      record.slug = publication.slug;
-      await record.save();
-      if (publication.status !== PUBLICATION_STATUS.PUBLISHED) await publish(String(publication._id));
-    } catch (error) {
-      Object.assign(record.moderation, previousModeration);
-      record.status = previousStatus;
-      record.slug = previousSlug;
-      await record.save();
-      throw error;
+  const { response, published } = await withAccountTransaction(adminId, async (session) => {
+    const record = await Freelancer.findById(objectId(id)).session(session);
+    if (!record) throw new AppError("Freelancer not found", 404, "NOT_FOUND");
+    const reviewer = objectId(adminId);
+    if (action === "approve") {
+      record.moderation.status = "APPROVED";
+      record.status = "active";
+      record.moderation.reviewedBy = reviewer;
+      record.moderation.reviewedAt = new Date();
+      record.moderation.rejectionComment = undefined;
+    } else if (action === "reject") {
+      record.moderation.status = "REJECTED";
+      record.moderation.reviewedBy = reviewer;
+      record.moderation.reviewedAt = new Date();
+      record.moderation.rejectionComment = reason?.slice(0, 1000) || "Rejected by platform moderation";
+    } else if (action === "block") {
+      if (record.moderation.status !== "APPROVED") throw new AppError("Only approved profiles can be blocked", 409, "INVALID_MODERATION_STATE");
+      record.status = "blocked";
+    } else {
+      if (record.moderation.status !== "APPROVED" || record.status !== "blocked") throw new AppError("Only blocked approved profiles can be restored", 409, "INVALID_MODERATION_STATE");
+      record.status = "active";
     }
-  } else if (action === "restore") {
-    const publication = await Publication.findOne({ entityType: PUBLIC_CONTENT_TYPES.FREELANCER, entityId });
-    if (publication && publication.status !== PUBLICATION_STATUS.PUBLISHED) await publish(String(publication._id));
-  } else {
-    const publication = await Publication.findOne({ entityType: PUBLIC_CONTENT_TYPES.FREELANCER, entityId });
-    if (publication?.status === PUBLICATION_STATUS.PUBLISHED) await unpublish(String(publication._id));
+
+    const entityId = String(record._id);
+    const entityType = PUBLIC_CONTENT_TYPES.FREELANCER;
+    const existing = await Publication.findOne({ entityType, entityId }).session(session);
+    let published;
+    if (action === "approve") {
+      const publication = existing ?? await createPublication({
+        entityType, entityId, title: record.displayName, slug: record.slug, slugContext: "freelancer",
+        seoTitle: record.headline, seoDescription: record.description,
+      }, session);
+      record.slug = publication.slug;
+      if (publication.status !== PUBLICATION_STATUS.PUBLISHED) published = await publish(String(publication._id), session);
+    } else if (action === "restore") {
+      if (existing && existing.status !== PUBLICATION_STATUS.PUBLISHED) published = await publish(String(existing._id), session);
+    } else if (existing?.status === PUBLICATION_STATUS.PUBLISHED) {
+      await unpublish(String(existing._id), session);
+    }
+    await record.save({ session });
+    return { response: OwnerFreelancerSchema.parse(toOwnerFreelancer(record)), published };
+  });
+  if (published) {
+    try {
+      await notifyPublicationPublished(published);
+    } catch (error) {
+      console.error("Freelancer publication event dispatch failed", error);
+    }
   }
-  return OwnerFreelancerSchema.parse(toOwnerFreelancer(record));
+  return response;
 };

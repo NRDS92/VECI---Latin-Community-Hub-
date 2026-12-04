@@ -1,3 +1,4 @@
+import { AppError } from "../../shared/errors/AppError";
 import type { ICommunity } from "./community.models";
 
 type CommunitySource = Pick<ICommunity,
@@ -31,13 +32,16 @@ const commonFields = (community: CommunitySource) => ({
 
 export const toPublicCommunity = (community: CommunitySource) => commonFields(community);
 
-export const toOwnerCommunity = (community: CommunitySource) => ({
-  ...commonFields(community),
-  ownerId: String(community.owner),
-  membershipPolicy: community.membershipPolicy,
-  // Persistence uses the shared uppercase moderation constants; transport contracts use lowercase values.
-  moderationStatus: community.moderation.status.toLowerCase() as "pending" | "approved" | "rejected",
-  ...(community.moderation.rejectionComment ? { moderationReason: community.moderation.rejectionComment } : {}),
-  status: community.status,
-  updatedAt: community.updatedAt.toISOString(),
-});
+export const toOwnerCommunity = (community: CommunitySource) => {
+  if (!community.owner) throw new AppError("Community owner is unavailable", 409, "COMMUNITY_UNAVAILABLE");
+  return {
+    ...commonFields(community),
+    ownerId: String(community.owner),
+    membershipPolicy: community.membershipPolicy,
+    // Persistence uses uppercase moderation constants and transport uses lowercase values.
+    moderationStatus: community.moderation.status.toLowerCase() as "pending" | "approved" | "rejected",
+    ...(community.moderation.rejectionComment ? { moderationReason: community.moderation.rejectionComment } : {}),
+    status: community.status,
+    updatedAt: community.updatedAt.toISOString(),
+  };
+};

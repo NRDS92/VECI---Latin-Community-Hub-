@@ -8,7 +8,7 @@ import { EventAnalytics } from "../event-analitycs/eventAnalytics.model";
 import { User } from "../users/user.model";
 import mongoose from "mongoose";
 import fs from "fs-extra";
-import { trackEventAction } from "../event-analitycs/eventAnalytics.service";
+import { registerForEvent, trackEventAction } from "../event-analitycs/eventAnalytics.service";
 
 
 // CREATE EVENT
@@ -167,13 +167,7 @@ export const trackView = catchAsync(async (req: Request<{ id: string }>, res: Re
 export const attendEvent = catchAsync(async (req: Request<{ id: string }>, res: Response) => {
     const { id } = req.params;
     const userId = (req as any).user.id;
-    console.log("🔥 ATTEND USER:", (req as any).user);
-
-    const result = await trackEventAction({
-        eventId: id,
-        userId,
-        action: "attend",
-    });
+    const result = await registerForEvent(id, userId);
 
     res.json({
         success: true,
@@ -243,7 +237,8 @@ export const uploadEventAttachment = catchAsync(
             const attachment =
                 await eventsService.uploadEventAttachment(
                     event,
-                    file
+                    file,
+                    userId,
                 );
 
             console.log("🔥 ATTACHMENT RETURNED:", attachment);

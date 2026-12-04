@@ -5,7 +5,8 @@ import { AppError } from "../errors/AppError";
 export const findDocumentOrFail = async <T>(
     model: Model<T>,
     id: string,
-    entityName = "Document"
+    entityName = "Document",
+    session?: mongoose.ClientSession
 ) => {
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -16,7 +17,7 @@ export const findDocumentOrFail = async <T>(
         );
     }
 
-    const document = await model.findById(id);
+    const document = await model.findById(id).session(session ?? null);
 
     if (!document) {
         throw new AppError(
