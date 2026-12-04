@@ -1664,6 +1664,30 @@ describe("F1.5 Community Discover", () => {
   };
   const slugs = (result: Awaited<ReturnType<typeof page>>) => result.items.map(({ slug }) => slug);
 
+  it("includes published Events from active, approved Community organizers in public discovery", async () => {
+    const organizer = await seed(1);
+    const event = await Event.create({
+      title: "Berlin Fixture Meetup", description: "Public fixture", slug: "berlin-fixture-meetup",
+      eventType: "community", category: "meetup", cityId: "Berlin", address: "Fixture venue",
+      location: { type: "Point", coordinates: [13.405, 52.52] },
+      price: { type: "free", currency: "EUR" },
+      dateStart: new Date(Date.now() + 7 * 86400000),
+      createdBy: objectId(100), organizer: { type: "community", id: organizer },
+      status: "active", moderation: { status: "APPROVED" },
+    });
+    await Publication.create({
+      entityType: "EVENT", entityId: String(event._id), slug: event.slug, status: "PUBLISHED",
+    });
+    const response = await request("GET", "/public/events");
+    expect(response.status).toBe(200);
+    expect(data<{ slug: string }[]>(response)).toContainEqual(expect.objectContaining({ slug: event.slug }));
+
+    await Community.collection.updateOne({ _id: organizer }, { $set: { "moderation.status": "PENDING" } });
+    const pending = await request("GET", "/public/events");
+    expect(pending.status).toBe(200);
+    expect(data<{ slug: string }[]>(pending)).not.toContainEqual(expect.objectContaining({ slug: event.slug }));
+  });
+
   it("applies Publication and lifecycle eligibility before sizing the page and strictly projects public fields", async () => {
     await seed(1, { categoryId: "retired" });
     await seed(2, { lifecycleState: "owned", categoryId: "sports", geographicScope: { kind: "local", countryCode: "DE" } });

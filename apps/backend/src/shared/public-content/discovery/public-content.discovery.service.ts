@@ -58,10 +58,11 @@ const toPublicEventDTO = async (
     slug: string
 ): Promise<PublicEvent | null> => {
     const organizer = event.organizer ?? (event.businessId ? { type: "business" as const, id: event.businessId } : undefined);
+    const eligibleOrganizer = { status: "active", "moderation.status": { $in: [MODERATION_STATUS.APPROVED, "approved"] } };
     const entity = organizer
         ? organizer.type === "community"
-            ? await Community.findOne({ _id: organizer.id, status: "active", "moderation.status": "approved" }).select("slug name images.profile").lean()
-            : await Business.findOne({ _id: organizer.id, status: "active", "moderation.status": "approved" }).select("slug name images.profile").lean()
+            ? await Community.findOne({ _id: organizer.id, ...eligibleOrganizer }).select("slug name images.profile").lean()
+            : await Business.findOne({ _id: organizer.id, ...eligibleOrganizer }).select("slug name images.profile").lean()
         : undefined;
     if (organizer && !entity) return null;
     return PublicEventSchema.parse({
