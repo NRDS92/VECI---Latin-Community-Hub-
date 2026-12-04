@@ -19,6 +19,7 @@ import LocationSelector from "@/components/location/LocationSelector";
 
 interface DiscoveryTabsProps {
   activeType: DiscoveryType;
+  communitiesLabel?: string;
   onChange: (type: DiscoveryType) => void;
   location: LocationData | null;
   onLocationChange: (location: LocationData | null) => void;
@@ -78,6 +79,7 @@ const tabs: { value: DiscoveryType; label: string }[] = [
 
 export default function DiscoveryTabs({
   activeType,
+  communitiesLabel,
   onChange,
   location,
   onLocationChange,
@@ -108,8 +110,13 @@ export default function DiscoveryTabs({
 
   const handleTypeChange = (type: DiscoveryType) => {
     onChange(type);
-    onCategoryChange("all");
+    setShowLocationSelector(false);
+    if (type !== "communities") onCategoryChange("all");
   };
+
+  const visibleTabs = communitiesLabel
+    ? [...tabs, { value: "communities" as const, label: communitiesLabel }]
+    : tabs;
 
   const locationLabel = location?.city || "Ciudad";
 
@@ -192,14 +199,15 @@ export default function DiscoveryTabs({
     >
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 xl:w-fit xl:flex-row xl:items-center xl:rounded-full xl:border xl:border-veci-divider/35 xl:bg-veci-surface/95 xl:p-1.5 xl:shadow-sm">
         <div
-          className="grid grid-cols-2 rounded-2xl border border-veci-divider/40 bg-veci-surface p-1 shadow-sm sm:grid-cols-4 xl:rounded-full xl:border-0 xl:bg-veci-subtle xl:shadow-none"
+          className={`grid grid-cols-2 rounded-2xl border border-veci-divider/40 bg-veci-surface p-1 shadow-sm xl:rounded-full xl:border-0 xl:bg-veci-subtle xl:shadow-none ${communitiesLabel ? "sm:grid-cols-5" : "sm:grid-cols-4"}`}
           role="group"
           aria-label="Tipo de contenido"
         >
-          {tabs.map((tab) => (
+          {visibleTabs.map((tab) => (
             <Button
               key={tab.value}
               size="sm"
+              className={tab.value === "communities" ? "col-span-2 sm:col-span-1" : undefined}
               variant={activeType === tab.value ? "primary" : "ghost"}
               onClick={() => handleTypeChange(tab.value)}
               aria-pressed={activeType === tab.value}
@@ -209,7 +217,7 @@ export default function DiscoveryTabs({
           ))}
         </div>
 
-        <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)] xl:grid-cols-[auto_10rem_13rem]">
+        {activeType !== "communities" && <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)] xl:grid-cols-[auto_10rem_13rem]">
           <div
             className="min-w-0"
             onBlur={(event) => {
@@ -273,7 +281,7 @@ export default function DiscoveryTabs({
           </div>
           {dateControl}
           {categoryControl}
-        </div>
+        </div>}
       </div>
     </section>
   );

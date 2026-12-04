@@ -1,4 +1,46 @@
 {
+  "CommunityDiscover": {
+    "title": "Communities",
+    "search": "Community name starts with",
+    "city": "Anchor city",
+    "anyCity": "All cities",
+    "category": "Category",
+    "anyCategory": "All categories",
+    "scope": "Geographic scope",
+    "anyScope": "All scopes",
+    "apply": "Apply filters",
+    "clear": "Clear filters",
+    "loading": "Loading communities…",
+    "loaded": "{count, plural, one {# community shown} other {# communities shown}}",
+    "empty": "There are no communities to discover yet.",
+    "filteredEmpty": "No communities match these filters.",
+    "failed": "Communities could not be loaded.",
+    "unavailable": "Community discovery is temporarily unavailable. Try again shortly.",
+    "unsupported": "Community discovery is unavailable.",
+    "retry": "Retry",
+    "refresh": "Refresh results",
+    "more": "Load more",
+    "displayLocation": "{cityId}, {country}",
+    "attribution": "City data © OpenStreetMap contributors via Geoapify",
+    "categories": {
+      "sports": "Sports & Fitness",
+      "culture": "Culture & Arts",
+      "social": "Social & Lifestyle",
+      "identity": "Nationality & Identity",
+      "business": "Business & Entrepreneurship",
+      "professional": "Professional & Technology",
+      "education": "Education & Languages",
+      "support": "Support & Wellbeing",
+      "hobbies": "Hobbies & Interests",
+      "other": "Other"
+    },
+    "scopes": {
+      "local": "Local",
+      "regional": "Regional",
+      "national": "National",
+      "international": "International"
+    }
+  },
   "Navbar": {
     "events": "Events",
     "businesses": "Businesses",

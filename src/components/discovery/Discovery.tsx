@@ -1,7 +1,9 @@
 
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { useTranslations } from "next-intl";
+import CommunityDiscovery from "./CommunityDiscovery";
 
 import DiscoveryTabs from "./DiscoveryTabs";
 import AllDiscovery from "./all/AllDiscovery";
@@ -12,9 +14,12 @@ import FreelancerDiscovery from "../freelancer/FreelancerDiscovery";
 import type { DiscoverFilters } from "../../features/discover/discover.types";
 import type { LocationData } from "@/features/location/location.types";
 
-export type DiscoveryType = "all" | "events" | "business" | "freelancers";
+export type DiscoveryType = "all" | "events" | "business" | "freelancers" | "communities";
 
 export default function Discovery() {
+    const t = useTranslations("CommunityDiscover");
+    const [communityUnsupported, setCommunityUnsupported] = useState(false);
+    const hideCommunities = useCallback(() => setCommunityUnsupported(true), []);
     const [activeType, setActiveType] =
         useState<DiscoveryType>("all");
 
@@ -38,6 +43,7 @@ export default function Discovery() {
             >
             <DiscoveryTabs
                 activeType={activeType}
+                communitiesLabel={communityUnsupported ? undefined : t("title")}
                 onChange={setActiveType}
                 location={location}
                 onLocationChange={setLocation}
@@ -47,6 +53,9 @@ export default function Discovery() {
                 onCategoryChange={setCategory}
             />
             <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+                {activeType === "communities" && (communityUnsupported
+                    ? <p tabIndex={-1} ref={element => element?.focus()} role="alert" className="my-4 rounded-2xl border border-veci-divider/45 bg-veci-surface p-5">{t("unsupported")}</p>
+                    : <CommunityDiscovery onUnsupported={hideCommunities} />)}
                 {activeType === "all" && (
                     <AllDiscovery filters={filters} />
                 )}

@@ -1,4 +1,46 @@
 {
+  "CommunityDiscover": {
+    "title": "Comunidades",
+    "search": "El nombre de la comunidad empieza por",
+    "city": "Ciudad de referencia",
+    "anyCity": "Todas las ciudades",
+    "category": "Categoría",
+    "anyCategory": "Todas las categorías",
+    "scope": "Alcance geográfico",
+    "anyScope": "Todos los alcances",
+    "apply": "Aplicar filtros",
+    "clear": "Borrar filtros",
+    "loading": "Cargando comunidades…",
+    "loaded": "{count, plural, one {# comunidad visible} other {# comunidades visibles}}",
+    "empty": "Todavía no hay comunidades para descubrir.",
+    "filteredEmpty": "Ninguna comunidad coincide con estos filtros.",
+    "failed": "No se pudieron cargar las comunidades.",
+    "unavailable": "La búsqueda de comunidades no está disponible temporalmente. Vuelve a intentarlo en breve.",
+    "unsupported": "La búsqueda de comunidades no está disponible.",
+    "retry": "Reintentar",
+    "refresh": "Actualizar resultados",
+    "more": "Cargar más",
+    "displayLocation": "{cityId}, {country}",
+    "attribution": "Datos de ciudades © colaboradores de OpenStreetMap a través de Geoapify",
+    "categories": {
+      "sports": "Deporte y actividad física",
+      "culture": "Cultura y arte",
+      "social": "Vida social y estilo de vida",
+      "identity": "Nacionalidad e identidad",
+      "business": "Negocios y emprendimiento",
+      "professional": "Profesiones y tecnología",
+      "education": "Educación e idiomas",
+      "support": "Apoyo y bienestar",
+      "hobbies": "Pasatiempos e intereses",
+      "other": "Otros"
+    },
+    "scopes": {
+      "local": "Local",
+      "regional": "Regional",
+      "national": "Nacional",
+      "international": "Internacional"
+    }
+  },
   "Navbar": {
     "events": "Eventos",
     "businesses": "Negocios",

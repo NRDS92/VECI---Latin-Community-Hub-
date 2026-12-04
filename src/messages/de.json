@@ -1,4 +1,46 @@
 {
+  "CommunityDiscover": {
+    "title": "Communitys",
+    "search": "Communityname beginnt mit",
+    "city": "Ankerstadt",
+    "anyCity": "Alle Städte",
+    "category": "Kategorie",
+    "anyCategory": "Alle Kategorien",
+    "scope": "Geografischer Geltungsbereich",
+    "anyScope": "Alle Geltungsbereiche",
+    "apply": "Filter anwenden",
+    "clear": "Filter zurücksetzen",
+    "loading": "Communitys werden geladen…",
+    "loaded": "{count, plural, one {# Community angezeigt} other {# Communitys angezeigt}}",
+    "empty": "Es gibt noch keine Communitys zu entdecken.",
+    "filteredEmpty": "Keine Community entspricht diesen Filtern.",
+    "failed": "Communitys konnten nicht geladen werden.",
+    "unavailable": "Die Community-Suche ist vorübergehend nicht verfügbar. Versuche es in Kürze erneut.",
+    "unsupported": "Die Community-Suche ist nicht verfügbar.",
+    "retry": "Erneut versuchen",
+    "refresh": "Ergebnisse aktualisieren",
+    "more": "Mehr laden",
+    "displayLocation": "{cityId}, {country}",
+    "attribution": "Stadtdaten © OpenStreetMap-Mitwirkende über Geoapify",
+    "categories": {
+      "sports": "Sport & Fitness",
+      "culture": "Kultur & Kunst",
+      "social": "Soziales & Lifestyle",
+      "identity": "Nationalität & Identität",
+      "business": "Wirtschaft & Unternehmertum",
+      "professional": "Beruf & Technologie",
+      "education": "Bildung & Sprachen",
+      "support": "Unterstützung & Wohlbefinden",
+      "hobbies": "Hobbys & Interessen",
+      "other": "Sonstiges"
+    },
+    "scopes": {
+      "local": "Lokal",
+      "regional": "Regional",
+      "national": "National",
+      "international": "International"
+    }
+  },
   "Navbar": {
     "events": "Veranstaltungen",
     "businesses": "Geschäfte",
