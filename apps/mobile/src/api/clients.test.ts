@@ -25,7 +25,7 @@ describe("authenticated Business client", () => {
     ["http://192.168.178.77:5000/api/v1///", "http://192.168.178.77:5000"],
     ["https://veci-api-pm1e.onrender.com", "https://veci-api-pm1e.onrender.com"],
     ["https://veci-api-pm1e.onrender.com/api/v1/", "https://veci-api-pm1e.onrender.com"],
-    [undefined, "https://veci-api-pm1e.onrender.com"],
+    [undefined, "http://127.0.0.1:5000"],
   ])("resolves owner URLs for EXPO_PUBLIC_API_URL=%s", async (configuredUrl, host) => {
     jest.replaceProperty(process, "env", {
       ...process.env,

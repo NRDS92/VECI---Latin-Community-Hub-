@@ -9,6 +9,7 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   plugins: [react()],
   resolve: {
+    dedupe: ["react", "react-dom"],
     alias: {
       "@": path.resolve(rootDir, "src"),
     },
@@ -19,7 +20,8 @@ export default defineConfig({
     include: ["src/test/**/*.test.{ts,tsx}"],
     server: {
       deps: {
-        inline: ["next-intl"],
+        // Hoisted React consumers must resolve against this app's renderer.
+        inline: ["next-intl", "use-intl", "framer-motion", "lucide-react"],
       },
     },
   },

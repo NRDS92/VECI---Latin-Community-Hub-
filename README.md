@@ -30,25 +30,21 @@ This is an inventory of repository code, not proof of production deployment or e
 - Node.js 26.x (.nvmrc and root engines)
 - Backend: Express ^5.2.1, Mongoose ^9.2.4, TypeScript 5.9.3, Zod ^4.3.6
 - Mobile: Expo ~54.0.33, React Native 0.81.5, React 19.1.0, TypeScript ~5.9.2
-- Contracts: @ndrs92/contracts 0.6.0, Zod ^4.3.6
+- Contracts: @ndrs92/contracts 0.11.1, Zod ^4.3.6
 - Tests: root Jest ^30.3.0; Mobile Jest ^30.3.0; Contracts Vitest via root development dependency ^5.1.0
 
 Ranges shown are manifest declarations, not a guarantee about every resolved transitive version.
 
 ## Local setup
 
-Prerequisite: Node 26 and npm. From the repository root:
+Use Node 26 and npm 11. From the repository root:
 
 ~~~sh
 npm ci
 npm run dev
 ~~~
 
-The root dev script starts the Backend and requires local environment configuration, including an isolated MongoDB URI. Start Mobile with:
-
-~~~sh
-npm run start --workspace=mobile
-~~~
+The root dev script starts the Backend with a disposable MongoDB replica set, Web, Admin and Metro. Run `npm run dev:backend`, `npm run dev:web`, `npm run dev:admin` or `npm run dev:mobile` to launch individual services. See the [consolidation report](docs/engineering/REPOSITORY_CONSOLIDATION.md#c4-local-development) for ports, fixture accounts and device setup.
 
 Common checks:
 

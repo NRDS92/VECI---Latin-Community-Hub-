@@ -1,3 +1,4 @@
+import { API_V1_URL } from "../../../config/env";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export const uploadEventImage = async (uri: string) => {
@@ -12,7 +13,7 @@ export const uploadEventImage = async (uri: string) => {
     const token = await AsyncStorage.getItem("token");
 
     const response = await fetch(
-        "https://veci-api-pm1e.onrender.com/api/v1/upload",
+        `${API_V1_URL}/upload`,
         {
         method: "POST",
         headers: {

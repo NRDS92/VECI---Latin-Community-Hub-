@@ -7,13 +7,25 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "dev": "ts-node-dev --respawn apps/backend/src/server.ts",
+    "dev": "npm run build:shared && node scripts/dev-local.cjs",
     "build": "npm run build:contracts && tsc",
     "build:contracts": "npm run build --workspace=@ndrs92/contracts",
     "start": "node dist/server.js",
     "seed": "ts-node-dev apps/backend/src/seed/seed.events.ts",
     "reconcile:business-followers": "npm run build && node dist/scripts/reconcile-business-followers.js",
-    "test": "jest"
+    "test": "node scripts/test-backend.cjs",
+    "dev:backend": "npm run dev -- backend",
+    "dev:web": "npm run dev -- web",
+    "dev:admin": "npm run dev -- admin",
+    "dev:mobile": "npm run dev -- mobile",
+    "build:shared": "npm run build:contracts && npm run build -w @veci/design-tokens",
+    "build:web": "npm run build:shared && npm run build -w veci-landing",
+    "build:admin": "npm run build:shared && npm run build -w veci-admin",
+    "build:android": "npm run build:shared && npm run export:android -w mobile",
+    "build:all": "npm run build:shared && tsc && npm run build -w veci-landing && npm run build -w veci-admin && npm run export:android -w mobile",
+    "test:all": "npm run build:shared && npm run test -w @ndrs92/contracts && npm run test -w @veci/design-tokens && npm test -- --runInBand && npm run test -w mobile -- --runInBand && npm run test -w veci-landing -- --run && npm run test -w veci-admin",
+    "check:types": "tsc --noEmit && npm run typecheck -w mobile && npm run typecheck -w veci-landing && npm run typecheck -w veci-admin",
+    "check:lint": "npm run lint -w mobile && npm run lint -w veci-landing && npm run lint -w veci-admin"
   },
   "keywords": [],
   "author": "",
@@ -37,10 +49,11 @@
     "ts-jest": "^29.4.6",
     "ts-node-dev": "^2.0.0",
     "typescript": "5.9.3",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.0",
+    "@types/react": "19.3.3"
   },
   "dependencies": {
-    "@ndrs92/contracts": "0.7.0",
+    "@ndrs92/contracts": "0.11.1",
     "@tanstack/react-query": "^5.95.2",
     "axios": "^1.14.0",
     "bcrypt": "^6.0.0",
@@ -54,14 +67,22 @@
     "mongoose": "^9.2.4",
     "multer": "^2.1.1",
     "resend": "^6.10.0",
-    "zod": "^4.6.6"
-  },
-  "overrides": {
+    "zod": "^4.6.6",
     "react": "19.1.0",
     "react-dom": "19.1.0"
   },
+  "overrides": {
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.4"
+    },
+    "@types/react": "19.3.3"
+  },
   "workspaces": [
     "packages/contracts",
-    "apps/mobile"
-  ]
+    "packages/design-tokens",
+    "apps/mobile",
+    "apps/web",
+    "apps/admin"
+  ],
+  "private": true
 }

@@ -33,7 +33,7 @@ export const freelancerService = {
     await api.delete(`/freelancers/${encodeURIComponent(id)}`);
   },
   async publicBySlug(slug: string): Promise<PublicFreelancer> {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "https://veci-api-pm1e.onrender.com/api/v1";
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:5000/api/v1";
     const response = await fetch(`${apiUrl}/public/content/${encodeURIComponent(slug)}`, { cache: "no-store" });
     if (!response.ok) throw new Error(`Unable to load Freelancer profile (${response.status}).`);
     const envelope = await response.json() as { success: boolean; data?: { entity?: unknown } };

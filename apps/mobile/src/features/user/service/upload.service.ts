@@ -1,3 +1,4 @@
+import { API_V1_URL } from "../../../config/env";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api } from "../../../../src/api/clients";
 
@@ -14,7 +15,7 @@ export const uploadProfileImage = async (
     } as any);
 
     const res = await fetch(
-        "http://10.0.2.2:5000/api/v1/users/upload-profile-image",
+        `${API_V1_URL}/users/upload-profile-image`,
         {
         method: "POST",
         headers: {

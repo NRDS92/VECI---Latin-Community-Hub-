@@ -10,11 +10,12 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest"
+    "test": "node tests/run-vitest.cjs",
+    "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
     "@mteherandev/colombia-icons-react": "^0.27.0",
-    "@ndrs92/contracts": "0.7.0",
+    "@ndrs92/contracts": "0.11.1",
     "@react-oauth/google": "^0.13.5",
     "axios": "^1.21.1",
     "clsx": "^2.1.1",
@@ -35,9 +36,9 @@
     "@testing-library/react": "^16.3.3",
     "@types/leaflet": "^1.9.22",
     "@types/node": "^26.6.6",
-    "@types/react": "^19",
+    "@types/react": "19.3.3",
     "@types/react-dom": "^19",
-    "@veci/design-tokens": "file:vendor/veci-design-tokens-1.0.0.tgz",
+    "@veci/design-tokens": "1.0.0",
     "@vitejs/plugin-react": "^6.3.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.4.6",
@@ -45,11 +46,6 @@
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.1.1"
-  },
-  "overrides": {
-    "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.4"
-    }
   },
   "optionalDependencies": {
     "@img/sharp-libvips-linux-x64": "^1.3.4",
