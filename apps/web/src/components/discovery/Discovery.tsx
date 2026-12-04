@@ -16,6 +16,8 @@ import type { LocationData } from "@/features/location/location.types";
 
 export type DiscoveryType = "all" | "events" | "business" | "freelancers" | "communities";
 
+const communityDiscoverEnabled = process.env.NEXT_PUBLIC_COMMUNITY_DISCOVER_ENABLED !== "false";
+
 export default function Discovery() {
     const t = useTranslations("CommunityDiscover");
     const [communityUnsupported, setCommunityUnsupported] = useState(false);
@@ -43,7 +45,7 @@ export default function Discovery() {
             >
             <DiscoveryTabs
                 activeType={activeType}
-                communitiesLabel={communityUnsupported ? undefined : t("title")}
+                communitiesLabel={communityDiscoverEnabled && !communityUnsupported ? t("title") : undefined}
                 onChange={setActiveType}
                 location={location}
                 onLocationChange={setLocation}
@@ -53,7 +55,7 @@ export default function Discovery() {
                 onCategoryChange={setCategory}
             />
             <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
-                {activeType === "communities" && (communityUnsupported
+                {communityDiscoverEnabled && activeType === "communities" && (communityUnsupported
                     ? <p tabIndex={-1} ref={element => element?.focus()} role="alert" className="my-4 rounded-2xl border border-veci-divider/45 bg-veci-surface p-5">{t("unsupported")}</p>
                     : <CommunityDiscovery onUnsupported={hideCommunities} />)}
                 {activeType === "all" && (
