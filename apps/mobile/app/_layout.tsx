@@ -6,6 +6,8 @@ import { Modal, View } from "react-native";
 import { GoogleSignin } from "@react-native-google-signin/google-signin";
 import LoginScreen from "../src/features/auth/screens/LoginScreen";
 
+import { TypographyProvider } from "../src/shared/ui/primitives/typography";
+
 const queryClient = new QueryClient();
 
 GoogleSignin.configure({
@@ -13,7 +15,7 @@ GoogleSignin.configure({
 });
 
 function RootContent() {
-  const { showLoginModal } = useAuth();
+  const { showLoginModal, setShowLoginModal } = useAuth();
 
   return (
     <>
@@ -34,7 +36,11 @@ function RootContent() {
       />
 
       {/* 🔥 MODAL GLOBAL (AQUÍ está la clave) */}
-      <Modal visible={showLoginModal} animationType="slide">
+      <Modal
+        visible={showLoginModal}
+        animationType="slide"
+        onRequestClose={() => setShowLoginModal(false)}
+      >
         <View style={{ flex: 1 }}>
           <LoginScreen />
         </View>
@@ -47,7 +53,9 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <QueryClientProvider client={queryClient}>
-        <RootContent />
+        <TypographyProvider>
+          <RootContent />
+        </TypographyProvider>
       </QueryClientProvider>
     </AuthProvider>
   );

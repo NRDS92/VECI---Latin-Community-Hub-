@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "VECI Core Primitives",
+    "slug": "veci-core-primitives",
+    "userInterfaceStyle": "automatic",
+    "android": { "package": "com.veci.coreprimitives" },
+    "ios": { "bundleIdentifier": "com.veci.coreprimitives" }
+  }
+}
