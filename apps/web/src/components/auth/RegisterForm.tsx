@@ -77,7 +77,7 @@ export default function RegisterForm() {
         return;
     }
 
-    if (!cityId) {
+    if (!cityId.trim()) {
         notify({
         type: "warning",
         title: t("validation.cityRequired.title"),
@@ -93,7 +93,7 @@ export default function RegisterForm() {
         name: name.trim(),
         email: normalizedEmail,
         password,
-        cityId,
+        cityId: cityId.trim(),
         });
 
         setName("");

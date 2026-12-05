@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import axios from "axios";
@@ -20,15 +20,13 @@ export default function VerifyEmail() {
         useState<VerificationStatus>("loading");
 
     const [message, setMessage] = useState("");
+    const tokenParam = params?.token;
+    const token = Array.isArray(tokenParam) ? tokenParam[0] : tokenParam;
+    const verification = useRef<{ token: string; request: Promise<unknown> } | null>(null);
 
     useEffect(() => {
+        let current = true;
         const verifyEmail = async () => {
-            const tokenParam = params?.token;
-
-            const token = Array.isArray(tokenParam)
-                ? tokenParam[0]
-                : tokenParam;
-
             if (!token) {
                 setStatus("error");
                 setMessage("Verification token is missing.");
@@ -36,19 +34,21 @@ export default function VerifyEmail() {
             }
 
             try {
-                await api.get(
-                    `/auth/verify/${encodeURIComponent(token)}`
-                );
+                if (verification.current?.token !== token) {
+                    verification.current = {
+                        token,
+                        request: api.get(`/auth/verify/${encodeURIComponent(token)}`),
+                    };
+                }
+                await verification.current.request;
+                if (!current) return;
 
                 setStatus("success");
                 setMessage(
                     "Your email has been verified successfully."
                 );
             } catch (error: unknown) {
-                console.error(
-                    "Email verification error:",
-                    error
-                );
+                if (!current) return;
 
                 setStatus("error");
 
@@ -75,7 +75,8 @@ export default function VerifyEmail() {
         };
 
         verifyEmail();
-    }, [params]);
+        return () => { current = false; };
+    }, [token]);
 
     return (
         <main className="min-h-screen bg-gray-50 px-6 pt-32 pb-20">
