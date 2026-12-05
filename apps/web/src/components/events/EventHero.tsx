@@ -60,6 +60,7 @@ export default function EventHero({
     initialViews = 0,
     initialAttendees = 0,
 }: EventHeroProps) {
+    const preview = process.env.NEXT_PUBLIC_PRODUCTION_PREVIEW === "true";
     const [views, setViews] = useState(initialViews);
     const [attendees, setAttendees] = useState(initialAttendees);
     const [isAttending, setIsAttending] = useState(false);
@@ -70,6 +71,7 @@ export default function EventHero({
      * Track event view
      */
     useEffect(() => {
+        if (preview) return;
         let cancelled = false;
 
         const trackView = async () => {
@@ -110,13 +112,13 @@ export default function EventHero({
         return () => {
             cancelled = true;
         };
-    }, [eventId]);
+    }, [eventId, preview]);
 
     /*
      * Attend event
      */
     const handleAttend = async () => {
-        if (isAttendingLoading || isAttending) {
+        if (preview || isAttendingLoading || isAttending) {
             return;
         }
 
@@ -429,6 +431,7 @@ export default function EventHero({
                 <button
                     type="button"
                     disabled={
+                        preview ||
                         isAttendingLoading ||
                         isAttending
                     }

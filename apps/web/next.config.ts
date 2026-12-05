@@ -6,6 +6,7 @@ const withNextIntl = createNextIntlPlugin();
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  ...(process.env.NEXT_PUBLIC_PRODUCTION_PREVIEW === "true" ? { distDir: ".next/preview" } : {}),
   transpilePackages: ["@ndrs92/contracts"],
   images: {
     remotePatterns: [

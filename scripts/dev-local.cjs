@@ -17,6 +17,8 @@ const children = [];
 const env = {
   ...process.env,
   NODE_ENV: "development",
+  NEXT_PUBLIC_PRODUCTION_PREVIEW: "false",
+  NEXT_PUBLIC_COMMUNITY_DISCOVER_ENABLED: "true",
   VECI_LOCAL_API_PORT: String(apiPort),
   NEXT_PUBLIC_API_URL: `${api}/api/v1`,
   EXPO_PUBLIC_API_URL: api,

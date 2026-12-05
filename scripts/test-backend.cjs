@@ -6,6 +6,7 @@ const result = spawnSync(process.execPath, [require.resolve("jest/bin/jest"), ..
   env: {
     ...process.env,
     NODE_ENV: "test",
+    MONGO_URI: "",
     JWT_SECRET: randomBytes(32).toString("hex"),
     RESEND_API_KEY: "re_test_only_no_network",
     LANDING_BASE_URL: "http://127.0.0.1:3000",

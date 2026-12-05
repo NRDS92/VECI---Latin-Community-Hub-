@@ -43,6 +43,7 @@ export default function BusinessActions({
     likesCount = 0,
     onLike,
 }: BusinessActionsProps) {
+    const preview = process.env.NEXT_PUBLIC_PRODUCTION_PREVIEW === "true";
     const [copied, setCopied] = useState(false);
 
     const [liked, setLiked] = useState(false);
@@ -52,15 +53,15 @@ export default function BusinessActions({
     const trackedBusinessId = useRef<string | null>(null);
 
     useEffect(() => {
-        if (!businessId || trackedBusinessId.current === businessId) return;
+        if (preview || !businessId || trackedBusinessId.current === businessId) return;
         trackedBusinessId.current = businessId;
         void businessService.trackBusinessBehavior(businessId, { event: "business_view" }).catch(() => {
             // Tracking is best-effort and must not interfere with the public page.
         });
-    }, [businessId]);
+    }, [businessId, preview]);
 
     const trackMenuAttempt = (documentUrl: string) => {
-        if (!businessId) return;
+        if (preview || !businessId) return;
         void businessService.trackBusinessBehavior(businessId, {
             event: "menu_download",
             documentUrl,
@@ -127,6 +128,7 @@ export default function BusinessActions({
     };
 
     const handleLike = () => {
+        if (preview) return;
         if (liked) {
             setLiked(false);
             setLocalLikes((current) =>
@@ -144,7 +146,7 @@ export default function BusinessActions({
 
     return (
         <div className="mt-8 flex flex-wrap gap-3">
-            {businessId && <BusinessFollowControl businessId={businessId} />}
+            {!preview && businessId && <BusinessFollowControl businessId={businessId} />}
             {/* =================================================
                 SHARE
             ================================================= */}
