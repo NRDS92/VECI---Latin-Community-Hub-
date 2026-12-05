@@ -15,9 +15,11 @@ export const startupIndexModels = [
 export const ensureRequiredIndexes = async () => {
   for (const model of startupIndexModels) {
     try {
+      console.log(`[startup] Ensuring required indexes for ${model.collection.name}`);
       await model.createIndexes();
     } catch (error) {
       const code = (error as { code?: unknown }).code;
+      console.error(`[startup] Required index initialization failed for ${model.collection.name}`, { code: typeof code === "number" ? code : "unknown" });
       throw new Error(
         `Required indexes failed for ${model.collection.name} (code ${typeof code === "number" ? code : "unknown"}). Check the index rollout handoff.`,
         { cause: error },
