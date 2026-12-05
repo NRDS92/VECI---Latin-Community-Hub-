@@ -3,13 +3,13 @@ import { BusinessBehavior } from "../modules/business/business-behavior.model";
 import { BusinessBehaviorRateLimit } from "../modules/business/business-behavior-rate-limit.model";
 import { User } from "../modules/users/user.model";
 import { CommunityLifecycleRequest } from "../modules/community/community-lifecycle.model";
-import { CommunityMembership, CommunityNotification, CommunityContentReport } from "../modules/community/community.models";
+import { Community, CommunityMembership, CommunityNotification, CommunityContentReport } from "../modules/community/community.models";
 import { EventAnalytics } from "../modules/event-analitycs/eventAnalytics.model";
 import { Publication } from "../shared/public-content/publication/publication.model";
 
 export const startupIndexModels = [
   BusinessFollow, BusinessBehavior, BusinessBehaviorRateLimit, User,
-  CommunityLifecycleRequest, CommunityMembership, CommunityNotification, CommunityContentReport, EventAnalytics, Publication,
+  Community, CommunityLifecycleRequest, CommunityMembership, CommunityNotification, CommunityContentReport, EventAnalytics, Publication,
 ] as const;
 
 export const ensureRequiredIndexes = async () => {

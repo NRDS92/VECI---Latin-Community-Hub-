@@ -1,6 +1,8 @@
 import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { connectDB } from "./database";
+import { Community } from "../modules/community/community.models";
+import { DISCOVER_PREFIX_INDEX } from "../modules/community/community-discover.metadata";
 import { EventAnalytics } from "../modules/event-analitycs/eventAnalytics.model";
 import { Event } from "../modules/events/event.model";
 import { auditRequiredIndexes } from "../scripts/audit-required-indexes";
@@ -35,6 +37,7 @@ it("reports redacted duplicate groups and inflated counters, and rejects startup
       cause: expect.objectContaining({ code: 11000 }),
     });
     expect(await EventAnalytics.countDocuments(participation)).toBe(2);
+    expect(await Community.collection.indexes()).toContainEqual(expect.objectContaining({ name: DISCOVER_PREFIX_INDEX }));
   } finally {
     if (previous === undefined) delete process.env.MONGO_URI;
     else process.env.MONGO_URI = previous;
