@@ -14,6 +14,7 @@
     "seed": "ts-node-dev apps/backend/src/seed/seed.events.ts",
     "reconcile:business-followers": "npm run build && node dist/scripts/reconcile-business-followers.js",
     "test": "node scripts/test-backend.cjs",
+    "dev:preview": "npm run build:shared && node scripts/dev-preview.cjs",
     "dev:backend": "npm run dev -- backend",
     "dev:web": "npm run dev -- web",
     "dev:admin": "npm run dev -- admin",
@@ -23,7 +24,7 @@
     "build:admin": "npm run build:shared && npm run build -w veci-admin",
     "build:android": "npm run build:shared && npm run export:android -w mobile",
     "build:all": "npm run build:shared && tsc && npm run build -w veci-landing && npm run build -w veci-admin && npm run export:android -w mobile",
-    "test:all": "npm run build:shared && npm run test -w @ndrs92/contracts && npm run test -w @veci/design-tokens && npm test -- --runInBand && npm run test -w mobile -- --runInBand && npm run test -w veci-landing -- --run && npm run test -w veci-admin",
+    "test:all": "node --test scripts/dev-preview.test.cjs && npm run build:shared && npm run test -w @ndrs92/contracts && npm run test -w @veci/design-tokens && npm test -- --runInBand && npm run test -w mobile -- --runInBand && npm run test -w veci-landing -- --run && npm run test -w veci-admin",
     "check:types": "tsc --noEmit && npm run typecheck -w mobile && npm run typecheck -w veci-landing && npm run typecheck -w veci-admin",
     "check:lint": "npm run lint -w mobile && npm run lint -w veci-landing && npm run lint -w veci-admin"
   },

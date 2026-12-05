@@ -2,19 +2,48 @@
 
 ## Requirements and install
 
-Use Node 26.x as declared in root .nvmrc and package.json, plus npm. Install at the root because packages/contracts and apps/mobile are npm workspaces:
+Use Node 26.x as declared in root .nvmrc and package.json, plus npm. Install at the root to resolve Backend, Landing, Admin, Mobile, Contracts and design tokens together:
 
 ~~~sh
 npm ci
 ~~~
 
-Backend:
+## Full local development
 
 ~~~sh
 npm run dev
 ~~~
 
-The API defaults to port 5000 and connects to MongoDB before listening. Configure a dedicated local/test database; never direct write tests to production.
+The launcher starts the Backend at `http://127.0.0.1:5000/api/v1`, Landing at `http://127.0.0.1:3000/en`, Admin at `http://127.0.0.1:3001`, and Expo Metro at `http://127.0.0.1:8081`. It creates a disposable loopback MongoDB replica set and seeds it before the Backend listens. Stop the launcher and run `npm run dev` again to reset and reseed. Each restart discards local changes and invalidates previous local sessions. The first run may download a MongoDB binary.
+
+All fixture accounts use `LocalFixtureOnly123!` on the isolated API.
+
+| Account | Local role |
+| --- | --- |
+| `visitor@example.test` | Regular user with no Community membership |
+| `member@example.test` | Active Community Member |
+| `owner@example.test` | Community Owner and seeded Event organizer |
+| `community-admin@example.test` | Community Admin |
+| `business-owner@example.test` | Owner of the published Business fixture |
+| `admin@example.test` | Platform moderator |
+| `submitter@example.test` | Owner of pending moderation fixtures |
+
+The local Backend blocks external provider calls. Credential login and local writes can use the fixtures. Email delivery, Google authentication and hosted uploads require a separately isolated provider environment.
+
+`npm run dev:backend`, `dev:web`, `dev:admin` and `dev:mobile` start individual services. Client-only commands use the local Backend. To connect authorized Android devices to the default loopback ports, run `adb reverse tcp:5000 tcp:5000` and `adb reverse tcp:8081 tcp:8081`. Use the same port when overriding `VECI_LOCAL_API_PORT` and the ADB reverse mapping.
+
+## Read-only production preview
+
+From PowerShell:
+
+```powershell
+$env:VECI_PREVIEW_ENABLE_P7 = '1'
+npm run dev:preview
+```
+
+Open `http://127.0.0.1:3100/en`. The preview gateway serves allowlisted public GET requests through loopback port 5100. P7 activates only if public browsing and search probes succeed. The preview uses separate Next build output so it can run alongside full local development.
+
+## Mobile commands
 
 Mobile:
 
@@ -51,6 +80,8 @@ Names below are referenced in source. Do not put secret values in documentation 
 EAS profile environment is in apps/mobile/eas.json. The committed staging and production profiles both point to the same Render API host; do not treat that as isolated staging.
 
 ## Checks
+
+The workspace entry points are `npm run test:all`, `npm run check:types`, `npm run check:lint`, and `npm run build:all`. Component checks can also run independently.
 
 ~~~sh
 npm run build

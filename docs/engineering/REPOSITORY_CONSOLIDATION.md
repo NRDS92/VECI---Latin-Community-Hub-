@@ -1,5 +1,53 @@
 # VECI repository consolidation and production readiness
 
+## Final candidate from PR #86
+
+The canonical workspace now uses `codex/final-monorepo-integration` from `origin/main` at `4a2faaca7eb87e52deb6c66e96680da796f3ee8d`. The branch adds local fixture and preview tooling to the already consolidated application source. [Current development instructions](../DEVELOPMENT.md)
+
+### Integration inventory
+
+| Source or pending change | Classification | Treatment |
+| --- | --- | --- |
+| Phase 0, Backend F1.1–F1.3, P7 and geography | Already integrated | Adopted through the accepted Backend import and subsequent release fixes. Preserve the original refs for provenance. |
+| Contracts 0.7.0 candidate, F1.1 and F1.3 | Superseded as distribution candidates | Integrated Contracts 0.11.1 owns the canonical schemas. Retain the historical strict-parser and compatibility evidence. |
+| PH1-CTR-05 and P7 | Already integrated | The canonical workspace builds and consumes 0.11.1 from source. |
+| PH1-CTR-04, VECI-BE-005 and F1.4 media | Excluded from release | Independent security acceptance remains pending. Hold the publishing runtime, visibility transitions, and media rollout. Preserve legacy wall behavior and the restricted media policy. |
+| Mobile Discover and session correction | Already integrated | Native Android replay remains blocked when ADB reports the emulator unauthorized. Keep iOS device acceptance separate. |
+| Web and Admin legacy histories | Already integrated | Source trees and histories entered through `f9131cc` and `4508d62`. Keep source repositories and remote branches recoverable. |
+| Preview gateway, dedicated build output, fixture scripts, Admin monorepo build config | Integration candidate | Local tooling and hosted build configuration. The preview setting stays off for hosted production builds. |
+| Generated Next agent instructions, pending governance edits and historical handoffs | Preserved separately | Retain existing local edits. Include only the consolidation registration and directly applicable documentation in the release changes. |
+| Inactive Vite Landing scaffold | Superseded for production | The canonical Landing is `apps/web`. Retirement requires separate approval. |
+
+No stashes were present. The fresh status audit found 17 registered monorepo worktrees, including the canonical checkout. All noncanonical checkouts had an empty Git status except the two detached Phase 0 review worktrees. Phase 0.1 contains `PHASE_0_INTEGRATION_REVIEW.md`. Phase 0.3 contains `COMMUNITIES_PHASE_1_TECHNICAL_DESIGN.md` and `PHASE_03_INTEGRATION_REVIEW.md`. The monorepo bundle verified with complete history. Existing named branch refs and previously captured detached-worktree backups preserve recoverability. Removal still requires path-specific destructive-operation approval. The older 18-worktree count below is historical.
+
+### Production state and rollout
+
+The Render startup hotfix and database index initialization are already live. The database operator reported one change to `discoverMetadata` for Community `6b05f0db5c021b3ba699121b`, no unrelated changes and zero stale rows. Independent public probes verified readiness, current P7 browse, name search and canonical Cologne city filtering, plus valid empty category and scope results. Legacy discovery, detail and public client reads still worked. The local P7 production preview was browser-verified in English, Spanish and German with writes blocked. The live Render SHA still requires the authenticated Deploys record.
+
+| Surface | Candidate and deployment decision |
+| --- | --- |
+| Backend and Atlas | Preserve the existing Render service and Atlas database. The candidate introduces no Backend runtime change, index or migration. A Backend redeployment is unnecessary for the local tooling. Confirm automatic deployment rules before merge. |
+| Landing | Validate the existing Vercel project against the monorepo root install and Web build. Leave the local preview flag unset for the hosted build. Verify the production alias, current Node version, callback URLs and CORS before cutover. Roll back by restoring the prior ready deployment alias. |
+| Admin | Validate the same monorepo install and Admin build from the existing Admin project. Verify login, callback and moderation routing in its preview. Preserve the prior ready deployment for alias rollback. |
+| Mobile | Preserve the application identity, runtime and channel. Record the current store and OTA baselines and complete authorized native replay before any new release. Keep the prior compatible store build or update available. |
+
+No provider settings or production data were changed during this consolidation. Current authenticated provider revision and deployment-trigger inspection remain separate from public HTTP verification.
+
+### Candidate functional readiness
+
+| Area | Result | Verified scope and remaining gate |
+| --- | --- | --- |
+| Authentication and permissions | PASS / BLOCKED | All seven local password logins and platform moderation permission boundaries passed. Password and account regressions have automated Backend coverage. External email and Google, full registration and logout replay, and profile and account deletion UI acceptance remain open. |
+| Events | PASS / BLOCKED | Local public list and detail served the seeded Community-organized Event. Discovery and organizer authorization suites passed. Full UI creation, editing, attendance, moderation, deletion and provider image replay remain open. |
+| Businesses | PASS / BLOCKED | Local detail and pending moderation queue passed, with Backend persistence, following and HTTP regression suites passing. Hosted image and complete create, edit and approve/reject UI replay remain open. |
+| Freelancers | PASS / BLOCKED | Public detail and the Backend Freelancer HTTP end-to-end suite passed. Complete client edit and hosted image replay remain open. |
+| Communities | PASS / BLOCKED | Local P7 traversed three pages with no duplicates and returned positive category, city and scope filters. Join/leave persisted, nonmembers were denied the legacy wall, and the F1.4 public route remained absent. Automated membership and lifecycle suites passed. Full ownership, recovery and moderator UI replay remains open. |
+| F1.4 publishing and media | EXCLUDED FROM RELEASE | Hold the unaccepted publishing runtime and new media capability. |
+| Admin | PASS / BLOCKED | Login page and authenticated queue reads passed. Regular users received 403 for moderation endpoints. Full dashboard and approve/reject UI replay remain open. |
+| Cross-platform | PASS / BLOCKED | English, Spanish and German Web routes, narrow viewport keyboard tab activation and native Metro startup passed. Screen-reader and native Android/iOS device acceptance remain open. |
+
+Local regression counts were 230 Contracts, five design-token, 199 Backend, 46 Mobile, 138 Landing, 15 Admin and two preview gateway tests. The closest earlier production baseline used the same lockfile. The current `npm audit --omit=dev` reported 42 dependency findings, including 13 high and three critical findings. The critical package paths include Mongoose, `proxy-addr` and `cross-spawn`. Treat dependency remediation and runtime reachability review as release gates. No advisory was suppressed and no forced upgrade was performed.
+
 The canonical local integration worktree is `C:/Users/acami/Desktop/VECI Landing/VECI-DEV/monorepo` on `codex/veci-agent-infrastructure`. New feature work is paused. This report tracks consolidation and release evidence. No provider settings, deployments, production databases or retirement targets have been changed.
 
 ## C0 inventory and recoverability

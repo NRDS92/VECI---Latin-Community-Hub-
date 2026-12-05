@@ -25,12 +25,23 @@ export default async function LocaleLayout({
   }
 
   const messages = await getMessages();
+  const preview = process.env.NEXT_PUBLIC_PRODUCTION_PREVIEW === "true";
+  const previewLabel: Record<string, string> = {
+    en: "Production preview · Read-only. Account actions are unavailable.",
+    es: "Vista previa de producción · Solo lectura. Las acciones de cuenta no están disponibles.",
+    de: "Produktionsvorschau · Schreibgeschützt. Kontofunktionen sind nicht verfügbar.",
+  };
+
 
   return (
     <NextIntlClientProvider messages={messages}>
       <NotificationProvider>
         <AuthProvider>
-          <ConsentManager />
+          {preview ? (
+            <aside className="fixed inset-x-0 bottom-0 z-[100] bg-veci-text px-4 py-2 text-center text-sm text-veci-canvas">
+              {previewLabel[locale]}
+            </aside>
+          ) : <ConsentManager />}
           <Navbar />
           {children}
           <Footer />
