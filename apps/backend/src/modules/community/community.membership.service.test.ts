@@ -2,8 +2,12 @@ import mongoose from "mongoose";
 import { Community, CommunityMembership } from "./community.models";
 import { leaveCommunity, requestMembership, requireMembership } from "./community.service";
 
+jest.mock("../users/active-account-lock", () => ({
+  withAccountTransaction: jest.fn(async (_user, work) => work({})),
+}));
+
 jest.mock("./community.models", () => ({
-  Community: { findOne: jest.fn() },
+  Community: { findOne: jest.fn(), updateOne: jest.fn() },
   CommunityMembership: { findOne: jest.fn(), deleteOne: jest.fn(), countDocuments: jest.fn() },
   CommunityPost: {}, CommunityComment: {}, CommunityNotification: {}, CommunityContentReport: {},
 }));
@@ -29,6 +33,7 @@ const setupSuspendedCommunity = (role: "member" | "owner" = "member") => {
   const membership = { _id: new mongoose.Types.ObjectId(memberId), role, status: "active" };
   const query = { session: jest.fn().mockResolvedValue(community) };
   (Community.findOne as jest.Mock).mockReturnValue(query);
+  (Community.updateOne as jest.Mock).mockResolvedValue({ matchedCount: 1 });
   (CommunityMembership.findOne as jest.Mock).mockReturnValue({ session: jest.fn().mockResolvedValue(membership) });
   (CommunityMembership.deleteOne as jest.Mock).mockResolvedValue({ deletedCount: 1 });
   (CommunityMembership.countDocuments as jest.Mock).mockReturnValue({ session: jest.fn().mockResolvedValue(1) });
@@ -65,6 +70,7 @@ describe("Community membership behavior while suspended", () => {
     setupSession();
     const query = { session: jest.fn().mockResolvedValue({ _id: new mongoose.Types.ObjectId(communityId), status: "suspended" }) };
     (Community.findOne as jest.Mock).mockReturnValue(query);
+  (Community.updateOne as jest.Mock).mockResolvedValue({ matchedCount: 1 });
     (CommunityMembership.findOne as jest.Mock).mockReturnValue({ session: jest.fn().mockResolvedValue(null) });
 
     await expect(leaveCommunity(communityId, memberId)).rejects.toMatchObject({ statusCode: 404 });
@@ -82,7 +88,7 @@ describe("Community membership behavior while suspended", () => {
   });
 
   it("rejects new joins to a suspended Community", async () => {
-    (Community.findOne as jest.Mock).mockResolvedValue(null);
+    (Community.findOne as jest.Mock).mockReturnValue({ session: jest.fn().mockResolvedValue(null) });
 
     await expect(requestMembership(communityId, memberId)).rejects.toMatchObject({ statusCode: 404 });
     expect(CommunityMembership.findOne).not.toHaveBeenCalled();

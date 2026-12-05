@@ -1,6 +1,5 @@
 import React, { useState, useMemo } from "react";
 import {
-  View,
   Text,
   TouchableOpacity,
   Modal,
@@ -8,7 +7,9 @@ import {
   TextInput,
 } from "react-native";
 
-import { germanyCities } from "../../../shared/data/germanCities"; // ajusta path
+import { SafeAreaView } from "react-native-safe-area-context";
+
+import { germanyCities } from "../../../shared/data/germanCities";
 
 type Props = {
   visible: boolean;
@@ -23,7 +24,7 @@ type Props = {
 export default function CitySelectorModal({
   visible,
   onClose,
-  onSelect, 
+  onSelect,
 }: Props) {
   const [search, setSearch] = useState("");
 
@@ -37,20 +38,21 @@ export default function CitySelectorModal({
   }, [search]);
 
   return (
-    <Modal visible={visible} animationType="slide">
-      <View style={{ flex: 1, backgroundColor: "#0B0F1A", padding: 20 }}>
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <SafeAreaView style={{ flex: 1, backgroundColor: "#0B0F1A", padding: 20 }}>
         
         {/* HEADER */}
-        <Text style={{ color: "#fff", fontSize: 18, marginBottom: 12 }}>
+        <Text accessibilityRole="header" style={{ color: "#fff", fontSize: 18, marginBottom: 12 }}>
           Select City
         </Text>
 
         {/* 🔍 SEARCH */}
         <TextInput
+          accessibilityLabel="Search cities"
           value={search}
           onChangeText={setSearch}
           placeholder="Search city..."
-          placeholderTextColor="#6b7280"
+          placeholderTextColor="#9ca3af"
           style={{
             backgroundColor: "#121826",
             color: "#fff",
@@ -65,8 +67,10 @@ export default function CitySelectorModal({
           data={filteredCities}
           keyExtractor={(item) => item.name}
           keyboardShouldPersistTaps="handled"
+          ListEmptyComponent={<Text style={{ color: "#9ca3af" }}>No matching cities</Text>}
           renderItem={({ item }) => (
             <TouchableOpacity
+              accessibilityRole="button"
               onPress={() => {
                 onSelect(item);
                 onClose();
@@ -85,12 +89,16 @@ export default function CitySelectorModal({
         />
 
         {/* CLOSE */}
-        <TouchableOpacity onPress={onClose}>
-          <Text style={{ color: "#FF7A00", marginTop: 20 }}>
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={onClose}
+          style={{ minHeight: 48, justifyContent: "center" }}
+        >
+          <Text style={{ color: "#FF7A00" }}>
             Close
           </Text>
         </TouchableOpacity>
-      </View>
+      </SafeAreaView>
     </Modal>
   );
 }

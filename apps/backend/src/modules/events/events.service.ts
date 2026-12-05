@@ -1,3 +1,4 @@
+import { lockActiveAccount, withAccountTransaction } from "../users/active-account-lock";
 import mongoose from "mongoose";
 import { Event, IEvent } from "./event.model";
 import { CreateEventInput } from "./events.validation";
@@ -45,6 +46,34 @@ const authorizeOrganizer = async (organizer: { type: "business" | "community"; i
     return new mongoose.Types.ObjectId(organizer.id);
 };
 
+async function lockCommunityEventManagement(communityId: mongoose.Types.ObjectId, userId: string, session: mongoose.ClientSession, forCreation = false) {
+    const guard = await Community.updateOne({
+        _id: communityId, owner: { $ne: null }, lifecycleState: { $nin: ["ownerless", "closed"] },
+        ...(forCreation ? { status: "active", "moderation.status": MODERATION_STATUS.APPROVED } : {}),
+    }, { $inc: { __v: 1 } }, { session, timestamps: false });
+    if (!guard.matchedCount) throw new AppError("Community organizer is unavailable", 403, "ORGANIZER_UNAVAILABLE");
+    const membership = await CommunityMembership.findOne({
+        communityId, userId, status: "active", role: { $in: ["owner", "admin"] },
+    }).session(session);
+    if (!membership) throw new AppError("Community Owner/Admin permission required", 403, "FORBIDDEN");
+}
+
+async function manageEvent<T>(eventId: string, userId: string, action: (event: EventDocument, session?: mongoose.ClientSession) => Promise<T>) {
+    const event = await Event.findById(eventId);
+    if (!event) throw new AppError("Event not found", 404, "NOT_FOUND");
+    const organizer = event.organizer;
+    if (organizer?.type !== "community") {
+        if (!await canManageEvent(event, userId)) throw new AppError("Unauthorized", 403, "UNAUTHORIZED");
+        return action(event);
+    }
+    return withAccountTransaction(userId, async (session) => {
+        await lockCommunityEventManagement(organizer.id, userId, session);
+        const current = await Event.findOne({ _id: eventId, "organizer.type": "community", "organizer.id": organizer.id }).session(session);
+        if (!current) throw new AppError("Event not found", 404, "NOT_FOUND");
+        return action(current, session);
+    });
+}
+
 const eventOrganizerDto = async (event: any) => {
     const source = event?.toObject ? event.toObject() : event;
     const organizer = source.organizer ?? (source.businessId ? { type: "business", id: source.businessId } : undefined);
@@ -73,6 +102,7 @@ export const canManageEvent = async (event: IEvent, userId: string) => {
         const business = await Business.findById(organizer.id).select("owner");
         return !!business && String(business.owner) === userId;
     }
+    if (!await Community.exists({ _id: organizer.id, owner: { $ne: null }, lifecycleState: { $nin: ["ownerless", "closed"] } })) return false;
     return Boolean(await CommunityMembership.exists({ communityId: organizer.id, userId, status: "active", role: { $in: ["owner", "admin"] } }));
 };
 
@@ -94,7 +124,7 @@ export const createEvent = async (
     const validImages = (data.images || []).filter((img) =>
         img.startsWith("http")
     );
-    const event = new Event({
+    const eventData = {
         title: data.title,
         slug,
         description: data.description,
@@ -119,9 +149,21 @@ export const createEvent = async (
         moderation: {
             status: MODERATION_STATUS.PENDING,
         },
-    });
-    await event.save();
-    return event;
+    };
+    const session = await mongoose.startSession();
+    try {
+        return await session.withTransaction(async () => {
+            await lockActiveAccount(userId, session);
+            if (submittedOrganizer.type === "community") {
+                await lockCommunityEventManagement(organizerId, userId, session, true);
+            }
+            const event = new Event(eventData);
+            await event.save({ session });
+            return event;
+        });
+    } finally {
+        await session.endSession();
+    }
 };
 
 export const getAvailableEventOrganizers = async (userId: string) => {
@@ -266,17 +308,7 @@ export const updateEvent = async (
     eventId: string,
     userId: string,
     data: UpdateEventInput
-) => {
-    const event = await Event.findById(eventId) as EventDocument | null;
-
-    if (!event) {
-        throw new AppError("Event not found", 404, "NOT_FOUND");
-    }
-
-    if (!(await canManageEvent(event, userId))) {
-        throw new AppError("Unauthorized", 403, "UNAUTHORIZED");
-    }
-
+) => manageEvent(eventId, userId, async (event, session) => {
     if (data.eventType === "official" && event.organizer?.type === "community") {
         throw new AppError("A Community organizer cannot be changed into an official Business Event", 409, "ORGANIZER_IMMUTABLE");
     }
@@ -306,48 +338,39 @@ export const updateEvent = async (
     if (data.price !== undefined) event.price = data.price;
     if (data.links !== undefined) event.links = data.links;
 
-    await event.save();
-
+    await event.save({ session });
     return event;
-};
+});
 
 // 🚀 DELETE
 export const deleteEvent = async (
     eventId: string,
     userId: string
-) => {
-    const event = await Event.findById(eventId) as EventDocument | null;
-
-    if (!event) {
-        throw new AppError("Event not found", 404, "NOT_FOUND");
-    }
-
-    if (!(await canManageEvent(event, userId))) {
-        throw new AppError("Unauthorized", 403, "UNAUTHORIZED");
-    }
-
-    await event.deleteOne();
-};
+) => manageEvent(eventId, userId, async (event, session) => {
+    await event.deleteOne({ session });
+});
 
 export const uploadEventAttachment = async (
     event: EventDocument,
-    file: Express.Multer.File
+    file: Express.Multer.File,
+    userId: string,
 ) => {
-    const previousAttachment = event.attachment;
+    let previousAttachment: EventDocument["attachment"];
+    let attachment: EventDocument["attachment"];
 
     // 1. Subir primero el nuevo PDF
     const uploadedPdf = await uploadPdf(file.path);
 
     try {
         // 2. Guardar el nuevo PDF en MongoDB
-        event.attachment = {
-            url: uploadedPdf.url,
-            publicId: uploadedPdf.publicId,
-            name: file.originalname,
-            size: file.size,
-        };
-
-        await event.save();
+        ({ previousAttachment, attachment } = await manageEvent(String(event._id), userId, async (current, session) => {
+            const previousAttachment = current.attachment;
+            current.attachment = {
+                url: uploadedPdf.url, publicId: uploadedPdf.publicId, name: file.originalname, size: file.size,
+            };
+            await current.save({ session });
+            return { previousAttachment, attachment: current.attachment };
+        }));
     } catch (error) {
         // 3. Si MongoDB falla, eliminar el nuevo PDF
         // para evitar dejarlo huérfano en Cloudinary.
@@ -378,5 +401,5 @@ export const uploadEventAttachment = async (
         }
     }
 
-    return event.attachment;
+    return attachment;
 };

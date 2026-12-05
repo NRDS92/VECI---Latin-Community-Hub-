@@ -1,7 +1,7 @@
 
 import bcrypt from "bcrypt";
 import { User, AUTH_PROVIDERS } from "../users/user.model";
-import { removeUserBusinessEngagement } from "../business/business-engagement.service";
+import { deleteAccountWithReferences } from "../users/account-deletion.service";
 import { RegisterInput, LoginInput } from "./auth.types";
 import { authenticateGoogleUser } from "./providers/google.provider";
 import { generateJWT } from "../auth/utils/jwt";
@@ -250,19 +250,7 @@ export const verifyEmailToken = async (
 export const deleteUserAccount = async (
     userId: string
 ) => {
-    const user = await User.findById(userId);
-
-    if (!user) {
-        throw new AppError(
-            "User not found",
-            404,
-            "NOT_FOUND"
-        );
-    }
-
-    await removeUserBusinessEngagement(userId);
-    await User.findByIdAndDelete(userId);
-
+    await deleteAccountWithReferences(userId);
     return true;
 };
 

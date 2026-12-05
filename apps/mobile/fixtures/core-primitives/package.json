@@ -1,0 +1,6 @@
+{
+  "name": "veci-mobile-core-primitives",
+  "private": true,
+  "version": "1.0.0",
+  "main": "./index.ts"
+}

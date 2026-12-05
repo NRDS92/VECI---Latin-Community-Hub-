@@ -1,0 +1,55 @@
+{
+  "name": "veci-landing",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start",
+    "lint": "eslint",
+    "test": "node tests/run-vitest.cjs",
+    "typecheck": "next typegen && tsc --noEmit"
+  },
+  "dependencies": {
+    "@mteherandev/colombia-icons-react": "^0.27.0",
+    "@ndrs92/contracts": "0.11.1",
+    "@react-oauth/google": "^0.13.5",
+    "axios": "^1.21.1",
+    "clsx": "^2.1.1",
+    "framer-motion": "^14.14.0",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^1.77.0",
+    "next": "16.4.6",
+    "next-intl": "^4.15.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-leaflet": "^5.0.0",
+    "sonner": "^2.0.8"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/leaflet": "^1.9.22",
+    "@types/node": "^26.6.6",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "^19",
+    "@veci/design-tokens": "1.0.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.6",
+    "jsdom": "^31.0.1",
+    "tailwindcss": "^4",
+    "typescript": "^5",
+    "vitest": "^5.1.1"
+  },
+  "optionalDependencies": {
+    "@img/sharp-libvips-linux-x64": "^1.3.4",
+    "@img/sharp-linux-x64": "^0.35.5",
+    "@tailwindcss/oxide-linux-x64-gnu": "^4.2.4"
+  }
+}

@@ -1,18 +1,21 @@
 # Veci platform monorepo
 
-Veci connects Latin Americans living in Europe with local events, businesses and communities. This repository contains the Express API, Expo Mobile client, shared TypeScript/Zod contracts, and a Vite project at apps/landing. The separately maintained Next.js public site is [NRDS92/Veci-web-app](https://github.com/NRDS92/Veci-web-app); the administration client is [NRDS92/Veci---Admin](https://github.com/NRDS92/Veci---Admin).
+Veci connects Latin Americans living in Europe with local events, businesses and communities. This is the canonical development repository for the Express API, Expo Mobile client, Next.js Web and Admin applications, shared Contracts and design tokens.
 
 ## Repository map
 
 | Path | Responsibility |
 | --- | --- |
 | apps/backend | Express REST API, MongoDB persistence, auth, moderation, public content and admin API |
+| apps/web | Next.js public Web application |
 | apps/mobile | Expo Router React Native client |
-| apps/landing | Vite/React application in this monorepo; its relationship to the separate Next.js site is not declared by the workspace manifest |
-| packages/contracts | Shared Zod schemas and inferred transport types; version 0.6.0 |
+| apps/admin | Next.js administration and moderation application |
+| apps/landing | Inactive Vite scaffold retained for review |
+| packages/contracts | Shared Zod schemas and inferred transport types, version 0.11.1 |
+| packages/design-tokens | Shared semantic design tokens, version 1.0.0 |
 | docs | Product notes, ADRs, screenshots and engineering documentation |
 
-The root npm workspace includes packages/contracts and apps/mobile. The root package-lock.json is canonical; install from the repository root.
+The root manages Backend dependencies, Mobile, Web, Admin and both shared packages. Install from the repository root using its active `package-lock.json`.
 
 ## Implemented areas
 
@@ -30,25 +33,21 @@ This is an inventory of repository code, not proof of production deployment or e
 - Node.js 26.x (.nvmrc and root engines)
 - Backend: Express ^5.2.1, Mongoose ^9.2.4, TypeScript 5.9.3, Zod ^4.3.6
 - Mobile: Expo ~54.0.33, React Native 0.81.5, React 19.1.0, TypeScript ~5.9.2
-- Contracts: @ndrs92/contracts 0.6.0, Zod ^4.3.6
+- Contracts: @ndrs92/contracts 0.11.1, Zod ^4.3.6
 - Tests: root Jest ^30.3.0; Mobile Jest ^30.3.0; Contracts Vitest via root development dependency ^5.1.0
 
 Ranges shown are manifest declarations, not a guarantee about every resolved transitive version.
 
 ## Local setup
 
-Prerequisite: Node 26 and npm. From the repository root:
+Use Node 26 and npm 11. From the repository root:
 
 ~~~sh
 npm ci
 npm run dev
 ~~~
 
-The root dev script starts the Backend and requires local environment configuration, including an isolated MongoDB URI. Start Mobile with:
-
-~~~sh
-npm run start --workspace=mobile
-~~~
+The root dev script starts the Backend with a disposable MongoDB replica set, Web, Admin and Metro. Run `npm run dev:backend`, `npm run dev:web`, `npm run dev:admin` or `npm run dev:mobile` to launch individual services. See the [consolidation report](docs/engineering/REPOSITORY_CONSOLIDATION.md#c4-local-development) for ports, fixture accounts and device setup.
 
 Common checks:
 

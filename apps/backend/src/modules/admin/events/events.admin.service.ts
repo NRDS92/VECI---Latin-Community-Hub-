@@ -1,3 +1,4 @@
+import { withAccountTransaction } from "../../users/active-account-lock";
 import { Event } from "../../events/event.model";
 import { AppError } from "../../../shared/errors/AppError";
 import {
@@ -63,65 +64,68 @@ export const approveEvent = async (
     );
 
 
-    const event =
-        await findDocumentOrFail(
-            Event,
-            eventId,
-            "Event"
+    const event = await withAccountTransaction(adminId, async (session) => {
+        const event =
+            await findDocumentOrFail(
+                Event,
+                eventId,
+                "Event", session
+            );
+
+
+        console.log(
+            "🟢 EVENT FOUND",
+            {
+                id:
+                    event._id.toString(),
+
+                title:
+                    event.title,
+
+                moderationStatus:
+                    event.moderation.status,
+            }
         );
 
 
-    console.log(
-        "🟢 EVENT FOUND",
-        {
-            id:
-                event._id.toString(),
+        if (
+            event.moderation.status ===
+            MODERATION_STATUS.APPROVED
+        ) {
 
-            title:
-                event.title,
+            throw new AppError(
+                "Event already approved",
+                409,
+                "EVENT_ALREADY_APPROVED"
+            );
 
-            moderationStatus:
-                event.moderation.status,
         }
-    );
 
 
-    if (
-        event.moderation.status ===
-        MODERATION_STATUS.APPROVED
-    ) {
-
-        throw new AppError(
-            "Event already approved",
-            409,
-            "EVENT_ALREADY_APPROVED"
+        /*
+         * Approve the event.
+         */
+        approveModeration(
+            event,
+            adminId
         );
 
-    }
+
+        console.log(
+            "🟠 EVENT MODERATION UPDATED",
+            {
+                status:
+                    event.moderation.status,
+            }
+        );
 
 
-    /*
-     * Approve the event.
-     */
-    approveModeration(
-        event,
-        adminId
-    );
-
-
-    console.log(
-        "🟠 EVENT MODERATION UPDATED",
-        {
-            status:
-                event.moderation.status,
-        }
-    );
-
-
-    /*
-     * Persist approval.
-     */
-    await event.save();
+        /*
+         * Persist approval.
+         */
+        await event.save({ session });
+        return event;
+    });
 
 
     console.log(
@@ -232,31 +236,34 @@ export const rejectEvent = async (
     comment?: string
 ) => {
 
-    const event = await findDocumentOrFail(
-        Event,
-        eventId,
-        "Event"
-    );
-
-    if (
-        event.moderation.status ===
-        MODERATION_STATUS.REJECTED
-    ) {
-        throw new AppError(
-            "Event already rejected",
-            409,
-            "EVENT_ALREADY_REJECTED"
+    const event = await withAccountTransaction(adminId, async (session) => {
+        const event = await findDocumentOrFail(
+            Event,
+            eventId,
+            "Event", session
         );
-    }
 
-    rejectModeration(
-        event,
-        adminId,
-        reason,
-        comment
-    );
+        if (
+            event.moderation.status ===
+            MODERATION_STATUS.REJECTED
+        ) {
+            throw new AppError(
+                "Event already rejected",
+                409,
+                "EVENT_ALREADY_REJECTED"
+            );
+        }
 
-    await event.save();
+        rejectModeration(
+            event,
+            adminId,
+            reason,
+            comment
+        );
+
+        await event.save({ session });
+        return event;
+    });
 
     return event;
 

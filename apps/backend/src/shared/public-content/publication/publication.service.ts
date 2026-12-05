@@ -1,3 +1,5 @@
+import type { ClientSession } from "mongoose";
+import { Publication, type PublicationDocument } from "./publication.model";
 import {
     PUBLICATION_STATUS,
 } from "./publication-status";
@@ -149,7 +151,8 @@ const isDuplicateEntityError = (
  * whether the entity is allowed to become public.
  */
 export const createPublication = async (
-    data: CreatePublicationInput
+    data: CreatePublicationInput,
+    session?: ClientSession
 ) => {
 
     const {
@@ -199,7 +202,8 @@ export const createPublication = async (
     const existingPublication =
         await publicationRepository.findByEntity(
             entityType,
-            entityId
+            entityId,
+            session
         );
 
 
@@ -311,6 +315,8 @@ export const createPublication = async (
             slugCandidates[attempt];
 
 
+        if (session && await Publication.exists({ slug: candidateSlug }).session(session)) continue;
+
         try {
 
             const publication =
@@ -332,7 +338,7 @@ export const createPublication = async (
 
                     canonicalUrl,
 
-                });
+                }, session);
 
 
             return publication;
@@ -372,6 +378,7 @@ export const createPublication = async (
                 )
             ) {
 
+                if (session) throw new AppError("Publication slug changed concurrently. Retry the request.", 409, "PUBLICATION_SLUG_CONFLICT");
                 continue;
 
             }
@@ -400,12 +407,14 @@ export const createPublication = async (
  * from the domain entity itself.
  */
 export const publish = async (
-    publicationId: string
+    publicationId: string,
+    session?: ClientSession
 ) => {
 
     const publication =
         await publicationRepository.findById(
-            publicationId
+            publicationId,
+            session
         );
 
 
@@ -474,28 +483,7 @@ export const publish = async (
     /*
      * Notify the public-content event bus.
      */
-    await publishEvent({
-
-        type:
-            "CONTENT_PUBLISHED",
-
-        publicationId:
-            publication._id.toString(),
-
-        entityType:
-            publication.entityType,
-
-        entityId:
-            publication.entityId,
-
-        slug:
-            publication.slug,
-
-        publishedAt:
-            publication.publishedAt!,
-
-    });
-
+    if (!session) await notifyPublicationPublished(publication);
 
     return publication;
 
@@ -506,12 +494,14 @@ export const publish = async (
  * Unpublish a publication.
  */
 export const unpublish = async (
-    publicationId: string
+    publicationId: string,
+    session?: ClientSession
 ) => {
 
     const publication =
         await publicationRepository.findById(
-            publicationId
+            publicationId,
+            session
         );
 
 
@@ -561,6 +551,30 @@ export const unpublish = async (
 /**
  * Archive a publication permanently.
  */
+export const notifyPublicationPublished = async (publication: PublicationDocument) => {
+    await publishEvent({
+
+        type:
+            "CONTENT_PUBLISHED",
+
+        publicationId:
+            publication._id.toString(),
+
+        entityType:
+            publication.entityType,
+
+        entityId:
+            publication.entityId,
+
+        slug:
+            publication.slug,
+
+        publishedAt:
+            publication.publishedAt!,
+
+    });
+};
+
 export const archive = async (
     publicationId: string
 ) => {

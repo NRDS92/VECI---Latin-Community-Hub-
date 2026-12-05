@@ -1,0 +1,61 @@
+{
+  "upstream": "expo/google-fonts",
+  "revision": "4ac945c3a0d09d9cadb81cdf4fe6f32f99760791",
+  "format": "ttf",
+  "faces": [
+    {
+      "family": "BricolageGrotesque",
+      "weight": 700,
+      "file": "bricolage-grotesque/BricolageGrotesque_700Bold.ttf",
+      "source": "https://raw.githubusercontent.com/expo/google-fonts/4ac945c3a0d09d9cadb81cdf4fe6f32f99760791/font-packages/bricolage-grotesque/700Bold/BricolageGrotesque_700Bold.ttf",
+      "sha256": "a737b146fe0d77ffe8a86e3cd16700dd431d3b1e420d4fd80e142cd68a1cb50d"
+    },
+    {
+      "family": "BricolageGrotesque",
+      "weight": 800,
+      "file": "bricolage-grotesque/BricolageGrotesque_800ExtraBold.ttf",
+      "source": "https://raw.githubusercontent.com/expo/google-fonts/4ac945c3a0d09d9cadb81cdf4fe6f32f99760791/font-packages/bricolage-grotesque/800ExtraBold/BricolageGrotesque_800ExtraBold.ttf",
+      "sha256": "1b388794a690020404db308fc090729c4cc1ada08088771597dc3f7360ea1db5"
+    },
+    {
+      "family": "Manrope",
+      "weight": 400,
+      "file": "manrope/Manrope_400Regular.ttf",
+      "source": "https://raw.githubusercontent.com/expo/google-fonts/4ac945c3a0d09d9cadb81cdf4fe6f32f99760791/font-packages/manrope/400Regular/Manrope_400Regular.ttf",
+      "sha256": "b5e3105945aac85a820133ec66b516a4514e6fb242b31f2696b15adf43683d46"
+    },
+    {
+      "family": "Manrope",
+      "weight": 500,
+      "file": "manrope/Manrope_500Medium.ttf",
+      "source": "https://raw.githubusercontent.com/expo/google-fonts/4ac945c3a0d09d9cadb81cdf4fe6f32f99760791/font-packages/manrope/500Medium/Manrope_500Medium.ttf",
+      "sha256": "107539ab6cbcd87601737a1a37ca3693fc7b32cb3939550a88ac583e1cedbd6d"
+    },
+    {
+      "family": "Manrope",
+      "weight": 600,
+      "file": "manrope/Manrope_600SemiBold.ttf",
+      "source": "https://raw.githubusercontent.com/expo/google-fonts/4ac945c3a0d09d9cadb81cdf4fe6f32f99760791/font-packages/manrope/600SemiBold/Manrope_600SemiBold.ttf",
+      "sha256": "7efdba6b327f92764469e8c2d21f9db8638f9e7b4423cb7d65006f8e8d08024c"
+    },
+    {
+      "family": "Manrope",
+      "weight": 700,
+      "file": "manrope/Manrope_700Bold.ttf",
+      "source": "https://raw.githubusercontent.com/expo/google-fonts/4ac945c3a0d09d9cadb81cdf4fe6f32f99760791/font-packages/manrope/700Bold/Manrope_700Bold.ttf",
+      "sha256": "42f1d9457585365aff770da0605923d5adceb8a390761c031a60ae076e93b0db"
+    }
+  ],
+  "licenses": [
+    {
+      "file": "bricolage-grotesque/OFL.txt",
+      "source": "https://raw.githubusercontent.com/expo/google-fonts/4ac945c3a0d09d9cadb81cdf4fe6f32f99760791/font-packages/bricolage-grotesque/LICENSE_FONT",
+      "sha256": "4b5a7d8f37f5602621c8a8d7358a6a2e71317e6c231c661e15aef0275d3e07ba"
+    },
+    {
+      "file": "manrope/OFL.txt",
+      "source": "https://raw.githubusercontent.com/expo/google-fonts/4ac945c3a0d09d9cadb81cdf4fe6f32f99760791/font-packages/manrope/LICENSE_FONT",
+      "sha256": "58172e0c0fac2cda8a37b348164bb55e44b0e69051e557e92b1d3f6910141f7b"
+    }
+  ]
+}

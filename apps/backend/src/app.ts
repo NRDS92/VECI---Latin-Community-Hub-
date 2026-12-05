@@ -8,6 +8,7 @@ import usersRoutes from "./modules/users/user.routes";
 import { errorMiddleware } from "./middleware/error.middleware";
 import businessRoutes from "./modules/business/business.routes";
 import communityRoutes from "./modules/community/community.routes";
+import { communityFoundationReferences } from "./modules/community/community-foundation.references";
 import freelancerRoutes from "./modules/freelancer/freelancer.routes";
 import uploadRoutes from "./modules/upload/upload.routes";
 import adminRoutes from "./modules/admin/admin.routes";
@@ -20,6 +21,7 @@ import { validatePasswordResetLandingUrl } from "./modules/auth/utils/password-r
 
 
 const app: Express = express();
+app.locals.communityFoundationReferenceData = communityFoundationReferences;
 
 // Fail fast on a missing or unsafe reset-link destination instead of allowing
 // account-dependent failures from the forgot-password endpoint.

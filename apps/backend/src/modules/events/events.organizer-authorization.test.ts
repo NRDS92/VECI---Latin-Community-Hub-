@@ -5,10 +5,12 @@ import { Event } from "./event.model";
 import { createEvent } from "./events.service";
 import { generateUniqueSlug } from "../../shared/slug/slug.service";
 
+jest.mock("../users/active-account-lock", () => ({ lockActiveAccount: jest.fn().mockResolvedValue(undefined) }));
+
 const mockEventSave = jest.fn().mockResolvedValue(undefined);
 
 jest.mock("../business/business.model", () => ({ Business: { findById: jest.fn() } }));
-jest.mock("../community/community.models", () => ({ Community: { findById: jest.fn() }, CommunityMembership: { findOne: jest.fn() } }));
+jest.mock("../community/community.models", () => ({ Community: { findById: jest.fn(), updateOne: jest.fn().mockResolvedValue({ matchedCount: 1 }) }, CommunityMembership: { findOne: jest.fn() } }));
 jest.mock("./event.model", () => ({ Event: jest.fn().mockImplementation((input) => ({ ...input, save: mockEventSave })) }));
 jest.mock("../../shared/slug/slug.service", () => ({ generateUniqueSlug: jest.fn().mockResolvedValue("event-slug") }));
 
@@ -38,7 +40,13 @@ const approvedCommunity = (status = "active", moderationStatus = "APPROVED") => 
 describe("Event creation organizer authorization", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.spyOn(mongoose, "startSession").mockResolvedValue({
+      withTransaction: async (operation: () => Promise<unknown>) => operation(),
+      endSession: async () => {},
+    } as mongoose.ClientSession);
   });
+
+  afterEach(() => jest.restoreAllMocks());
 
   it("allows the owner of an approved active Business to create an official Event", async () => {
     (Business.findById as jest.Mock).mockReturnValue({ select: jest.fn().mockResolvedValue(approvedBusiness()) });
@@ -55,7 +63,8 @@ describe("Event creation organizer authorization", () => {
 
   it.each(["owner", "admin"] as const)("allows an approved Community %s to create a Community Event", async (role) => {
     (Community.findById as jest.Mock).mockReturnValue({ select: jest.fn().mockResolvedValue(approvedCommunity()) });
-    (CommunityMembership.findOne as jest.Mock).mockResolvedValue({ role, status: "active" });
+    const edge = { role, status: "active" };
+    (CommunityMembership.findOne as jest.Mock).mockReturnValue({ ...edge, session: jest.fn().mockResolvedValue(edge) });
     await expect(createEvent(data({ type: "community", id: organizerId }) as never, userId)).resolves.toMatchObject({ organizer: { type: "community" } });
     expect(CommunityMembership.findOne).toHaveBeenCalledWith(expect.objectContaining({ userId: expect.any(mongoose.Types.ObjectId), role: { $in: ["owner", "admin"] }, status: "active" }));
     expect(mockEventSave).toHaveBeenCalledTimes(1);

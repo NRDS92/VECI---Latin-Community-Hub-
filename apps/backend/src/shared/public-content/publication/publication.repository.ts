@@ -1,3 +1,4 @@
+import type { ClientSession } from "mongoose";
 import { Publication } from "./publication.model";
 import type {
     PublicationDocument,
@@ -35,13 +36,14 @@ export interface CreatePublicationRepositoryInput {
  */
 export const findByEntity = async (
     entityType: PublicContentType,
-    entityId: string
+    entityId: string,
+    session?: ClientSession
 ): Promise<PublicationDocument | null> => {
 
     return Publication.findOne({
         entityType,
         entityId,
-    });
+    }).session(session ?? null);
 };
 
 
@@ -52,10 +54,11 @@ export const findByEntity = async (
  * authority for entity and slug uniqueness.
  */
 export const create = async (
-    data: CreatePublicationRepositoryInput
+    data: CreatePublicationRepositoryInput,
+    session?: ClientSession
 ): Promise<PublicationDocument> => {
 
-    return Publication.create(data);
+    return session ? new Publication(data).save({ session }) : Publication.create(data);
 };
 
 
@@ -63,12 +66,13 @@ export const create = async (
  * Find a publication by its ID.
  */
 export const findById = async (
-    publicationId: string
+    publicationId: string,
+    session?: ClientSession
 ): Promise<PublicationDocument | null> => {
 
     return Publication.findById(
         publicationId
-    );
+    ).session(session ?? null);
 };
 
 /**

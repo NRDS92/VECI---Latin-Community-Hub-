@@ -184,21 +184,13 @@ export const getOwnerBusinessStats = async (businessId: string, ownerId: string)
 };
 
 /** Remove account-linked edges and pseudonymous events when an account is deleted. */
-export const removeUserBusinessEngagement = async (userId: string) => {
-  await assertMongoTransactionSupport();
-  const session = await mongoose.startSession();
-  try {
-    await session.withTransaction(async () => {
-      const relations = await BusinessFollow.find({ userId }).select("businessId").session(session).lean();
-      const businessIds = [...new Set(relations.map(({ businessId }) => String(businessId)))];
-      await BusinessFollow.deleteMany({ userId }, { session });
-      for (const businessId of businessIds) {
-        const followersCount = await BusinessFollow.countDocuments({ businessId }).session(session);
-        await Business.updateOne({ _id: businessId }, { $set: { followersCount } }, { session });
-      }
-      await BusinessBehavior.deleteMany({ visitorKey: privacyKey(userId) }, { session });
-    });
-  } finally {
-    await session.endSession();
+export const removeUserBusinessEngagement = async (userId: string, session: mongoose.ClientSession) => {
+  const relations = await BusinessFollow.find({ userId }).select("businessId").session(session).lean();
+  const businessIds = [...new Set(relations.map(({ businessId }) => String(businessId)))];
+  await BusinessFollow.deleteMany({ userId }, { session });
+  for (const businessId of businessIds) {
+    const followersCount = await BusinessFollow.countDocuments({ businessId }).session(session);
+    await Business.updateOne({ _id: businessId }, { $set: { followersCount } }, { session });
   }
+  await BusinessBehavior.deleteMany({ visitorKey: privacyKey(userId) }, { session });
 };

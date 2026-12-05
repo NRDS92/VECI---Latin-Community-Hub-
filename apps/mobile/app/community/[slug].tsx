@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { isAxiosError } from "axios";
 import { router, useLocalSearchParams } from "expo-router";
 import type { CommunityComment, CommunityPost, MembershipRequest, PublicCommunity, PublicEvent } from "@ndrs92/contracts";
 import { createCommunityComment, createCommunityPost, getMembershipStatus, getPublicCommunityBySlug, getPublicCommunityEvents, listCommunityComments, listCommunityPosts, reportCommunityContent, requestCommunityMembership } from "../../src/features/communities/communities.api";
@@ -7,6 +8,11 @@ import { useAuth } from "../../src/shared/context/AuthContext";
 
 export default function CommunityPage() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { token } = useAuth();
+  return <CommunityDetail key={JSON.stringify([slug, token])} slug={slug} />;
+}
+
+function CommunityDetail({ slug }: { slug: string }) {
   const { token, setShowLoginModal } = useAuth();
   const [community, setCommunity] = useState<PublicCommunity | null>(null);
   const [membership, setMembership] = useState<MembershipRequest | null>(null);
@@ -18,35 +24,52 @@ export default function CommunityPage() {
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
 
-  const load = useCallback(async () => {
+  useEffect(() => {
     if (!slug) return;
-    setLoading(true);
-    try {
-      const publicCommunity = await getPublicCommunityBySlug(slug);
-      setCommunity(publicCommunity);
-      try {
-        setEvents(await getPublicCommunityEvents(publicCommunity.id));
-        setEventsUnavailable(false);
-      } catch {
-        setEvents([]);
-        setEventsUnavailable(true);
-      }
-      if (token) {
-        const status = await getMembershipStatus(publicCommunity.id);
-        setMembership(status);
-        setPosts(status.status === "active" ? await listCommunityPosts(publicCommunity.id) : []);
-      } else {
-        setMembership(null);
-        setPosts([]);
-      }
-    } catch (error) {
-      Alert.alert("Unable to load Community", error instanceof Error ? error.message : "Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }, [slug, token]);
+    let cancelled = false;
 
-  useEffect(() => { void load(); }, [load]);
+    async function load() {
+      try {
+        const publicCommunity = await getPublicCommunityBySlug(slug);
+        if (cancelled) return;
+        setCommunity(publicCommunity);
+        try {
+          const publicEvents = await getPublicCommunityEvents(publicCommunity.id);
+          if (!cancelled) setEvents(publicEvents);
+        } catch {
+          if (!cancelled) setEventsUnavailable(true);
+        }
+
+        if (cancelled || !token) return;
+        try {
+          const status = await getMembershipStatus(publicCommunity.id);
+          if (cancelled) return;
+          setMembership(status);
+          const memberPosts = status.status === "active" ? await listCommunityPosts(publicCommunity.id) : [];
+          if (cancelled) return;
+          setPosts(memberPosts);
+        } catch (error) {
+          if (cancelled) return;
+          setPosts([]);
+          const status = isAxiosError(error) ? error.response?.status : undefined;
+          if (status === 401 || status === 403) {
+            setMembership(null);
+          } else {
+            Alert.alert("Unable to load membership", error instanceof Error ? error.message : "Please try again.");
+          }
+        }
+      } catch (error) {
+        if (!cancelled) {
+          Alert.alert("Unable to load Community", error instanceof Error ? error.message : "Please try again.");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+
+    void load();
+    return () => { cancelled = true; };
+  }, [slug, token]);
 
   const join = async () => {
     if (!token) { setShowLoginModal(true); return; }

@@ -1,7 +1,9 @@
 import { Router } from "express";
 import * as controller from "../community/community.admin.controller";
+import { adminLifecycleRoutes } from "../community/community-lifecycle.routes";
 
 const router = Router();
+router.use("/v2", adminLifecycleRoutes);
 router.get("/", controller.list);
 router.get("/pending", controller.pending);
 router.post("/:communityId/approve", controller.approve);

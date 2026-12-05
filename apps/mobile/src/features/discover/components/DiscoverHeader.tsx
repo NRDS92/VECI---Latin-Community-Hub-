@@ -10,6 +10,7 @@ import {
 import { styles } from "../styles/discover.styles";
 import { SearchSuggestion, DiscoverType } from "../types/discover.types";
 import CitySelectorModal from "./CitySelectorModal";
+import { CommunityDiscoverEntry } from "../communities/CommunityDiscoverScreen";
 import DatePickerModal from "./DatePickerModal";
 
 type LocationType = {
@@ -77,6 +78,8 @@ function DiscoverHeader({
       {/* 📍 CITY + DATE */}
       <View style={styles.headerRow}>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={"Change city, " + selectedCity}
           style={styles.filterBtn}
           onPress={() => setCityModalVisible(true)}
         >
@@ -94,6 +97,8 @@ function DiscoverHeader({
             return (
               <TouchableOpacity
                 key={item.key}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
                 onPress={() => {
                   if (item.key === "today") {
                     setDateFilter("today");
@@ -111,7 +116,6 @@ function DiscoverHeader({
                   }
 
                   if (item.key === "custom") {
-                    setDateFilter("custom");
                     setShowDateModal(true);
                   }
                 }}
@@ -130,6 +134,7 @@ function DiscoverHeader({
       {/* 🔍 SEARCH */}
       <View style={{ position: "relative", zIndex: 10 }}>
         <TextInput
+          accessibilityLabel="Search Discover"
           value={searchInput}
           onChangeText={setSearchInput}
           placeholder="Search events, places..."
@@ -160,6 +165,8 @@ function DiscoverHeader({
         {tabs.map((tab) => (
           <TouchableOpacity
             key={tab.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeTab === tab.key }}
             onPress={() => setActiveTab(tab.key)}
             style={[
               styles.toggleBtn,
@@ -170,6 +177,8 @@ function DiscoverHeader({
           </TouchableOpacity>
         ))}
       </View>
+
+      <CommunityDiscoverEntry />
 
       {/* 🏷️ CATEGORIES */}
       <ScrollView
@@ -183,6 +192,8 @@ function DiscoverHeader({
           return (
             <TouchableOpacity
               key={cat}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
               onPress={() => setSelectedCategory(cat)}
               style={[styles.chip, active && styles.chipActive]}
             >
@@ -205,6 +216,7 @@ function DiscoverHeader({
         visible={showDateModal}
         onClose={() => setShowDateModal(false)}
         onSelect={(date) => {
+          setDateFilter("custom");
           setSelectedDate(date);
         }}
       />

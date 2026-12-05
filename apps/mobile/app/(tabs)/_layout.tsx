@@ -1,5 +1,5 @@
 import { Tabs } from "expo-router";
-import { StyleSheet, Pressable } from "react-native";
+import { StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../../src/shared/context/AuthContext";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,15 +8,12 @@ export default function TabsLayout() {
   const { user, setShowLoginModal } = useAuth();
   const insets = useSafeAreaInsets();
 
-  const handleProtectedPress = (e: any, onPress?: (e: any) => void) => {
+  const requireLogin = (event: { preventDefault: () => void }) => {
     if (!user) {
-      e.preventDefault(); // 🔥 evita navegación
+      event.preventDefault();
       setShowLoginModal(true);
-    } else {
-      onPress?.(e);
     }
   };
-
   return (
     <Tabs
       screenOptions={{
@@ -31,13 +28,14 @@ export default function TabsLayout() {
         ],
         tabBarItemStyle: styles.tabItem,
         tabBarActiveTintColor: "#FF7A00",
-        tabBarInactiveTintColor: "#6b7280",
+        tabBarInactiveTintColor: "#9ca3af",
       }}
     >
       {/* 🔍 DISCOVER */}
       <Tabs.Screen
         name="index"
         options={{
+          title: "Discover",
           tabBarIcon: ({ color }) => (
             <Ionicons name="compass-outline" size={24} color={color} />
           ),
@@ -46,23 +44,20 @@ export default function TabsLayout() {
 
       <Tabs.Screen
         name="communities"
-        options={{ tabBarIcon: ({ color }) => <Ionicons name="people-outline" size={24} color={color} /> }}
+        options={{
+          title: "Communities",
+          tabBarIcon: ({ color }) => <Ionicons name="people-outline" size={24} color={color} />,
+        }}
       />
 
       {/* ➕ CREATE */}
       <Tabs.Screen
         name="create-event"
+        listeners={{ tabPress: requireLogin }}
         options={{
+          title: "Create event",
           tabBarIcon: ({ color }) => (
             <Ionicons name="add" size={26} color={color} />
-          ),
-          tabBarButton: (props) => (
-            <Pressable
-              style={props.style}
-              onPress={(e) => handleProtectedPress(e, props.onPress)}
-            >
-              {props.children}
-            </Pressable>
           ),
         }}
       />
@@ -71,6 +66,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="favorites"
         options={{
+          title: "Favorites",
           tabBarIcon: ({ color }) => (
             <Ionicons name="heart-outline" size={24} color={color} />
           ),
@@ -80,17 +76,11 @@ export default function TabsLayout() {
       {/* 👤 PROFILE */}
       <Tabs.Screen
         name="profile"
+        listeners={{ tabPress: requireLogin }}
         options={{
+          title: "Profile",
           tabBarIcon: ({ color }) => (
             <Ionicons name="person-outline" size={24} color={color} />
-          ),
-          tabBarButton: (props) => (
-            <Pressable
-              style={props.style}
-              onPress={(e) => handleProtectedPress(e, props.onPress)}
-            >
-              {props.children}
-            </Pressable>
           ),
         }}
       />

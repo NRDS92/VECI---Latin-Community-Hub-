@@ -1,5 +1,4 @@
-
-name: CI
+name: Workspace CI
 
 on:
   push:
@@ -11,49 +10,22 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  regression:
     runs-on: ubuntu-latest
-
+    env:
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:5000/api/v1
+      EXPO_PUBLIC_API_URL: http://127.0.0.1:5000
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: local-fixture.apps.googleusercontent.com
+      NEXT_TELEMETRY_DISABLED: "1"
+      EXPO_NO_TELEMETRY: "1"
     steps:
-      # 1. Clonar repositorio
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      # 2. Configurar Node.js
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: package-lock.json
-
-      # 3. Instalar dependencias desde package-lock.json
-      - name: Install dependencies
-        run: npm ci
-
-      # 4. Compilar los contratos compartidos
-      - name: Build shared contracts
-        run: npm run build --workspace=@ndrs92/contracts
-
-      - name: Run Contracts tests
-        run: npm run test --workspace=@ndrs92/contracts
-
-      - name: Build Backend and shared packages
-        run: npm run build
-
-      # 5. Ejecutar tests
-      - name: Run tests
-        run: npm run test
-
-      - name: Run Mobile tests
-        run: npm test --prefix apps/mobile -- --runInBand
-
-      - name: Type-check Mobile
-        run: npx tsc --noEmit -p apps/mobile/tsconfig.json
-
-      - name: Lint Mobile
-        run: npm run lint --prefix apps/mobile
-
-      - name: Export Android bundle
-        working-directory: apps/mobile
-        run: npx --no-install expo export --platform android
+      - run: npm ci
+      - run: npm run test:all
+      - run: npm run check:types
+      - run: npm run check:lint
+      - run: npm run build:all

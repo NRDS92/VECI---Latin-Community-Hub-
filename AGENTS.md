@@ -1,0 +1,3 @@
+# VECI monorepo
+
+Backend, Expo Mobile and the shared Contracts workspace live here. See [architecture](docs/ARCHITECTURE.md) and [integration protocol](docs/engineering/INTEGRATION_PROTOCOL.md). Register work before editing. Nested instructions define the role scopes. Integration owns root configuration, lockfiles, CI, registries and shared documentation. Treat scope guidance and local checks as advisory. Work in the assigned branch and worktree, preserve existing edits, and coordinate updates to shared files through their owner. Follow [environment isolation](docs/engineering/DEVELOPMENT_ENVIRONMENTS.md) before running tests. Record checks and handoff evidence before requesting review. Production, package publication and merges require separate authorization.

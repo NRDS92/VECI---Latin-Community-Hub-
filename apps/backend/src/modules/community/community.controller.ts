@@ -2,9 +2,17 @@ import type { Request, Response } from "express";
 import { catchAsync } from "../../utils/catchAsync";
 import { AppError } from "../../shared/errors/AppError";
 import { z } from "zod";
-import { MembershipActionSchema } from "@ndrs92/contracts";
+import { MembershipActionSchema, OwnerCommunityFoundationResponseSchema, PublicCommunityFoundationResponseSchema } from "@ndrs92/contracts";
+import {
+  COMMUNITY_DISCOVER_P7_MEDIA_TYPE,
+  CommunityDiscoverP7ResponseSchema,
+  CommunityDiscoverQuerySchema,
+  CommunityDiscoverResponseSchema,
+} from "@ndrs92/contracts";
+import { discoverCommunitiesV2 } from "./community-discover.service";
 import * as service from "./community.service";
 import * as forum from "./community.forum.service";
+import * as foundation from "./community-foundation.service";
 
 const userId = (req: Request) => {
   const id = (req as Request & { user?: { id?: string } }).user?.id;
@@ -66,3 +74,41 @@ export const moderateCommunityContent = catchAsync(async (req: Request, res: Res
 });
 export const listNotifications = catchAsync(async (req: Request, res: Response) => res.json({ success: true, data: await forum.listNotifications(userId(req), Number(req.query.limit) || 50) }));
 export const markNotificationRead = catchAsync(async (req: Request, res: Response) => res.json({ success: true, data: await forum.markNotificationRead(userId(req), idParam(req, "notificationId")) }));
+
+// Composition supplies vetted reference data. With no source installed, Foundation metadata writes fail closed.
+const foundationReferenceData = (req: Request) =>
+  req.app.locals.communityFoundationReferenceData as foundation.CommunityFoundationReferenceData | undefined;
+
+export const discoverV2 = catchAsync(async (req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "no-store");
+  const query = CommunityDiscoverQuerySchema.parse(req.query);
+  res.vary("Accept");
+  const useP7 = req.accepts(["application/json", COMMUNITY_DISCOVER_P7_MEDIA_TYPE]) === COMMUNITY_DISCOVER_P7_MEDIA_TYPE;
+  const data = await discoverCommunitiesV2(query, foundationReferenceData(req), useP7);
+  const schema = useP7 ? CommunityDiscoverP7ResponseSchema : CommunityDiscoverResponseSchema;
+  const response = schema.safeParse({ success: true, data });
+  if (!response.success) throw new AppError("Unable to load Communities", 500, "INTERNAL_ERROR");
+  if (useP7) res.type(COMMUNITY_DISCOVER_P7_MEDIA_TYPE);
+  res.json(response.data);
+});
+
+export const createFoundation = catchAsync(async (req: Request, res: Response) => {
+  const data = await foundation.createCommunityFoundation(req.body, userId(req), foundationReferenceData(req));
+  res.status(201).json(OwnerCommunityFoundationResponseSchema.parse({ success: true, data }));
+});
+
+export const updateFoundation = catchAsync(async (req: Request, res: Response) => {
+  const data = await foundation.updateCommunityFoundation(idParam(req, "communityId"), userId(req), req.body, foundationReferenceData(req));
+  res.json(OwnerCommunityFoundationResponseSchema.parse({ success: true, data }));
+});
+
+export const ownerFoundation = catchAsync(async (req: Request, res: Response) => {
+  const data = await foundation.getOwnerCommunityFoundation(idParam(req, "communityId"), userId(req), foundationReferenceData(req));
+  res.json(OwnerCommunityFoundationResponseSchema.parse({ success: true, data }));
+});
+
+export const publicFoundation = catchAsync(async (req: Request, res: Response) => {
+  const data = await foundation.getPublicCommunityFoundation(idParam(req, "slug"), foundationReferenceData(req));
+  res.setHeader("Cache-Control", "no-store");
+  res.json(PublicCommunityFoundationResponseSchema.parse({ success: true, data }));
+});

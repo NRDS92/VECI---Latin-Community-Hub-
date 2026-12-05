@@ -1,6 +1,16 @@
+import {
+  buildCommunityDiscoverMetadata,
+  DISCOVER_CITY_INDEX,
+  DISCOVER_METADATA_VERSION,
+  DISCOVER_PREFIX_INDEX,
+  type CommunityDiscoverMetadata,
+} from "./community-discover.metadata";
 import mongoose, { Schema, model, type Document, type HydratedDocument } from "mongoose";
+import { CommunityGeographicScopeSchema, type CommunityGeographicScope } from "@ndrs92/contracts";
 import { ModerationSchema } from "../../shared/moderation/moderation.schema";
 import type { ModerationRejectionReason, ModerationStatus } from "../../shared/constants/moderation";
+
+import type { VerifiedCommunityAnchor } from './community-geoapify.references';
 
 export interface ICommunity extends Document {
   name: string;
@@ -9,9 +19,18 @@ export interface ICommunity extends Document {
   interests: string[];
   cityId: string;
   country: string;
+  verifiedAnchor?: VerifiedCommunityAnchor;
+  discoverMetadata?: CommunityDiscoverMetadata;
+  categoryId?: string;
+  geographicScope?: CommunityGeographicScope;
   images: { profile?: string; cover?: string; gallery: string[] };
   contact: { website?: string; instagram?: string; whatsapp?: string; email?: string };
-  owner: mongoose.Types.ObjectId;
+  owner: mongoose.Types.ObjectId | null;
+  lifecycleState?: "owned" | "ownerless" | "closed";
+  suspensionId?: mongoose.Types.ObjectId;
+  statusBeforeOwnerless?: ICommunity["status"];
+  publishedBeforeOwnerless?: boolean;
+  ownershipRevision?: number;
   membershipPolicy: "open" | "approval";
   memberCount: number;
   moderation: { status: ModerationStatus; reviewedBy?: mongoose.Types.ObjectId; reviewedAt?: Date; rejectionReason?: ModerationRejectionReason; rejectionComment?: string };
@@ -27,20 +46,77 @@ const communitySchema = new Schema<ICommunity>({
   interests: { type: [String], default: [] },
   cityId: { type: String, required: true, trim: true },
   country: { type: String, required: true, trim: true },
+  verifiedAnchor: {
+    type: new Schema<VerifiedCommunityAnchor>({
+      cityKey: { type: String, required: true },
+      placeId: { type: String, required: true },
+      locality: { type: String, required: true },
+      countryCode: { type: String, required: true },
+      resultType: { type: String, enum: ["city"], required: true },
+      subdivisionCode: String,
+      latitude: Number,
+      longitude: Number,
+    }, { _id: false }),
+  },
+  discoverMetadata: {
+    type: new Schema<CommunityDiscoverMetadata>({
+      version: { type: Number, required: true },
+      name: String,
+      cityKey: String,
+      scopeKind: String,
+    }, { _id: false }),
+  },
+  categoryId: String,
+  geographicScope: {
+    type: Schema.Types.Mixed,
+    validate: (scope: unknown) => CommunityGeographicScopeSchema.safeParse(scope).success,
+  },
   images: {
     profile: String,
     cover: String,
     gallery: { type: [String], default: [] },
   },
   contact: { website: String, instagram: String, whatsapp: String, email: String },
-  owner: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+  owner: { type: Schema.Types.ObjectId, ref: "User", index: true,
+    required(this: ICommunity) { return !this.lifecycleState || this.lifecycleState === "owned"; } },
+  lifecycleState: { type: String, enum: ["owned", "ownerless", "closed"], default: "owned" },
+  suspensionId: Schema.Types.ObjectId,
+  statusBeforeOwnerless: { type: String, enum: ["active", "suspended", "blocked"] },
+  publishedBeforeOwnerless: Boolean,
+  ownershipRevision: { type: Number, default: 0 },
   membershipPolicy: { type: String, enum: ["open", "approval"], required: true },
-  memberCount: { type: Number, min: 1, default: 1, required: true },
+  memberCount: { type: Number, min: 0, default: 1, required: true },
   moderation: { type: ModerationSchema, default: () => ({}) },
   status: { type: String, enum: ["active", "suspended", "blocked"], default: "active", required: true },
 }, { timestamps: true, strict: "throw" });
 
+communitySchema.pre("validate", function () {
+  if (this.lifecycleState === "ownerless" && (this.owner !== null || this.status !== "suspended" || !this.suspensionId)) {
+    this.invalidate("lifecycleState", "Ownerless Communities must be suspended and carry a suspension transition");
+  }
+  if (this.lifecycleState === "closed" && this.status === "active") {
+    this.invalidate("lifecycleState", "Closed Communities cannot be active");
+  }
+});
+
+communitySchema.pre("save", function () {
+  if (this.isNew || this.discoverMetadata?.version !== DISCOVER_METADATA_VERSION
+    || this.isModified(["name", "cityId", "country", "geographicScope"])) {
+    this.discoverMetadata = buildCommunityDiscoverMetadata(this);
+  }
+});
+
 communitySchema.index({ status: 1, "moderation.status": 1, createdAt: -1 });
+communitySchema.index(
+  { "discoverMetadata.version": 1, status: 1, "moderation.status": 1, "discoverMetadata.name": 1 },
+  { name: DISCOVER_PREFIX_INDEX, collation: { locale: "simple" } },
+);
+communitySchema.index(
+  { "discoverMetadata.version": 1, status: 1, "moderation.status": 1, "discoverMetadata.cityKey": 1, _id: -1 },
+  { name: DISCOVER_CITY_INDEX, collation: { locale: "simple" } },
+);
+communitySchema.index({ status: 1, "moderation.status": 1, _id: -1 });
+communitySchema.index({ status: 1, "moderation.status": 1, categoryId: 1, _id: -1 });
 communitySchema.index({ cityId: 1, status: 1, "moderation.status": 1 });
 communitySchema.index({ interests: 1, status: 1, "moderation.status": 1 });
 
@@ -77,7 +153,7 @@ export const CommunityMembership = (mongoose.models.CommunityMembership as mongo
 
 export interface ICommunityPost extends Document {
   communityId: mongoose.Types.ObjectId;
-  authorId: mongoose.Types.ObjectId;
+  authorId?: mongoose.Types.ObjectId;
   type: "post" | "announcement";
   text: string;
   images: string[];
@@ -87,7 +163,7 @@ export interface ICommunityPost extends Document {
 }
 const postSchema = new Schema<ICommunityPost>({
   communityId: { type: Schema.Types.ObjectId, ref: "Community", required: true },
-  authorId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+  authorId: { type: Schema.Types.ObjectId, ref: "User", required(this: ICommunityPost) { return this.status !== "removed"; } },
   type: { type: String, enum: ["post", "announcement"], required: true },
   text: { type: String, required: true, maxlength: 10000 },
   images: { type: [String], default: [] },
@@ -121,7 +197,8 @@ export const CommunityComment = (mongoose.models.CommunityComment as mongoose.Mo
 export interface ICommunityNotification extends Document {
   userId: mongoose.Types.ObjectId;
   communityId: mongoose.Types.ObjectId;
-  type: "membership_approved" | "membership_rejected" | "event_published" | "announcement";
+  type: "membership_approved" | "membership_rejected" | "event_published" | "announcement" | "community_suspended";
+  eventId?: mongoose.Types.ObjectId;
   eventKey: string;
   readAt?: Date;
   createdAt: Date;
@@ -130,12 +207,15 @@ export interface ICommunityNotification extends Document {
 const notificationSchema = new Schema<ICommunityNotification>({
   userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
   communityId: { type: Schema.Types.ObjectId, ref: "Community", required: true },
-  type: { type: String, enum: ["membership_approved", "membership_rejected", "event_published", "announcement"], required: true },
+  type: { type: String, enum: ["membership_approved", "membership_rejected", "event_published", "announcement", "community_suspended"], required: true },
+  eventId: { type: Schema.Types.ObjectId, ref: "Event",
+    required(this: ICommunityNotification) { return this.type === "community_suspended"; } },
   eventKey: { type: String, required: true },
   readAt: Date,
 }, { timestamps: true, strict: "throw" });
 notificationSchema.index({ userId: 1, eventKey: 1 }, { unique: true });
 notificationSchema.index({ userId: 1, createdAt: -1 });
+notificationSchema.index({ userId: 1, type: 1, createdAt: -1, _id: -1 });
 export const CommunityNotification = (mongoose.models.CommunityNotification as mongoose.Model<ICommunityNotification> | undefined)
   ?? model<ICommunityNotification>("CommunityNotification", notificationSchema);
 

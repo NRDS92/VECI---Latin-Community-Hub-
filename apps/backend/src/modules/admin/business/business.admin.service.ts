@@ -1,3 +1,4 @@
+import { withAccountTransaction } from "../../users/active-account-lock";
 import mongoose from "mongoose";
 import { Business } from "../../business/business.model";
 import { AppError } from "../../../shared/errors/AppError";
@@ -53,35 +54,38 @@ export const approveBusiness = async (
             "INVALID_ID"
         );
     }
-    const business =
-        await Business.findById(
-            businessId
-        );
-    if (!business) {
-        throw new AppError(
-            "Business not found",
-            404,
-            "NOT_FOUND"
-        );
-    }
+    const business = await withAccountTransaction(adminId, async (session) => {
+        const business =
+            await Business.findById(
+                businessId
+            ).session(session);
+        if (!business) {
+            throw new AppError(
+                "Business not found",
+                404,
+                "NOT_FOUND"
+            );
+        }
 
-    if (
-        business.moderation.status ===
-        MODERATION_STATUS.APPROVED
-    ) {
-        throw new AppError(
-            "Business already approved",
-            409,
-            "BUSINESS_ALREADY_APPROVED"
+        if (
+            business.moderation.status ===
+            MODERATION_STATUS.APPROVED
+        ) {
+            throw new AppError(
+                "Business already approved",
+                409,
+                "BUSINESS_ALREADY_APPROVED"
+            );
+        }
+
+        approveModeration(
+            business,
+            adminId
         );
-    }
 
-    approveModeration(
-        business,
-        adminId
-    );
-
-    await business.save();
+        await business.save({ session });
+        return business;
+    });
 
     await publishContent({
         entityType: PUBLIC_CONTENT_TYPES.BUSINESS,
@@ -111,38 +115,41 @@ export const rejectBusiness = async (
         );
     }
 
-    const business =
-        await Business.findById(
-            businessId
+    const business = await withAccountTransaction(adminId, async (session) => {
+        const business =
+            await Business.findById(
+                businessId
+            ).session(session);
+
+        if (!business) {
+            throw new AppError(
+                "Business not found",
+                404,
+                "NOT_FOUND"
+            );
+        }
+
+        if (
+            business.moderation.status ===
+            MODERATION_STATUS.REJECTED
+        ) {
+            throw new AppError(
+                "Business already rejected",
+                409,
+                "BUSINESS_ALREADY_REJECTED"
+            );
+        }
+
+        rejectModeration(
+            business,
+            adminId,
+            reason,
+            comment
         );
 
-    if (!business) {
-        throw new AppError(
-            "Business not found",
-            404,
-            "NOT_FOUND"
-        );
-    }
-
-    if (
-        business.moderation.status ===
-        MODERATION_STATUS.REJECTED
-    ) {
-        throw new AppError(
-            "Business already rejected",
-            409,
-            "BUSINESS_ALREADY_REJECTED"
-        );
-    }
-
-    rejectModeration(
-        business,
-        adminId,
-        reason,
-        comment
-    );
-
-    await business.save();
+        await business.save({ session });
+        return business;
+    });
 
     return business;
 

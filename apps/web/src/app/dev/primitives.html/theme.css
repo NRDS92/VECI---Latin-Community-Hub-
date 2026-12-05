@@ -1,0 +1,8 @@
+@import "@veci/design-tokens/web.css";
+
+@theme inline {
+  --color-veci-canvas: var(--veci-color-canvas);
+  --color-veci-surface: var(--veci-color-surface);
+  --color-veci-text: var(--veci-color-text);
+  --color-veci-muted: var(--veci-color-muted);
+}
