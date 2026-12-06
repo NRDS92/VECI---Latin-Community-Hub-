@@ -235,6 +235,7 @@ export {
   CommunityOwnershipTransferResponseSchema,
   CommunityRecoveryResponseSchema,
   CommunityClosureResponseSchema,
+  CurrentCommunityClosureResponseSchema,
   CommunityLifecycleResponseSchema,
   CommunitySuspensionNoticesResponseSchema,
   CommunityLifecycleConflictResponseSchema,
@@ -319,6 +320,10 @@ export type {
 
 export {
   COMMUNITY_DISCOVER_P7_MEDIA_TYPE,
+  COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE,
+  PublicCommunityDiscoverImageCardSchema,
+  CommunityDiscoverImageResponseSchema,
+  PublicCommunityCardImageUrlSchema,
   PublicCommunityDiscoverP7CardSchema,
   CommunityDiscoverP7PageSchema,
   CommunityDiscoverP7ResponseSchema,
@@ -335,6 +340,7 @@ export {
 
 export type {
   PublicCommunityDiscoverP7Card,
+  PublicCommunityDiscoverImageCard,
   CommunityDiscoverP7Page,
   CommunityDiscoverP7Response,
   CommunityDiscoverCategory,

@@ -99,3 +99,21 @@ export const CommunityDiscoverP7ResponseSchema = CommunityDiscoverResponseSchema
 export type PublicCommunityDiscoverP7Card = z.infer<typeof PublicCommunityDiscoverP7CardSchema>;
 export type CommunityDiscoverP7Page = z.infer<typeof CommunityDiscoverP7PageSchema>;
 export type CommunityDiscoverP7Response = z.infer<typeof CommunityDiscoverP7ResponseSchema>;
+
+export const COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE = "application/vnd.veci.community-discover.p7-image+json";
+
+/** Only public profile/cover delivery URLs from the existing upload provider. */
+export const PublicCommunityCardImageUrlSchema = z.url().refine(value => {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  return url.origin === "https://res.cloudinary.com" && !url.username && !url.password
+    && !url.search && !url.hash && /^\/[\w-]+\/image\/upload\/(?!s--)[^/]/.test(url.pathname);
+});
+
+export const PublicCommunityDiscoverImageCardSchema = PublicCommunityDiscoverP7CardSchema.safeExtend({
+  imageUrl: PublicCommunityCardImageUrlSchema.optional(),
+});
+export const CommunityDiscoverImageResponseSchema = CommunityDiscoverP7ResponseSchema.extend({
+  data: CommunityDiscoverP7PageSchema.extend({ items: z.array(PublicCommunityDiscoverImageCardSchema).max(50) }),
+});
+export type PublicCommunityDiscoverImageCard = z.infer<typeof PublicCommunityDiscoverImageCardSchema>;

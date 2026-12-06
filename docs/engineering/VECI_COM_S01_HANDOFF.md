@@ -1,0 +1,88 @@
+# VECI-COM-S01 — Community capability audit and Web handoff
+
+The audit compares the canonical baseline 1b9cb1ca44f74329c9d42e2af433af21a3fc7582 with Sprint 01 Web changes. IMPLEMENTED means a working server or client capability in the checked source, PARTIAL marks a coverage or integration gap, BLOCKED marks an explicit restriction, NOT IMPLEMENTED means no Community-specific implementation was found, and UNVERIFIED means evidence is insufficient. Production authenticated writes below are source and test observations only. Paths beginning with a Community ID are relative to /api/v1/communities.
+
+| Capability and status | Model, shared contract, endpoints and authorization | Web, Mobile, Admin | Coverage, availability and next work |
+| --- | --- | --- | --- |
+| Creation and identity — IMPLEMENTED | Community and Publication, CreateCommunityRequest and OwnerCommunity. POST /communities authenticates and applies quota, creates Owner membership and gates public visibility on moderation. | Web has localized creation, Mobile has creation and profile edit, Admin reviews the resulting Community. | Backend E2E covers concurrent quota, rollback, persistence and approval. Owner acceptance may exercise creation against actual production. |
+| Editing, images, interests and description — PARTIAL | PATCH /:id and GET /:id/owner require manager authorization. UpdateCommunityRequest covers identity, images, contact and interests. PublicCommunity includes approved profile media, gallery and member count. | Mobile has legacy edit, Web has creation and public display but no Community edit or manager route. Admin moderates rather than editing member profiles. | Legacy and Foundation update E2E. Add an authorized Web manager edit flow in Sprint 02. Do not expose new media. |
+| Foundation category and scope — PARTIAL | Community Foundation opt-in GET /v2/slug/:slug and POST /v2, PATCH /v2/:id, GET /v2/:id/owner. Managers may write approved references, invalid or unsupported references fail closed. Legacy writes can invalidate verified anchors. | Web and Mobile P7 read projection, legacy profile editing remains separate. Admin does not author these fields. | Foundation tests and legacy strict regression. Limit city filter to supported anchors and keep taxonomy and geography writes restricted. |
+| Platform approval, suspension and restoration — IMPLEMENTED | Community moderation, suspension and Publication. Separate platform authorization for review, approve, reject, suspend, block and restore. Public endpoints require eligible approved/active publications. | Admin moderation page/service supplies platform actions. Web/Mobile public views respect Backend eligibility. | Backend publication and suspension E2E, including rollback. Actual production moderation was not executed. |
+| Closure, transfer and recovery — PARTIAL | CommunityLifecycleRequest, lifecycle schemas and /v2/:id/lifecycle routes. Owner requests closure, successor must consent, designated platform actors review closures and recoveries. Ownerless/closed excluded from My Communities. | Web no workflow, Mobile legacy manage screens are not proof of lifecycle integration. Admin legacy moderation exists and the versioned platform lifecycle review client is unverified. | Backend E2E covers competing consent, transfer, recovery, closure, role checks and attendance preservation. Wire reviewed role-specific UI in a focused workstream. |
+| Discovery list, search and pagination — IMPLEMENTED | GET /v2/discover with P7 Accept type, verified lookup metadata, strict CommunityDiscoverP7Response, literal folded prefix on public name, city/category/scope, seek cursor tied to filters. | Web All and Communities share controls and cards. Mobile has separately enabled P7 Discover. Admin uses a different moderation list. | P7 production endpoint returns 200, E2E covers eligibility before limiting, cursor replay and strict projection. Production data depth limits page traversal observation. |
+| Discovery images and member count — PARTIAL | P7 has no media or count. The separately authorized legacy public detail projection has both. | Landing P7 card uses icon fallback and omits the count. No per-card requests. Legacy directory/detail retains public media and count. | P7 contract tests enforce strict separation. Request a separately opted-in public card projection with safe cover/profile reference and optional count. |
+| Public detail and SEO — IMPLEMENTED | Publication-backed public content route and public Community events, plus legacy /slug/:slug. Profile uses public DTO, publication SEO fields and canonical URL. | Localized Web directory/profile with metadata, Mobile detail and Events display, Admin public SEO workflow unverified. | Backend public-content and Community E2E; no changes to publication rules. |
+| My Communities and role grouping — PARTIAL | GET /me authenticates and returns MyCommunity for active and pending memberships, with member/admin/owner role but no operational or moderation status. | Web groups own/admin/joined/pending and offers profile/create. Mobile lists own memberships. Admin uses platform queue. | Production anonymous GET returns 401. Signed-in production acceptance is owner-led. Add server-derived lifecycle/moderation status and safe action eligibility if needed by account surfaces. |
+| Membership policy, join, leave and cancellation — PARTIAL | CommunityMembership, membership status DTOs, GET/POST/DELETE /:id/membership and DELETE /:id/membership/request. Active account, effective policy and ban status gate operations. | Web Sprint 01 adds account listing only. Mobile has join/status; cancel and leave integration unverified. Platform Admin queue is separate. | Backend E2E covers open/approval, concurrent policy changes and bans. Sprint 02 wires authenticated operations and cache invalidation. |
+| Requests, approval, rejection, promotion, removal and bans — PARTIAL | GET /:id/membership/requests, GET /:id/members, PATCH /:id/membership/:userId. Community managers review scoped requests; Owner governs Admin roles. No private membership listing in the public API. | Mobile has managed-member API and manage route. Web lacks management screens. Admin platform role stays separate. | Concurrency, competing decisions, counters, stale Admin revocation and notification rollback covered in Backend fixtures. Verify every Mobile action and add Web permission matrix. |
+| Wall, posts, announcements and comments — PARTIAL | CommunityPost, CommunityComment and legacy Forum DTOs. /:id/posts and /:id/posts/:postId/comments require legacy forum authorization; announcements support deduplicated notices. | Mobile has legacy wall; Web has no wall here. No new Admin publishing UI. | Backend E2E exercises member privacy and announcements. Keep legacy authorization, review visibility independently. |
+| F1.4 public/internal publishing, configurable approval and attachments — BLOCKED | Candidate publishing schemas do not establish production authorization or safe post media. | No activation in Web, Mobile or Admin. | Independent security acceptance required for privacy, moderation, revocation, projections and media. |
+| Reports, moderation and notifications — PARTIAL | Community report and notification models/DTOs. /:id/reports, /:id/moderate-content and /notifications endpoints enforce scoped roles or recipient access. | Mobile exposes report/moderation/notification APIs. New Web interaction and platform cross-Community queues remain unverified. | E2E covers stale reviewers, deleted accounts, deduplication and rollback. Route safe legacy interactions after security review. |
+| Reactions — NOT IMPLEMENTED | No reviewed Community reaction model, DTO or route. | No Community reaction UI identified. | Sprint 03 product and security decisions first. |
+| Community Events, registration and cancellation — PARTIAL | Event organizer linkage and public Community events. Community Owner/Admin can create eligible Events, Event registration remains open to eligible authenticated nonmembers. Existing Event attendance/capacity is separate from future Community activity policy. | Web and Mobile show public Community Events. Owner-facing organizer creation discoverability and Admin Event moderation parity are unverified. | Backend E2E covers approved organizers, nonmember registration, suspended organizer rejection and races. Confirm existing Event pathways before adding Community-specific workflows. |
+| Recurring activities, minimum participation, waitlists, participant roles, polls and schedule notices — NOT IMPLEMENTED | No reviewed Community activity model, shared DTO or Community endpoints for these workflows. Existing Event records do not establish these policies. | No Community-specific implementation identified in Web, Mobile or Admin. | Sprint 04 requires product rules and Contracts ownership before implementation. |
+| Attendance history and Community analytics — PARTIAL | Event participant records and EventAnalytics exist; no reviewed Community-wide attendance-history or analytics projection. | Community lists link to Events; a scoped history/dashboard is unverified. | Define privacy and aggregation boundaries before Sprint 04. |
+
+## Sprint 01 architecture
+
+One Discovery state owns search, location, category, event date and scope. All and the dedicated Community tab share the P7 results implementation. P7 never receives a place label as its city key. Its reviewed city anchors use Geoapify identifiers, while the other discovery feeds keep their existing city parameters. P7 and legacy listing queries stay independent; no detail request fans out from a result page. Existing server-side search covers Event title, Business name and Freelancer display name. Community search remains normalized public-name prefix matching under P7.
+
+My Communities reads the actual authenticated account endpoint with strict shared DTO decoding. The legacy account DTO cannot establish that a listed Community is publicly visible or expose its moderation/suspension status, so public profile navigation may show the existing unavailable state. There is no existing Landing Community edit or management route to link.
+
+## Next sprint priorities
+
+1. Reuse membership status, join, cancel and leave routes. Cover pending, banned, removed and retry states with signed-in fixture accounts.
+2. Build role-aware Web manager request and member navigation. Reuse approve, reject, remove, ban, unban and Owner-only Admin assignment. Verify active actor revocation and stale request behavior.
+3. Add manager profile editing using approved legacy or opted-in DTOs. Keep protected Foundation writes reference-gated and add a compact moderation/lifecycle summary to the account listing only after Contracts approval.
+4. Integrate and independently verify named successor consent, closure and recovery in their proper role surfaces. Audit Mobile and platform Admin parity before release.
+5. Keep Sprint 03 interactions behind their security gates and Sprint 04 activity policies separate.
+
+## Owner acceptance
+
+Use the canonical checkout on codex/veci-com-s01. From its root, run the following PowerShell with port 3200 free. If the existing Vercel public configuration file is present, this imports only the three public integration settings. The code targets Render directly.
+
+```powershell
+Get-Content .vercel/.env.production.local -ErrorAction SilentlyContinue | ForEach-Object {
+  if ($_ -match '^(NEXT_PUBLIC_(?:GEOAPIFY_API_KEY|GOOGLE_CLIENT_ID|GA_MEASUREMENT_ID))=(.*)$') {
+    [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2].Trim('"'))
+  }
+}
+$env:NEXT_PUBLIC_API_URL = 'https://veci-api-pm1e.onrender.com/api/v1'
+$env:NEXT_PUBLIC_COMMUNITY_DISCOVER_ENABLED = 'true'
+$env:NEXT_PUBLIC_PRODUCTION_PREVIEW = 'false'
+npm run build:web
+if ($LASTEXITCODE -eq 0) { npm run start -w veci-landing -- --hostname 127.0.0.1 --port 3200 }
+```
+
+Open http://127.0.0.1:3200/es. Browser smoke covered the public production Community card in All, View All navigation, scope selection, public detail, localized card links in English/German and the signed-out My Communities prompt. Production read-only requests found Colombianos en Köln by name and canonical city, returned 200 for supported scope/category queries, and returned 200 on the legacy discover and slug routes. The current public record has neither scope nor category, so positive scoped/category results and a live second cursor page could not be verified. Auth login and bearer-token preflights returned 204. Existing-account login and role-specific data require owner acceptance. Local Google OAuth origin approval is unverified. Any successful submission to create, edit, register, manage membership or otherwise modify resources writes to production. No automated production writes were run.
+
+## Changed files and validation
+
+- Discovery controller, tab controls, All layout, P7 results and reusable CommunityCard in apps/web/src/components/discovery.
+- Shared LocationSelector for localized city lookup and optional supported-anchor filtering.
+- Localized public Community directory and details, authenticated My Communities route, account navigation and footer link.
+- Spanish, English and German message catalogs and DiscoveryTabs regression tests.
+- Product rule P4, Sprint 01 registry entry and this handoff. No Backend, Mobile, Admin or Contracts source changes in Sprint 01.
+
+Web tests passed 140 of 140, including localized control, compatible category transition and P7 coverage. Contracts 0.11.1 passed 230 of 230. Web type check and production build including both Contracts module formats passed. Web lint passed with warnings. No production deployment or merge was performed.
+The final running build also verified that the shared city selector found and selected Cologne and retained its matching public Community card.
+
+## Final acceptance corrections
+
+The shared workspace Contracts build introduces application/vnd.veci.community-discover.p7-image+json and an optional imageUrl. The Landing requests it with existing P7 as its lower-priority alternative. Express preserves both earlier response shapes and varies by Accept. Images come from existing cover and profile fields after public eligibility and Publication filtering, via the same pagination aggregation. Only unsigned HTTPS references using the existing public Cloudinary image delivery path qualify. Restricted or unsupported references produce the existing placeholder. No F1.4 publishing or media access changes are included.
+
+My Communities links active Owners and Admins to a shared create/edit form prefilled by the existing authorized owner GET. The form PATCHes changed fields, preserves all images, and links back to a newly fetched account list. Website and email replacement is supported. Clearing either is unavailable in the current update contract.
+
+The owner management panel opens an explicit confirmation before posting the existing closure request. The API now exposes an Owner-only current-request GET on the same collection path, returns pending and rejected status without browser storage, and reuses an existing current pending request during concurrent/retried POSTs. Legacy by-ID reads and platform review remain in place. Approval unpublishes the Community; records and associated Events are preserved under the existing lifecycle rules. A deployment without the current-request GET leaves closure submission disabled so Landing cannot unknowingly duplicate an existing request.
+
+### Release sequence after separate authorization
+
+1. Review the exact monorepo revision and CI. Build its canonical workspace Contracts before compiling Backend and Web. This monorepo deployment consumes local workspace builds; no registry package publication or consumer upgrade is required. If a standalone Contracts artifact is later published, version it separately and coordinate external pins.
+2. Deploy the reviewed Backend revision to Render first. Check readiness, strict legacy and P7 payloads, the opt-in image representation, and denial of anonymous closure reads. No schema migration, index rollout, data reconciliation or production write test is required.
+3. Reopen local Landing against the deployed Backend. Owner verifies the real production cover image and signed-in status/read paths before authorizing Web promotion. A manual edit or closure submission changes production.
+4. Promote the reviewed Landing build to the existing Vercel project. Keep the previous healthy releases available. If Backend rolls back, Landing falls back to original P7 and disables new closure submission. Existing Web and Mobile can continue on prior Contracts and do not receive new fields.
+
+The currently deployed Render API returns strict P7 for the combined Accept header. Production public detail confirms the eligible Community already has public Cloudinary cover and profile URLs. The opt-in card image and persistent closure status therefore require Backend deployment before full production-data acceptance.
+
+
+Final correction validation passed 199 Backend tests on isolated MongoMemory fixtures, 231 Contracts tests, 144 Web tests and 8 targeted Mobile compatibility tests. Contracts ESM and CommonJS builds, Backend TypeScript emit, Web type checking and Landing production build passed. Local public detail and both account routes returned HTTP 200 in Spanish, English and German. The production PATCH CORS preflight returned HTTP 204 with authorization and content-type allowed. The owner has not performed signed-in production acceptance of the corrected build. No production writes or deployments were performed.

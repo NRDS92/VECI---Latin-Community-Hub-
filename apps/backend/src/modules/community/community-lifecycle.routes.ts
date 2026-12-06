@@ -45,6 +45,8 @@ adminLifecycleRoutes.get("/:communityId/lifecycle/recoveries/:requestId", catchA
 adminLifecycleRoutes.post("/:communityId/lifecycle/recoveries/:requestId/review", catchAsync(async (req, res) =>
   res.json(await lifecycle.decideRecovery(param(req, "communityId"), param(req, "requestId"), actor(req), req.body, true))));
 
+router.get("/:communityId/lifecycle/closures", catchAsync(async (req, res) =>
+  res.json(await lifecycle.readCurrentClosure(param(req, "communityId"), actor(req)))));
 router.post("/:communityId/lifecycle/closures", catchAsync(async (req, res) =>
   res.status(201).json(await lifecycle.createClosure(param(req, "communityId"), actor(req), req.body))));
 router.get("/:communityId/lifecycle/closures/:requestId", catchAsync(async (req, res) =>

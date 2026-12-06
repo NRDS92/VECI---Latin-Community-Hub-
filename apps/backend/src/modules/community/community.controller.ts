@@ -5,6 +5,8 @@ import { z } from "zod";
 import { MembershipActionSchema, OwnerCommunityFoundationResponseSchema, PublicCommunityFoundationResponseSchema } from "@ndrs92/contracts";
 import {
   COMMUNITY_DISCOVER_P7_MEDIA_TYPE,
+  COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE,
+  CommunityDiscoverImageResponseSchema,
   CommunityDiscoverP7ResponseSchema,
   CommunityDiscoverQuerySchema,
   CommunityDiscoverResponseSchema,
@@ -83,12 +85,14 @@ export const discoverV2 = catchAsync(async (req: Request, res: Response) => {
   res.setHeader("Cache-Control", "no-store");
   const query = CommunityDiscoverQuerySchema.parse(req.query);
   res.vary("Accept");
-  const useP7 = req.accepts(["application/json", COMMUNITY_DISCOVER_P7_MEDIA_TYPE]) === COMMUNITY_DISCOVER_P7_MEDIA_TYPE;
-  const data = await discoverCommunitiesV2(query, foundationReferenceData(req), useP7);
-  const schema = useP7 ? CommunityDiscoverP7ResponseSchema : CommunityDiscoverResponseSchema;
+  const mediaType = req.accepts(["application/json", COMMUNITY_DISCOVER_P7_MEDIA_TYPE, COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE]);
+  const withImage = mediaType === COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE;
+  const useP7 = withImage || mediaType === COMMUNITY_DISCOVER_P7_MEDIA_TYPE;
+  const data = await discoverCommunitiesV2(query, foundationReferenceData(req), useP7, withImage);
+  const schema = withImage ? CommunityDiscoverImageResponseSchema : useP7 ? CommunityDiscoverP7ResponseSchema : CommunityDiscoverResponseSchema;
   const response = schema.safeParse({ success: true, data });
   if (!response.success) throw new AppError("Unable to load Communities", 500, "INTERNAL_ERROR");
-  if (useP7) res.type(COMMUNITY_DISCOVER_P7_MEDIA_TYPE);
+  if (useP7 && mediaType) res.type(mediaType);
   res.json(response.data);
 });
 

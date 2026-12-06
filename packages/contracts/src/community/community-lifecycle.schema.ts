@@ -133,3 +133,5 @@ export type CommunityClosureResponse = z.infer<typeof CommunityClosureResponseSc
 export type CommunityLifecycleResponse = z.infer<typeof CommunityLifecycleResponseSchema>;
 export type CommunitySuspensionNoticesResponse = z.infer<typeof CommunitySuspensionNoticesResponseSchema>;
 export type CommunityLifecycleConflictResponse = z.infer<typeof CommunityLifecycleConflictResponseSchema>;
+
+export const CurrentCommunityClosureResponseSchema = successResponse(CommunityClosureRequestSchema.nullable());

@@ -109,7 +109,7 @@ const columns = [
         links: [
         { key: "events", href: "/events", icon: "calendar-days" },
         { key: "businesses", href: "/business", icon: "store" },
-        { key: "community", href: "/community", icon: "users" },
+        { key: "community", href: "/communities", icon: "users" },
         ],
     },
     {

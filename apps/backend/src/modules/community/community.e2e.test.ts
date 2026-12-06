@@ -8,6 +8,8 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import {
   COMMUNITY_DISCOVER_P7_MEDIA_TYPE,
+  COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE,
+  CommunityDiscoverImageResponseSchema,
   CommunityDiscoverErrorResponseSchema,
   CommunityDiscoverP7ResponseSchema,
   CommunityDiscoverResponseSchema,
@@ -317,10 +319,15 @@ describe("F1.3 voluntary closure", () => {
       return request("POST", `/admin/communities/v2/${id}/lifecycle/closures/${requestId}/review`,
         actor.token, { decision, expectedRevision: 0 });
     }
-    const first = await createClosure();
+    expect((await request("GET", path + "/closures", successor.token)).status).toBe(403);
+    expect((await request("GET", path + "/closures", owner.token)).body.data).toBeNull();
+    const [first, duplicate] = await Promise.all([createClosure(), createClosure()]);
+    expect(duplicate.body.data).toEqual(first.body.data);
+    expect((await request("GET", path + "/closures", owner.token)).body.data).toEqual(first.body.data);
     expect(first.body.data).toMatchObject({ status: "pending" });
     expect((await review(first, owner, "approve")).status).toBe(403);
     expect((await review(first, platform, "reject")).body.data).toMatchObject({ status: "rejected" });
+    expect((await request("GET", path + "/closures", owner.token)).body.data).toMatchObject({ status: "rejected" });
     expect((await Publication.findOne({ entityId: id }))?.status).toBe("PUBLISHED");
     const second = await createClosure();
     const accepted = await review(second, platform, "approve");
@@ -1855,8 +1862,12 @@ describe("F1.5 Community Discover", () => {
 
   it("negotiates the P7 card without changing the existing strict representation", async () => {
     const local = { kind: "local", countryCode: "DE" };
+    const cover = "https://res.cloudinary.com/veci/image/upload/v1/cover.jpg";
+    const profile = "https://res.cloudinary.com/veci/image/upload/v1/profile.jpg";
     await seed(1, { cityId: "Bonn", geographicScope: local });
     await seed(2, { cityId: "Frankfurt", geographicScope: local });
+    await Community.updateOne({ _id: objectId(1) }, { $set: { "images.cover": cover, "images.profile": profile } });
+    await Community.updateOne({ _id: objectId(2) }, { $set: { "images.cover": cover.replace("/upload/", "/private/"), "images.profile": profile } });
     const read = async (params: Record<string, string>, accept: string = COMMUNITY_DISCOVER_P7_MEDIA_TYPE) => {
       const response = await fetch(apiBase + route + "?" + new URLSearchParams(params), { headers: { Accept: accept } });
       expect(response.status).toBe(200);
@@ -1885,6 +1896,13 @@ describe("F1.5 Community Discover", () => {
     const first = CommunityDiscoverP7ResponseSchema.parse((await read({ limit: "1" })).body).data;
     const second = CommunityDiscoverP7ResponseSchema.parse((await read({ cursor: first.nextCursor! })).body).data;
     expect(second.items.map(({ id }) => id)).toEqual([String(objectId(1))]);
+    const images = await read({}, COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE + ", " + COMMUNITY_DISCOVER_P7_MEDIA_TYPE + ";q=0.9");
+    expect(images.type).toContain(COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE);
+    expect(CommunityDiscoverImageResponseSchema.parse(images.body).data.items.map(item => item.imageUrl)).toEqual([profile, cover]);
+    expect(CommunityDiscoverP7ResponseSchema.safeParse(images.body).success).toBe(false);
+    await Community.updateOne({ _id: objectId(2) }, { $unset: { "images.profile": "" } });
+    const noPublicImage = await read({}, COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE);
+    expect(CommunityDiscoverImageResponseSchema.parse(noPublicImage.body).data.items[0]).not.toHaveProperty("imageUrl");
     const filtered = await read({ cityId: anchor("Bonn").cityKey });
     expect(CommunityDiscoverP7ResponseSchema.parse(filtered.body).data.items).toEqual([p7.items[1]]);
   });

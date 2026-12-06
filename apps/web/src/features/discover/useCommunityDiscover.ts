@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import type { PublicCommunityDiscoverP7Card } from "@ndrs92/contracts";
+import type { PublicCommunityDiscoverImageCard } from "@ndrs92/contracts";
 import {
   CommunityDiscoverError, fetchCommunityDiscover, type CommunityDiscoverFilters,
 } from "./communityDiscover.service";
 
 type Failure = "retry" | "unavailable" | "unsupported";
 type PageState = {
-  items: PublicCommunityDiscoverP7Card[];
+  items: PublicCommunityDiscoverImageCard[];
   nextCursor?: string;
   pending: boolean;
   failure?: Failure;

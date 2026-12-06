@@ -23,6 +23,8 @@ onChange: (location: LocationData | null) => void;
 disabled?: boolean;
 compact?: boolean;
 showMap?: boolean;
+matches?: (location: LocationData) => boolean;
+labels?: { search: string; empty: string; failed: string };
 }
 
 export default function LocationSelector({
@@ -31,6 +33,8 @@ onChange,
 disabled = false,
 compact = false,
 showMap = true,
+matches,
+labels,
 }: LocationSelectorProps) {
 const [query, setQuery] = useState("");
 const [results, setResults] = useState<LocationData[]>([]);
@@ -75,9 +79,10 @@ try {
     return;
   }
 
-  setResults(locations);
-  if (locations.length === 0) {
-    setError("No complete location found. Add the city and country to your search.");
+  const visibleLocations = matches ? locations.filter(matches) : locations;
+  setResults(visibleLocations);
+  if (visibleLocations.length === 0) {
+    setError(labels?.empty ?? "No complete location found. Add the city and country to your search.");
   }
 } catch (error) {
   if (requestId !== searchRequestId.current) {
@@ -86,7 +91,7 @@ try {
 
   console.error("Location search failed:", error);
   setResults([]);
-  setError("Unable to search locations.");
+  setError(labels?.failed ?? "Unable to search locations.");
 } finally {
   if (requestId === searchRequestId.current) {
     setLoading(false);
@@ -128,7 +133,7 @@ return (
        htmlFor="location-search"
        className="mb-2 block text-sm font-medium text-veci-text"
      >
-{compact ? "Buscar ciudad" : "Search location"} </label>
+{labels?.search ?? (compact ? "Buscar ciudad" : "Search location")} </label>
 
     <div className="relative">
       <input
@@ -138,9 +143,9 @@ return (
         onChange={handleSearch}
         disabled={disabled || Boolean(value)}
         placeholder={
-          compact
+          labels?.search ?? (compact
             ? "Buscar una ciudad..."
-            : "Search for a city or address..."
+            : "Search for a city or address...")
         }
         autoComplete="off"
         className="w-full rounded-xl border border-veci-border px-4 py-3 pr-12 outline-none transition focus:border-veci-focus focus:ring-2 focus:ring-veci-focus/35 disabled:bg-veci-subtle"

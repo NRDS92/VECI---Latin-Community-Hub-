@@ -45,3 +45,10 @@ Communities in All is a separate deferred Product enhancement. Coverage matching
 | Task | Owner | Status | Evidence |
 | --- | --- | --- | --- |
 | C0–C7 repository consolidation | Integration | LOCAL INTEGRATION COMPLETE, RELEASE GATES OPEN | Feature work paused. Native Android acceptance, provider evidence and retirement approval remain open. [Canonical consolidation report](REPOSITORY_CONSOLIDATION.md) |
+
+## VECI-COM-S01 — Community Discovery and Management Integration
+
+LOCAL WEB ACCEPTANCE READY on codex/veci-com-s01 from 1b9cb1ca44f74329c9d42e2af433af21a3fc7582 in the canonical checkout. Web implementation and Integration-owned product and engineering records are in scope. Backend, Mobile, Admin and Contracts are audit-only. Local owner acceptance uses the production API. Merge and release await owner approval. [Capability matrix and handoff](VECI_COM_S01_HANDOFF.md)
+
+
+Final acceptance correction expands COM-S01 scope to Backend Community discovery and closure handling, shared Community Contracts and Landing. The image representation is explicitly negotiated alongside strict P7. Closure reuses the Owner workflow and adds an authenticated current-request read on the same collection path. Release is deferred pending review.
