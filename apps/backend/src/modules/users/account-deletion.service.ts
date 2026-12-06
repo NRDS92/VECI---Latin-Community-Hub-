@@ -8,6 +8,7 @@ import {
   CommunityMembership,
   CommunityNotification,
   CommunityPost,
+  CommunityPostLike,
 } from "../community/community.models";
 import { redactLifecycleAccount, suspendOwnedCommunities } from "../community/community-suspension.service";
 import { EventAnalytics } from "../event-analitycs/eventAnalytics.model";
@@ -58,6 +59,7 @@ export const deleteAccountWithReferences = async (userId: string) => {
       }, { session });
       await CommunityContentReport.updateMany({ resolvedBy: user._id }, { $unset: { resolvedBy: 1 } }, { session });
       await CommunityComment.deleteMany(commentFilter, { session });
+      await CommunityPostLike.deleteMany({ $or: [{ userId: user._id }, { postId: { $in: postIds } }] }, { session });
       // Keep replies from other members attached to a redacted, hidden post.
       await CommunityPost.updateMany(
         { authorId: user._id },

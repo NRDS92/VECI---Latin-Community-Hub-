@@ -48,7 +48,7 @@ export const discover = catchAsync(async (req: Request, res: Response) => {
   res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
   res.json({ success: true, data });
 });
-export const membershipStatus = catchAsync(async (req: Request, res: Response) => res.json({ success: true, data: await service.getMembershipStatus(idParam(req, "communityId"), userId(req)) }));
+export const membershipStatus = catchAsync(async (req: Request, res: Response) => res.json(await service.getMembershipStatus(idParam(req, "communityId"), userId(req), req.query.view === "profile")));
 export const join = catchAsync(async (req: Request, res: Response) => res.status(200).json({ success: true, data: await service.requestMembership(idParam(req, "communityId"), userId(req)) }));
 export const cancelRequest = catchAsync(async (req: Request, res: Response) => { await service.cancelMembershipRequest(idParam(req, "communityId"), userId(req)); res.json({ success: true }); });
 export const leave = catchAsync(async (req: Request, res: Response) => { await service.leaveCommunity(idParam(req, "communityId"), userId(req)); res.json({ success: true }); });
@@ -58,14 +58,20 @@ export const membershipAction = catchAsync(async (req: Request, res: Response) =
   const { action } = MembershipActionSchema.parse(req.body);
   res.json({ success: true, data: await service.applyMembershipAction(idParam(req, "communityId"), userId(req), idParam(req, "userId"), action) });
 });
-export const listPosts = catchAsync(async (req: Request, res: Response) => res.json({ success: true, data: await forum.listCommunityPosts(idParam(req, "communityId"), userId(req), req.query.cursor as string, Number(req.query.limit) || 20) }));
+export const listPosts = catchAsync(async (req: Request, res: Response) => res.json({ success: true, data: await forum.listCommunityPosts(idParam(req, "communityId"), userId(req), req.query.cursor as string, Number(req.query.limit) || 20, req.query.view === "wall") }));
 export const createPost = catchAsync(async (req: Request, res: Response) => res.status(201).json({ success: true, data: await forum.createCommunityPost(idParam(req, "communityId"), userId(req), req.body) }));
 export const updatePost = catchAsync(async (req: Request, res: Response) => res.json({ success: true, data: await forum.updateCommunityPost(idParam(req, "communityId"), idParam(req, "postId"), userId(req), req.body) }));
 export const deletePost = catchAsync(async (req: Request, res: Response) => { await forum.removeCommunityPost(idParam(req, "communityId"), idParam(req, "postId"), userId(req)); res.json({ success: true }); });
+const setPostLike = (liked: boolean) => catchAsync(async (req: Request, res: Response) => {
+  const data = await forum.setPostLike(idParam(req, "communityId"), idParam(req, "postId"), userId(req), liked);
+  res.json({ success: true, data });
+});
+export const likePost = setPostLike(true);
+export const unlikePost = setPostLike(false);
 export const listComments = catchAsync(async (req: Request, res: Response) => res.json({ success: true, data: await forum.listPostComments(idParam(req, "communityId"), idParam(req, "postId"), userId(req), req.query.cursor as string, Number(req.query.limit) || 50) }));
 export const createComment = catchAsync(async (req: Request, res: Response) => res.status(201).json({ success: true, data: await forum.createCommunityComment(idParam(req, "communityId"), idParam(req, "postId"), userId(req), req.body) }));
 export const reportContent = catchAsync(async (req: Request, res: Response) => res.status(201).json({ success: true, data: await forum.reportCommunityContent(idParam(req, "communityId"), userId(req), req.body) }));
-export const listCommunityReports = catchAsync(async (req: Request, res: Response) => res.json({ success: true, data: await forum.listCommunityContentReports(idParam(req, "communityId"), userId(req)) }));
+export const listCommunityReports = catchAsync(async (req: Request, res: Response) => res.json({ success: true, data: await forum.listCommunityContentReports(idParam(req, "communityId"), userId(req), req.query.view === "wall") }));
 export const resolveCommunityReport = catchAsync(async (req: Request, res: Response) => {
   const body = communityReportActionSchema.parse(req.body);
   res.json({ success: true, data: await forum.resolveCommunityContentReport(idParam(req, "communityId"), idParam(req, "reportId"), userId(req), body.status, body.resolutionNote) });

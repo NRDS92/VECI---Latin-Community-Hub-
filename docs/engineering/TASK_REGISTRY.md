@@ -57,3 +57,12 @@ Final acceptance correction expands COM-S01 scope to Backend Community discovery
 ## EVT-001 — Event Creation and Management
 
 Active in the canonical checkout on codex/evt-001 from e2b83e8. Scope covers Landing event forms and account management, the additive Backend management listing, and focused regression tests. Retain the legacy Events API for existing clients. Owner acceptance precedes merge and deployment.
+
+
+## COM-008–016 — Membership and Community Profile
+
+Active on codex/veci-com-s02 from cd03a91 in the canonical checkout. Reuse existing membership and manager APIs and EVT-001. Changes to membership policy display and the public Event window are opt-in. Wall interactions remain outside scope. Owner acceptance precedes merge and deployment.
+
+## COM-017–025 — Community Wall completion
+
+Active on codex/veci-com-s02 in the canonical checkout. Scope covers the existing Backend forum, Landing Community profile, and isolated regression tests. Public publishing and attachments remain gated by F1.4 security acceptance. Owner acceptance precedes merge and deployment.

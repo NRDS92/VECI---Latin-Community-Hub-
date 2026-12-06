@@ -28,7 +28,7 @@ import { EventAnalytics } from "../event-analitycs/eventAnalytics.model";
 import { Event } from "../events/event.model";
 import { Business } from "../business/business.model";
 import { Freelancer } from "../freelancer/freelancer.model";
-import { Community, CommunityComment, CommunityContentReport, CommunityMembership, CommunityNotification, CommunityPost } from "./community.models";
+import { Community, CommunityComment, CommunityContentReport, CommunityMembership, CommunityNotification, CommunityPost, CommunityPostLike } from "./community.models";
 import { CommunityLifecycleRequest } from "./community-lifecycle.model";
 import { Publication } from "../../shared/public-content/publication/publication.model";
 import { createCommunityPost, notifyCommunityEventPublished, resolveContentReport } from "./community.forum.service";
@@ -126,7 +126,7 @@ beforeAll(async () => {
   replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 }, instanceOpts: [{ args: ["--noscripting"] }] });
   await mongoose.connect(replSet.getUri(), { dbName: "veci_community_e2e" });
   await Promise.all([
-    User.init(), Business.init(), Freelancer.init(), Community.init(), CommunityMembership.init(), CommunityPost.init(), CommunityComment.init(),
+    User.init(), Business.init(), Freelancer.init(), Community.init(), CommunityMembership.init(), CommunityPost.init(), CommunityPostLike.init(), CommunityComment.init(),
     CommunityLifecycleRequest.init(), CommunityNotification.init(), Event.init(), EventAnalytics.init(), Publication.init(),
   ]);
   server = app.listen(0, "127.0.0.1");
@@ -144,9 +144,86 @@ afterAll(async () => {
 beforeEach(async () => {
   await Promise.all([
     User.deleteMany({}), Community.deleteMany({}), CommunityMembership.deleteMany({}), Freelancer.deleteMany({}),
-    CommunityPost.deleteMany({}), CommunityComment.deleteMany({}), CommunityContentReport.deleteMany({}), CommunityNotification.deleteMany({}),
+    CommunityPost.deleteMany({}), CommunityPostLike.deleteMany({}), CommunityComment.deleteMany({}), CommunityContentReport.deleteMany({}), CommunityNotification.deleteMany({}),
     CommunityLifecycleRequest.deleteMany({}), Event.deleteMany({}), EventAnalytics.deleteMany({}), Business.deleteMany({}), Publication.deleteMany({}),
   ]);
+});
+
+it("keeps the text Wall private and enforces publication, reaction, comment and report permissions", async () => {
+  const owner = await newUser();
+  const platform = await newUser("admin");
+  const member = await newUser();
+  const outsider = await newUser();
+  const community = await createCommunity(owner, "approval");
+  expect((await approveCommunity(platform, community.id)).status).toBe(200);
+  const base = `/communities/${community.id}`;
+  expect((await request("POST", base + "/membership", member.token)).status).toBe(200);
+  const created = await request("POST", base + "/posts", owner.token, { text: "Internal retained", type: "announcement" });
+  expect(created.status).toBe(201);
+  const postId = data<{ id: string }>(created).id;
+  const postPath = base + "/posts/" + postId;
+  expect((await request("GET", base + "/posts?view=wall")).status).toBe(401);
+  expect((await fetch(apiBase + "/public" + base + "/posts")).status).toBe(404);
+  expect((await request("GET", base + "/posts?view=wall", member.token)).status).toBe(403);
+  expect((await request("PUT", postPath + "/like", member.token)).status).toBe(403);
+  expect((await request("GET", postPath + "/comments", outsider.token)).status).toBe(403);
+  expect((await request("PATCH", base + "/membership/" + member.id, owner.token, { action: "approve" })).status).toBe(200);
+  expect((await request("POST", base + "/posts", member.token, { type: "announcement", text: "Denied" })).status).toBe(403);
+  expect((await request("POST", base + "/posts", member.token, { visibility: "public", text: "Denied" })).status).toBe(400);
+  expect((await request("POST", base + "/posts", member.token, { images: ["https://example.test/blocked.png"], text: "Denied" })).status).toBe(403);
+  const authored = await request("POST", base + "/posts", member.token, { text: "Second post" });
+  expect(authored.status).toBe(201);
+  const authoredId = data<{ id: string }>(authored).id;
+  const authoredPath = base + "/posts/" + authoredId;
+  expect((await request("PATCH", authoredPath, outsider.token, { text: "Denied" })).status).toBe(403);
+  expect((await request("PATCH", authoredPath, member.token, { text: "Edited" })).status).toBe(200);
+  expect((await request("PATCH", authoredPath, member.token, { images: ["https://example.test/blocked.png"] })).status).toBe(403);
+  const first = await request("GET", base + "/posts?view=wall&limit=1", member.token);
+  expect(data(first)).toMatchObject({ items: [{ id: authoredId, text: "Edited" }], nextCursor: authoredId });
+  await CommunityPost.updateOne({ _id: postId }, { $set: { images: ["https://example.test/legacy.png"] } });
+  const second = await request("GET", base + "/posts?view=wall&limit=1&cursor=" + authoredId, member.token);
+  expect(data(second)).toMatchObject({ items: [{ id: postId, text: "Internal retained", images: [] }] });
+  const legacy = await request("GET", base + "/posts", member.token);
+  expect(data(legacy)).not.toHaveProperty("reactions");
+
+  const likes = await Promise.all([
+    request("PUT", postPath + "/like", member.token),
+    request("PUT", postPath + "/like", member.token),
+    request("PUT", postPath + "/like", owner.token),
+  ]);
+  expect(likes.map(like => like.status)).toEqual([200, 200, 200]);
+  expect(await CommunityPostLike.countDocuments({ postId })).toBe(2);
+  expect(data(await request("GET", base + "/posts?view=wall", member.token))).toMatchObject({
+    reactions: { [postId]: { count: 2, liked: true }, [authoredId]: { count: 0, liked: false } },
+  });
+  expect(data(await request("DELETE", postPath + "/like", member.token))).toEqual({ count: 1, liked: false });
+  expect(data(await request("DELETE", postPath + "/like", member.token))).toEqual({ count: 1, liked: false });
+  const comment = await request("POST", postPath + "/comments", member.token, { text: "Review this comment" });
+  expect(comment.status).toBe(201);
+  const commentId = data<{ id: string }>(comment).id;
+  expect(data(await request("GET", postPath + "/comments", owner.token))).toMatchObject({ items: [{ id: commentId }] });
+  const report = await request("POST", base + "/reports", member.token, { targetType: "comment", targetId: commentId, reason: "spam" });
+  expect(report.status).toBe(201);
+  const reportId = data<{ id: string }>(report).id;
+  expect((await request("GET", base + "/reports?view=wall", member.token)).status).toBe(403);
+  expect(data(await request("GET", base + "/reports?view=wall", owner.token))).toMatchObject({
+    previews: { [reportId]: "Review this comment" },
+  });
+  const hide = { targetType: "comment", targetId: commentId, status: "hidden" };
+  expect((await request("POST", base + "/moderate-content", member.token, hide)).status).toBe(403);
+  expect((await request("POST", base + "/moderate-content", owner.token, hide)).status).toBe(200);
+  expect(data(await request("GET", postPath + "/comments", owner.token))).toEqual({ items: [] });
+  expect((await request("PATCH", base + "/reports/" + reportId, owner.token, { status: "resolved" })).status).toBe(200);
+  expect((await request("DELETE", authoredPath, member.token)).status).toBe(200);
+  expect((await request("PUT", authoredPath + "/like", member.token)).status).toBe(404);
+  expect((await request("PATCH", base + "/membership/" + member.id, owner.token, { action: "ban" })).status).toBe(200);
+  expect((await request("GET", base + "/posts?view=wall", member.token)).status).toBe(403);
+  expect((await request("POST", postPath + "/comments", member.token, { text: "Denied" })).status).toBe(403);
+  expect((await request("PUT", postPath + "/like", member.token)).status).toBe(403);
+  await Community.updateOne({ _id: community.id }, { $set: { status: "suspended" } });
+  expect((await request("GET", base + "/posts?view=wall", owner.token)).status).toBe(404);
+  expect((await request("GET", postPath + "/comments", owner.token)).status).toBe(404);
+  expect((await request("PUT", postPath + "/like", owner.token)).status).toBe(404);
 });
 
 const lifecycleFixture = async () => {
@@ -230,6 +307,30 @@ describe("EVT-001 shared event management", () => {
     expect(String(persisted?.createdBy)).toBe(successor.id);
     expect((await request("PATCH", "/communities/" + id + "/membership/" + successor.id, owner.token, { action: "revoke_admin" })).status).toBe(200);
     expect((await request("GET", "/events/me/manageable", successor.token)).body.data).toEqual([]);
+  });
+});
+
+
+describe("Sprint 02 profile membership", () => {
+  it("keeps the existing status envelope and returns live policy and count only on opt-in", async () => {
+    const owner = await newUser();
+    const platform = await newUser("admin");
+    const visitor = await newUser();
+    const { id } = await createCommunity(owner, "approval");
+    await approveCommunity(platform, id);
+    const path = "/communities/" + id + "/membership";
+    expect((await request("GET", path + "?view=profile")).status).toBe(401);
+    expect((await request("GET", path, visitor.token)).body).toEqual({ success: true, data: { communityId: id, status: "none" } });
+    expect((await request("GET", path + "?view=profile", visitor.token)).body)
+      .toEqual({ success: true, data: { communityId: id, status: "none" }, membershipPolicy: "approval", memberCount: 1 });
+    expect((await request("POST", path, visitor.token)).body.data).toMatchObject({ status: "pending" });
+    expect((await request("DELETE", path + "/request", visitor.token)).status).toBe(200);
+    await request("POST", path, visitor.token);
+    expect((await request("GET", path + "/requests", visitor.token)).status).toBe(403);
+    expect((await request("PATCH", path + "/" + visitor.id, owner.token, { action: "approve" })).status).toBe(200);
+    expect((await request("GET", path + "?view=profile", visitor.token)).body).toMatchObject({ data: { status: "active" }, memberCount: 2 });
+    expect((await request("DELETE", path, visitor.token)).status).toBe(200);
+    expect((await request("GET", path + "?view=profile", visitor.token)).body).toMatchObject({ data: { status: "none" }, memberCount: 1 });
   });
 });
 
@@ -1720,6 +1821,38 @@ describe("F1.5 Community Discover", () => {
     const pending = await request("GET", "/public/events");
     expect(pending.status).toBe(200);
     expect(data<{ slug: string }[]>(pending)).not.toContainEqual(expect.objectContaining({ slug: event.slug }));
+  });
+
+
+  it("limits the opted-in public profile to published upcoming, ongoing and recent events", async () => {
+    const organizer = await seed(1);
+    const now = Date.now();
+    const day = 86400000;
+    async function add(slug: string, start: number, end?: number, published = true) {
+      const event = await Event.create({
+        title: slug, slug, eventType: "community", category: "meetup", cityId: "Berlin", address: "Fixture venue",
+        location: { type: "Point", coordinates: [13.405, 52.52] },
+        price: { type: "free", currency: "EUR" },
+        dateStart: new Date(now + start * day), dateEnd: end === undefined ? undefined : new Date(now + end * day),
+        createdBy: objectId(100), organizer: { type: "community", id: organizer },
+        status: "active", moderation: { status: "APPROVED" },
+      });
+      if (published) await Publication.create({ entityType: "EVENT", entityId: String(event._id), slug, status: "PUBLISHED" });
+    }
+    await add("old", -32, -31);
+    await add("ongoing", -35, 2);
+    await add("recent", -40, -1);
+    await add("recent-without-end", -29);
+    await add("nearest-unpublished", 0.1, undefined, false);
+    await add("next", 1);
+    await add("later", 3);
+    const endpoint = "/public/communities/" + organizer + "/events";
+    const response = await request("GET", endpoint + "?window=profile&limit=2");
+    expect(response.status).toBe(200);
+    expect(data<{ slug: string }[]>(response).map(item => item.slug)).toEqual(["ongoing", "next", "recent", "recent-without-end"]);
+    const legacy = await request("GET", endpoint + "?limit=20");
+    expect(data<{ slug: string }[]>(legacy).map(item => item.slug)).toContain("old");
+    expect(await Event.exists({ slug: "old" })).toBeTruthy();
   });
 
   it("applies Publication and lifecycle eligibility before sizing the page and strictly projects public fields", async () => {

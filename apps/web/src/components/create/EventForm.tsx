@@ -27,12 +27,12 @@ function localTime(value?: string) {
     return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 }
 
-export default function EventForm({ initial }: { initial?: ManagedEvent } = {}) {
+export default function EventForm({ initial, communityId }: { initial?: ManagedEvent; communityId?: string } = {}) {
     const t = useTranslations("EventManagement");
     const [organizers, setOrganizers] = useState<AvailableEventOrganizer[]>([]);
     const [organizerState, setOrganizerState] = useState<"loading" | "ready" | "error">("loading");
     const [attempt, setAttempt] = useState(0);
-    const [selection, setSelection] = useState("");
+    const [selection, setSelection] = useState(() => communityId ? "community:" + communityId : "");
     const [title, setTitle] = useState(initial?.title ?? "");
     const [description, setDescription] = useState(initial?.description ?? "");
     const [category, setCategory] = useState(initial?.category ?? "culture");

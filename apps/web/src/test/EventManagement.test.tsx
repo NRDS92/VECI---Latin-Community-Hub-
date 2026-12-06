@@ -68,6 +68,16 @@ describe("Event creation and management", () => {
         expect(await screen.findByText("Event submitted for review.")).toBeVisible();
     });
 
+    it("preselects only the eligible Community passed from a profile", async () => {
+        service.getOrganizers.mockResolvedValue([{ type: "community", id: "club", name: "Eligible Community", slug: "club" }]);
+        const { unmount } = show(<EventForm communityId="club" />);
+        expect(await screen.findByRole("radio", { name: /Eligible Community/ })).toBeChecked();
+        unmount();
+        show(<EventForm communityId="restricted" />);
+        expect(await screen.findByRole("radio", { name: /Eligible Community/ })).not.toBeChecked();
+        expect(screen.getByRole("button", { name: "Create an event" })).toBeDisabled();
+    });
+
     it("edits a historical event without changing its organizer or price", async () => {
         service.updateEvent.mockResolvedValue({});
         show(<EventForm initial={extant} />);

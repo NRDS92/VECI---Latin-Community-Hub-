@@ -197,10 +197,11 @@ export const discoverCommunities = async ({ cityId, interest, cursor, limit = 20
   return { items, nextCursor: hasMore ? items.at(-1)?.id : undefined };
 };
 
-export const getMembershipStatus = async (communityId: string, userId: string) => {
-  await requireActiveCommunity(communityId);
+export const getMembershipStatus = async (communityId: string, userId: string, profile = false) => {
+  const community = await requireActiveCommunity(communityId);
   const membership = await CommunityMembership.findOne({ communityId: objectId(communityId), userId: objectId(userId, "user") });
-  return { communityId, status: membership?.status ?? "none" as const, role: membership?.status === "active" ? membership.role : undefined };
+  const data = { communityId, status: membership?.status ?? "none" as const, role: membership?.status === "active" ? membership.role : undefined };
+  return { success: true, data, ...(profile ? { membershipPolicy: community.membershipPolicy, memberCount: community.memberCount } : {}) };
 };
 
 export const requestMembership = async (communityId: string, userId: string) => {

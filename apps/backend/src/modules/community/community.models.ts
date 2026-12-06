@@ -174,6 +174,14 @@ postSchema.index({ authorId: 1, createdAt: -1 });
 export const CommunityPost = (mongoose.models.CommunityPost as mongoose.Model<ICommunityPost> | undefined)
   ?? model<ICommunityPost>("CommunityPost", postSchema);
 
+// The MongoDB primary key enforces one reaction even before secondary indexes are built.
+const postLikeSchema = new Schema({
+  _id: { type: String, required: true },
+  postId: { type: Schema.Types.ObjectId, required: true, index: true },
+  userId: { type: Schema.Types.ObjectId, required: true, index: true },
+}, { strict: "throw" });
+export const CommunityPostLike = model("CommunityPostLike", postLikeSchema);
+
 export interface ICommunityComment extends Document {
   communityId: mongoose.Types.ObjectId;
   postId: mongoose.Types.ObjectId;

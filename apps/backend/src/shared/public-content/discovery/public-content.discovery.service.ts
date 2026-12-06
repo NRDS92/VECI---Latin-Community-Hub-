@@ -55,15 +55,16 @@ export interface RelatedBusinessesOptions {
  */
 const toPublicEventDTO = async (
     event: EventDocument,
-    slug: string
+    slug: string,
+    knownOrganizer?: { slug: string; name: string; images?: { profile?: string } },
 ): Promise<PublicEvent | null> => {
     const organizer = event.organizer ?? (event.businessId ? { type: "business" as const, id: event.businessId } : undefined);
     const eligibleOrganizer = { status: "active", "moderation.status": { $in: [MODERATION_STATUS.APPROVED, "approved"] } };
-    const entity = organizer
+    const entity = knownOrganizer ?? (organizer
         ? organizer.type === "community"
             ? await Community.findOne({ _id: organizer.id, ...eligibleOrganizer }).select("slug name images.profile").lean()
             : await Business.findOne({ _id: organizer.id, ...eligibleOrganizer }).select("slug name images.profile").lean()
-        : undefined;
+        : undefined);
     if (organizer && !entity) return null;
     return PublicEventSchema.parse({
         id: event._id.toString(),
@@ -194,12 +195,47 @@ export const getRelatedEvents = async (
     return mapped.filter((event): event is PublicEvent => event !== null);
 };
 
-export const getPublicCommunityEvents = async (communityId: string, limit = 20): Promise<PublicEvent[]> => {
+
+const communityEventWindow = async (id: mongoose.Types.ObjectId, limit: number) => {
+    const organizer = await Community.findOne({
+        _id: id, status: "active", "moderation.status": MODERATION_STATUS.APPROVED,
+        owner: { $ne: null }, lifecycleState: { $nin: ["ownerless", "closed"] },
+    }).select("slug name images.profile").lean();
+    if (!organizer) return [];
+    const now = new Date();
+    const cutoff = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    type WindowEvent = { _id: mongoose.Types.ObjectId; publication: { slug: string } };
+    const [window] = await Event.aggregate<{ current: WindowEvent[]; completed: WindowEvent[] }>([
+        { $match: { "organizer.type": "community", "organizer.id": id, status: "active", "moderation.status": MODERATION_STATUS.APPROVED } },
+        { $set: { endsAt: { $ifNull: ["$dateEnd", "$dateStart"] }, entityId: { $toString: "$_id" } } },
+        { $match: { endsAt: { $gte: cutoff } } },
+        { $lookup: {
+            from: Publication.collection.name, localField: "entityId", foreignField: "entityId",
+            pipeline: [
+                { $match: { entityType: PUBLIC_CONTENT_TYPES.EVENT, status: PUBLICATION_STATUS.PUBLISHED } },
+                { $project: { slug: 1 } },
+            ],
+            as: "publication",
+        } },
+        { $unwind: "$publication" },
+        { $facet: {
+            current: [{ $match: { endsAt: { $gt: now } } }, { $sort: { dateStart: 1, _id: 1 } }, { $limit: limit }],
+            completed: [{ $match: { endsAt: { $lte: now } } }, { $sort: { endsAt: -1, _id: -1 } }, { $limit: limit }],
+        } },
+    ]);
+    if (!window) return [];
+    const result = await Promise.all([...window.current, ...window.completed].map(({ publication, ...event }) =>
+        toPublicEventDTO(Event.hydrate(event), publication.slug, organizer)));
+    return result.filter((event): event is PublicEvent => event !== null);
+};
+
+export const getPublicCommunityEvents = async (communityId: string, limit = 20, profileWindow = false): Promise<PublicEvent[]> => {
     if (!mongoose.Types.ObjectId.isValid(communityId)) throw new AppError("Invalid Community ID", 400, "INVALID_ID");
     const id = new mongoose.Types.ObjectId(communityId);
     const publishedCommunity = await Publication.exists({ entityType: PUBLIC_CONTENT_TYPES.COMMUNITY, entityId: communityId, status: PUBLICATION_STATUS.PUBLISHED });
     if (!publishedCommunity) return [];
     const safeLimit = Math.max(1, Math.min(50, Math.floor(limit)));
+    if (profileWindow) return communityEventWindow(id, safeLimit);
     const events = await Event.find({
         "organizer.type": "community", "organizer.id": id,
         status: "active", "moderation.status": MODERATION_STATUS.APPROVED,
