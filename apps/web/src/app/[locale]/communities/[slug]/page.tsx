@@ -1,7 +1,14 @@
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { cache } from "react";
 import CommunityProfile from "@/components/community/CommunityProfile";
 import { getPublicCommunityContentBySlug, getPublicCommunityEvents } from "@/lib/api/public-content";
+
+const getRequestTimestamp = cache(async () => {
+    await connection();
+    return Date.now();
+});
 
 type CommunityPageProps = { params: Promise<{ locale: string; slug: string }> };
 
@@ -30,6 +37,7 @@ export default async function CommunityPage({ params }: CommunityPageProps) {
         return <main className="mx-auto min-h-screen max-w-4xl px-6 pb-16 pt-32"><h1 className="text-3xl font-bold">{t("notFound")}</h1><p className="mt-3 text-veci-muted">{t("notPublic")}</p></main>;
     }
     const { entity } = content;
+    const now = await getRequestTimestamp();
     let events = [] as Awaited<ReturnType<typeof getPublicCommunityEvents>>;
     let eventsUnavailable = false;
     try {
@@ -39,7 +47,7 @@ export default async function CommunityPage({ params }: CommunityPageProps) {
         eventsUnavailable = true;
     }
     return (
-        <CommunityProfile community={entity} events={events} now={Date.now()} eventsError={eventsUnavailable} about={
+        <CommunityProfile community={entity} events={events} now={now} eventsError={eventsUnavailable} about={
             <div className="space-y-8">
                 {entity.description ? <section className="space-y-2"><h2 className="text-xl font-semibold">{t("about")}</h2><p className="mt-3 whitespace-pre-line leading-7 text-veci-text">{entity.description}</p></section> : null}
                 {entity.interests.length ? <section className="mt-8"><h2 className="text-xl font-semibold">{t("interests")}</h2><ul className="mt-3 flex flex-wrap gap-2">{entity.interests.map((interest) => <li key={interest} className="rounded-full bg-veci-subtle px-3 py-1 text-sm">{interest}</li>)}</ul></section> : null}
