@@ -29,8 +29,9 @@ type Target = Pick<CommunityContentReport, "targetId" | "targetType">;
 export const reportReasons = CreateCommunityContentReportSchema.shape.reason.options;
 
 export const wallApi = {
-    async list(id: string, cursor?: string, signal?: AbortSignal) {
-        const { data } = await api.get(posts(id), { params: { cursor, view: "engagement" }, signal });
+    async list(id: string, cursor?: string, signal?: AbortSignal, publication?: string) {
+        const { data } = await api.get(posts(id), { params: { cursor, view: "engagement", publication }, signal });
+        if (publication && !("pinned" in data.data)) return postPage.parse({ items: [] });
         if ("pinned" in data.data) return CommunityEngagementPageSchema.parse(data.data);
         if (data.data.reactions === undefined) {
             const legacy = await api.get(posts(id), { params: { cursor, view: "wall" }, signal });

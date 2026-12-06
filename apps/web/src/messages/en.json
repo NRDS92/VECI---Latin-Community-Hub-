@@ -20,6 +20,26 @@
     "pinned": "Pinned",
     "pinLimit": "A Community can pin up to {count} publications."
   },
+  "CommunityInbox": {
+    "title": "Community notifications",
+    "badge": "Notifications, {count} unread",
+    "loading": "Loading notifications…",
+    "signIn": "Sign in to see notifications",
+    "all": "All",
+    "unread": "Unread",
+    "read": "Read",
+    "empty": "No notifications to display.",
+    "markAll": "Mark all as read",
+    "more": "Load more",
+    "retry": "Try again",
+    "error": "Could not load or update notifications.",
+    "unavailable": "This publication is no longer available.",
+    "back": "Back to the Wall",
+    "post_comment": "Someone commented on your publication",
+    "post_likes": "{count, plural, one {# like on your publication} other {# likes on your publication}}",
+    "poll_created": "A new Community poll is open",
+    "poll_closed": "A poll you voted in has closed"
+  },
   "CommunityWall": {
         "title": "Community Wall",
         "loading": "Loading…",
