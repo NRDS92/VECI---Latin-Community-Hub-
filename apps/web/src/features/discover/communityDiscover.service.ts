@@ -1,5 +1,7 @@
 import {
   COMMUNITY_DISCOVER_P7_MEDIA_TYPE,
+  COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE,
+  CommunityDiscoverImageResponseSchema,
   CommunityDiscoverP7ResponseSchema,
   CommunityDiscoverQuerySchema,
   type CommunityDiscoverQuery,
@@ -27,11 +29,15 @@ export async function fetchCommunityDiscover(
   }
 
   const response = await fetch(`${base.replace(/\/$/, "")}/communities/v2/discover?${params}`, {
-    headers: { Accept: COMMUNITY_DISCOVER_P7_MEDIA_TYPE },
+    headers: { Accept: COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE + ", " + COMMUNITY_DISCOVER_P7_MEDIA_TYPE + ";q=0.9" },
     signal,
   });
   if (!response.ok) throw new CommunityDiscoverError(response.status);
-  if (response.headers.get("content-type")?.split(";")[0].trim() !== COMMUNITY_DISCOVER_P7_MEDIA_TYPE) {
+  const mediaType = response.headers.get("content-type")?.split(";")[0].trim();
+  if (mediaType === COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE) {
+    return CommunityDiscoverImageResponseSchema.parse(await response.json()).data;
+  }
+  if (mediaType !== COMMUNITY_DISCOVER_P7_MEDIA_TYPE) {
     throw new Error("Unexpected Community Discover representation");
   }
   return CommunityDiscoverP7ResponseSchema.parse(await response.json()).data;

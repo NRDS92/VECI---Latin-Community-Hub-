@@ -836,6 +836,9 @@ export default function Navbar() {
                                             <button type="button" onClick={() => handleUserNavigation("/user/myFreelancers")} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-veci-text transition hover:bg-veci-subtle">
                                                 <Store size={17} /><span>{t("myFreelancers")}</span>
                                             </button>
+                                    <button type="button" onClick={() => handleUserNavigation("/user/myCommunities")} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-veci-text transition hover:bg-veci-subtle">
+                                        <Store size={17} />{t("myCommunities")}
+                                    </button>
                                         </div>
 
                                         {/* LOGOUT */}
@@ -1322,6 +1325,9 @@ export default function Navbar() {
                                     </button>
                                     <button type="button" onClick={() => handleUserNavigation("/user/myFreelancers")} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-veci-text transition hover:bg-veci-subtle">
                                         <Store size={18} />{t("myFreelancers")}
+                                    </button>
+                                    <button type="button" onClick={() => handleUserNavigation("/user/myCommunities")} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-veci-text transition hover:bg-veci-subtle">
+                                        <Store size={17} />{t("myCommunities")}
                                     </button>
                                     {/* LOGOUT */}
                                     <div

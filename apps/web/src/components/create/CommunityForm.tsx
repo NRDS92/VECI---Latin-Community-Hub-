@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/primitives/Button";
 import { useRef, useState, type FormEvent } from "react";
 import axios from "axios";
 import { useTranslations } from "next-intl";
-import { CreateCommunityRequestSchema, type OwnerCommunity } from "@ndrs92/contracts";
+import { CreateCommunityRequestSchema, type OwnerCommunity, type UpdateCommunityRequest } from "@ndrs92/contracts";
 
 import { getApiError } from "@/lib/api/apiError";
 import { Link } from "@/i18n/navigation";
@@ -15,21 +15,23 @@ import { communityService } from "@/features/communities/community.service";
 
 const cleanOptional = (value: string) => value.trim() || undefined;
 
-export default function CommunityForm() {
+export default function CommunityForm({ initial }: { initial?: OwnerCommunity } = {}) {
     const t = useTranslations("CommunityCreation");
-    const [name, setName] = useState("");
-    const [description, setDescription] = useState("");
-    const [cityId, setCityId] = useState("");
-    const [country, setCountry] = useState("");
-    const [interestsInput, setInterestsInput] = useState("");
-    const [membershipPolicy, setMembershipPolicy] = useState<"open" | "approval">("approval");
+    const management = useTranslations("CommunityManagement");
+    const [saved, setSaved] = useState(false);
+    const [name, setName] = useState(initial?.name ?? "");
+    const [description, setDescription] = useState(initial?.description ?? "");
+    const [cityId, setCityId] = useState(initial?.cityId ?? "");
+    const [country, setCountry] = useState(initial?.country ?? "");
+    const [interestsInput, setInterestsInput] = useState(initial?.interests?.join(", ") ?? "");
+    const [membershipPolicy, setMembershipPolicy] = useState<"open" | "approval">(initial?.membershipPolicy ?? "approval");
     const [profileImage, setProfileImage] = useState("");
     const [coverImage, setCoverImage] = useState("");
     const [gallery, setGallery] = useState<string[]>([]);
-    const [website, setWebsite] = useState("");
-    const [instagram, setInstagram] = useState("");
-    const [whatsapp, setWhatsapp] = useState("");
-    const [email, setEmail] = useState("");
+    const [website, setWebsite] = useState(initial?.contact.website ?? "");
+    const [instagram, setInstagram] = useState(initial?.contact.instagram ?? "");
+    const [whatsapp, setWhatsapp] = useState(initial?.contact.whatsapp ?? "");
+    const [email, setEmail] = useState(initial?.contact.email ?? "");
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [requiresLogin, setRequiresLogin] = useState(false);
@@ -62,33 +64,71 @@ export default function CommunityForm() {
             ...(Object.keys(contactFields).length ? { contact: contactFields } : {}),
         };
         const validation = CreateCommunityRequestSchema.safeParse(request);
+        setSaved(false);
 
         if (!validation.success) {
             setError(t("errors.invalidForm"));
             return;
         }
 
+        const patch: UpdateCommunityRequest = {};
+        if (initial) {
+            const parsed = validation.data;
+            if (parsed.name !== initial.name) patch.name = parsed.name;
+            if (description.trim() !== (initial.description ?? "")) patch.description = description.trim();
+            if (parsed.cityId !== initial.cityId) patch.cityId = parsed.cityId;
+            if (parsed.country !== initial.country) patch.country = parsed.country;
+            if (JSON.stringify(parsed.interests) !== JSON.stringify(initial.interests)) patch.interests = parsed.interests;
+            if (parsed.membershipPolicy !== initial.membershipPolicy) patch.membershipPolicy = parsed.membershipPolicy;
+            const updatedContact = {
+                ...(parsed.contact?.website && parsed.contact.website !== initial.contact.website ? { website: parsed.contact.website } : {}),
+                ...(parsed.contact?.email && parsed.contact.email !== initial.contact.email ? { email: parsed.contact.email } : {}),
+                ...(instagram.trim() !== (initial.contact.instagram ?? "") ? { instagram: instagram.trim() } : {}),
+                ...(whatsapp.trim() !== (initial.contact.whatsapp ?? "") ? { whatsapp: whatsapp.trim() } : {}),
+            };
+            if ((!website.trim() && initial.contact.website) || (!email.trim() && initial.contact.email)) {
+                setError(management("cannotClearContact"));
+                return;
+            }
+            if (Object.keys(updatedContact).length) patch.contact = updatedContact;
+            if (!Object.keys(patch).length) {
+                setError(management("noChanges"));
+                return;
+            }
+        }
         submittingRef.current = true;
         setSubmitting(true);
         setError(null);
         setRequiresLogin(false);
         try {
-            const community = await communityService.createCommunity(validation.data);
-            setCreatedCommunity(community);
+            if (initial) {
+                await communityService.update(initial.id, patch);
+                setSaved(true);
+            } else {
+                const community = await communityService.createCommunity(validation.data);
+                setCreatedCommunity(community);
+            }
         } catch (submitError) {
             if (axios.isAxiosError<{ message?: string }>(submitError)) {
                 const message = submitError.response?.data?.message;
                 const unauthorized = submitError.response?.status === 401;
-                setError(unauthorized ? t("errors.unauthorized") : message || getApiError(submitError).message);
+                setError(unauthorized ? t("errors.unauthorized") : initial ? management(submitError.response?.status === 403 ? "forbidden" : "saveFailed") : message || getApiError(submitError).message);
                 setRequiresLogin(unauthorized);
             } else {
-                setError(getApiError(submitError).message);
+                setError(initial ? management("saveFailed") : getApiError(submitError).message);
             }
         } finally {
             submittingRef.current = false;
             setSubmitting(false);
         }
     };
+
+    if (saved) return (
+        <section role="status" className="space-y-3">
+            <p>{management("saved")}</p>
+            <Link href="/user/myCommunities" className="font-semibold text-veci-action underline">{management("back")}</Link>
+        </section>
+    );
 
     if (createdCommunity) {
         return (
@@ -149,7 +189,7 @@ export default function CommunityForm() {
                 </fieldset>
             </div>
 
-            <div className="space-y-5">
+            {initial ? <p className="text-sm text-veci-muted">{management("imagesPreserved")}</p> : <div className="space-y-5">
                 <h2 className="text-lg font-semibold text-gray-900">{t("sections.images")}</h2>
                 <fieldset>
                     <legend className="mb-2 text-sm font-medium text-gray-700">{t("fields.profileImage")}</legend>
@@ -163,7 +203,7 @@ export default function CommunityForm() {
                     <legend className="mb-2 text-sm font-medium text-gray-700">{t("fields.gallery")}</legend>
                     <MultipleImageUpload value={gallery} onChange={setGallery} disabled={submitting} maxImages={12} />
                 </fieldset>
-            </div>
+            </div>}
 
             <div className="space-y-5">
                 <h2 className="text-lg font-semibold text-gray-900">{t("sections.contact")}</h2>
@@ -188,7 +228,7 @@ export default function CommunityForm() {
             )}
 
             <Button type="submit" disabled={submitting} size="lg" className="w-full">
-                {submitting ? t("actions.submitting") : t("actions.submit")}
+                {initial ? management(submitting ? "saving" : "save") : t(submitting ? "actions.submitting" : "actions.submit")}
             </Button>
         </form>
     );

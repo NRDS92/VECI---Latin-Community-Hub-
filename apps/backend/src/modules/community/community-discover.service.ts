@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { Types, type PipelineStage } from "mongoose";
 import {
   CommunityDiscoverCategorySchema,
+  PublicCommunityCardImageUrlSchema,
   normalizeCommunityDiscoverSearch,
   type ParsedCommunityDiscoverQuery,
 } from "@ndrs92/contracts";
@@ -12,7 +13,7 @@ import { publicCommunityCriteria, publishedCommunityCriteria } from "./community
 import { foundationFields, type CommunityFoundationReferenceData } from "./community-foundation.service";
 import { DISCOVER_METADATA_VERSION, DISCOVER_PREFIX_INDEX } from "./community-discover.metadata";
 
-type DiscoverRow = Pick<ICommunity, "_id" | "cityId" | "country" | "name" | "description" | "categoryId" | "geographicScope"> & { slug: string };
+type DiscoverRow = Pick<ICommunity, "_id" | "cityId" | "country" | "name" | "description" | "categoryId" | "geographicScope" | "images"> & { slug: string };
 
 // Under simple collation all UTF-8 strings beginning with the prefix fall in this range.
 const prefixRange = (prefix: string) => {
@@ -51,7 +52,7 @@ const decodeCursor = (cursor: string, filters: string) => {
 };
 
 export const discoverCommunitiesV2 = async (
-  query: ParsedCommunityDiscoverQuery, references?: CommunityFoundationReferenceData, useP7 = false,
+  query: ParsedCommunityDiscoverQuery, references?: CommunityFoundationReferenceData, useP7 = false, withImage = false,
 ) => {
   const { categoryId, scopeKind, limit } = query;
   const search = query.search && normalizeCommunityDiscoverSearch(query.search);
@@ -81,6 +82,7 @@ export const discoverCommunitiesV2 = async (
     { $sort: { _id: -1 } },
     { $project: {
       name: 1, description: 1, cityId: 1, country: 1, categoryId: 1, geographicScope: 1,
+      ...(withImage ? { "images.cover": 1, "images.profile": 1 } : {}),
       publicationKey: { $toString: "$_id" },
     } },
   ];
@@ -100,6 +102,7 @@ export const discoverCommunitiesV2 = async (
     { $limit: limit + 1 },
     { $project: {
       name: 1, description: 1, cityId: 1, country: 1, categoryId: 1, geographicScope: 1, slug: "$publication.slug",
+      ...(withImage ? { "images.cover": 1, "images.profile": 1 } : {}),
     } },
   );
 
@@ -110,7 +113,9 @@ export const discoverCommunitiesV2 = async (
     const anchor = references?.resolveAnchor(row)?.verifiedAnchor;
     const { projection } = foundationFields(row, references);
     const category = CommunityDiscoverCategorySchema.safeParse(row.categoryId);
+    const imageUrl = withImage ? [row.images?.cover, row.images?.profile].find(url => PublicCommunityCardImageUrlSchema.safeParse(url).success) : undefined;
     return {
+      ...(imageUrl ? { imageUrl } : {}),
       type: "community" as const,
       id: String(row._id),
       slug: row.slug,

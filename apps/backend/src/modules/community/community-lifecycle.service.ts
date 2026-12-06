@@ -2,6 +2,7 @@ import mongoose, { type ClientSession } from "mongoose";
 import {
   CommunityOwnershipTransferResponseSchema,
   CommunityClosureResponseSchema,
+  CurrentCommunityClosureResponseSchema,
   CreateCommunityClosureRequestSchema,
   ReviewCommunityClosureRequestSchema,
   CommunityLifecycleResponseSchema,
@@ -298,6 +299,22 @@ function closureResponse(record: LifecycleRequest, result?: LifecycleDecision) {
   });
 }
 
+const closureFilter = (community: ICommunity, ownerId: string) => ({
+  communityId: community._id, kind: "closure", ownerId: objectId(ownerId),
+  ownershipRevision: community.ownershipRevision ?? 0, redacted: false,
+});
+
+export async function readCurrentClosure(communityId: string, actorId: string) {
+  const community = await getCommunity(communityId);
+  if (String(community.owner) !== actorId || !await CommunityMembership.exists({
+    communityId: community._id, userId: objectId(actorId), role: "owner", status: "active",
+  })) throw denied();
+  const filter = closureFilter(community, actorId);
+  const record = await CommunityLifecycleRequest.findOne({ ...filter, status: "pending" }).sort({ _id: -1 })
+    ?? await CommunityLifecycleRequest.findOne(filter).sort({ _id: -1 });
+  return CurrentCommunityClosureResponseSchema.parse({ success: true, data: record ? closureResponse(record).data : null });
+}
+
 export async function createClosure(communityId: string, actorId: string, input: unknown) {
   CreateCommunityClosureRequestSchema.parse(input ?? {});
   return withAccountTransaction(actorId, async (session) => {
@@ -305,10 +322,10 @@ export async function createClosure(communityId: string, actorId: string, input:
     requireOperational(community);
     await activeRole(community, actorId, "owner", session);
     await lockCommunity(community, session);
-    const [record] = await CommunityLifecycleRequest.create([{
-      communityId: community._id, kind: "closure", ownerId: objectId(actorId),
-      ownershipRevision: community.ownershipRevision ?? 0, status: "pending",
-    }], { session });
+    const filter = { ...closureFilter(community, actorId), status: "pending" };
+    const pending = await CommunityLifecycleRequest.findOne(filter).sort({ _id: -1 }).session(session);
+    if (pending) return closureResponse(pending);
+    const [record] = await CommunityLifecycleRequest.create([filter], { session });
     return closureResponse(record);
   });
 }

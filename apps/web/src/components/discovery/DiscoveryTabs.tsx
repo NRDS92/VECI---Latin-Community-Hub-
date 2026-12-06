@@ -5,6 +5,8 @@ import controlStyles from "@/components/ui/primitives/primitives.module.css";
 import { Button } from "@/components/ui/primitives/Button";
 import { IconButton } from "@/components/ui/primitives/IconButton";
 import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
+import { CommunityDiscoverCategorySchema, CommunityDiscoverScopeKindSchema } from "@ndrs92/contracts";
 import {
   CalendarDays,
   ChevronDown,
@@ -15,9 +17,15 @@ import {
 
 import type { DiscoveryType } from "./Discovery";
 import type { LocationData } from "@/features/location/location.types";
+import { communityDiscoverCities } from "@/features/discover/communityDiscoverCities";
 import LocationSelector from "@/components/location/LocationSelector";
 
 interface DiscoveryTabsProps {
+  search?: string;
+  onSearchChange?: (value: string) => void;
+  scope?: string;
+  onScopeChange?: (value: string) => void;
+  onClear?: () => void;
   activeType: DiscoveryType;
   communitiesLabel?: string;
   onChange: (type: DiscoveryType) => void;
@@ -70,6 +78,14 @@ const allCategories = [
   ...eventCategories.slice(1),
 ];
 
+export function canKeepCategory(from: DiscoveryType, to: DiscoveryType, value: string) {
+  if (value === "all" || from === to) return true;
+  if (from === "communities" || to === "communities") return false;
+  if (from !== "all" && to !== "all") return false;
+  const groups = { all: allCategories, events: eventCategories, business: businessCategories, freelancers: freelancerCategories };
+  return groups[to].some(option => option.value === value);
+}
+
 const tabs: { value: DiscoveryType; label: string }[] = [
   { value: "all", label: "Todo" },
   { value: "events", label: "Eventos" },
@@ -78,6 +94,11 @@ const tabs: { value: DiscoveryType; label: string }[] = [
 ];
 
 export default function DiscoveryTabs({
+  search = "",
+  onSearchChange,
+  scope = "",
+  onScopeChange,
+  onClear,
   activeType,
   communitiesLabel,
   onChange,
@@ -88,13 +109,16 @@ export default function DiscoveryTabs({
   category,
   onCategoryChange,
 }: DiscoveryTabsProps) {
+  const t = useTranslations("CommunityDiscover");
   const [showLocationSelector, setShowLocationSelector] =
     useState(false);
 
   const locationTrigger = useRef<HTMLButtonElement>(null);
 
   const categories =
-    activeType === "events"
+    activeType === "communities"
+      ? [{ value: "all", label: t("anyCategory") }, ...CommunityDiscoverCategorySchema.options.map(value => ({ value, label: t("categories." + value) }))]
+      : activeType === "events"
       ? eventCategories
       : activeType === "business"
         ? businessCategories
@@ -111,14 +135,13 @@ export default function DiscoveryTabs({
   const handleTypeChange = (type: DiscoveryType) => {
     onChange(type);
     setShowLocationSelector(false);
-    if (type !== "communities") onCategoryChange("all");
   };
 
   const visibleTabs = communitiesLabel
     ? [...tabs, { value: "communities" as const, label: communitiesLabel }]
     : tabs;
 
-  const locationLabel = location?.city || "Ciudad";
+  const locationLabel = location?.city || t("city");
 
   const locationButton = (
     <button
@@ -129,7 +152,7 @@ export default function DiscoveryTabs({
       aria-expanded={showLocationSelector}
       ref={locationTrigger}
       aria-controls={showLocationSelector ? "discovery-location-panel" : undefined}
-      aria-label={`Seleccionar ciudad. Actual: ${locationLabel}`}
+      aria-label={t("selectCity", { city: locationLabel })}
       data-variant="secondary" data-size="sm" className={`${controlStyles.button} w-full min-w-0`}
     >
       <MapPin size={17} className="shrink-0 text-veci-muted" />
@@ -149,13 +172,13 @@ export default function DiscoveryTabs({
         size={17}
         className="shrink-0 text-veci-muted"
       />
-      <span className="sr-only">Filtrar por fecha</span>
+      <span className="sr-only">{t("date")}</span>
       <input
         type="date"
         value={date}
         min={new Date().toLocaleDateString("en-CA")}
         onChange={(event) => onDateChange(event.target.value)}
-        aria-label="Filtrar eventos por fecha"
+        aria-label={t("date")}
         className="min-w-0 w-full cursor-pointer bg-transparent text-sm font-semibold text-veci-text outline-none"
       />
     </label>
@@ -167,11 +190,11 @@ export default function DiscoveryTabs({
         size={17}
         className="shrink-0 text-veci-muted"
       />
-      <span className="sr-only">Filtrar por categoría</span>
+      <span className="sr-only">{t("category")}</span>
       <select
         value={selectedCategory}
         onChange={(event) => onCategoryChange(event.target.value)}
-        aria-label="Filtrar por categoría"
+        aria-label={t("category")}
         className="min-w-0 w-full cursor-pointer appearance-none bg-transparent text-sm font-semibold text-veci-text outline-none"
       >
         {categories.map((item) => (
@@ -194,14 +217,14 @@ export default function DiscoveryTabs({
 
   return (
     <section
-      aria-label="Filtros de descubrimiento"
+      aria-label={t("filters")}
       className="relative z-20 w-full px-4 py-4 sm:px-6 sm:py-6 md:py-8"
     >
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 xl:w-fit xl:flex-row xl:items-center xl:rounded-full xl:border xl:border-veci-divider/35 xl:bg-veci-surface/95 xl:p-1.5 xl:shadow-sm">
         <div
           className={`grid grid-cols-2 rounded-2xl border border-veci-divider/40 bg-veci-surface p-1 shadow-sm xl:rounded-full xl:border-0 xl:bg-veci-subtle xl:shadow-none ${communitiesLabel ? "sm:grid-cols-5" : "sm:grid-cols-4"}`}
           role="group"
-          aria-label="Tipo de contenido"
+          aria-label={t("contentType")}
         >
           {visibleTabs.map((tab) => (
             <Button
@@ -212,12 +235,13 @@ export default function DiscoveryTabs({
               onClick={() => handleTypeChange(tab.value)}
               aria-pressed={activeType === tab.value}
             >
-              {tab.label}
+              {tab.value === "communities" ? tab.label : t("tabs." + tab.value)}
             </Button>
           ))}
         </div>
 
-        {activeType !== "communities" && <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.4fr)] xl:grid-cols-[auto_10rem_13rem]">
+        <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <input type="search" aria-label={t("sharedSearch")} placeholder={t("sharedSearch")} maxLength={120} value={search} onChange={event => onSearchChange?.(event.target.value)} className="min-h-11 min-w-0 rounded-xl border border-veci-border bg-veci-surface px-3" />
           <div
             className="min-w-0"
             onBlur={(event) => {
@@ -248,9 +272,9 @@ export default function DiscoveryTabs({
                 >
                   <div className="mb-3 flex items-center justify-between">
                     <h2 className="text-sm font-semibold text-veci-text">
-                      ¿Dónde quieres descubrir?
+                      {t("city")}
                     </h2>
-                    <IconButton onClick={closeLocationSelector} label="Cerrar" icon={<X />} />
+                    <IconButton onClick={closeLocationSelector} label={t("close")} icon={<X />} />
                   </div>
 
                   <LocationSelector
@@ -259,6 +283,8 @@ export default function DiscoveryTabs({
                       onLocationChange(nextLocation);
                       if (nextLocation) closeLocationSelector();
                     }}
+                    labels={{ search: t("citySearch"), empty: t("cityEmpty"), failed: t("failed") }}
+                    matches={activeType === "communities" ? candidate => communityDiscoverCities.some(city => city.canonicalCityId === "geoapify:" + candidate.placeId) : undefined}
                     compact
                     showMap={false}
                   />
@@ -272,16 +298,24 @@ export default function DiscoveryTabs({
                       }}
                       className="mt-3 w-full"
                     >
-                      Quitar ciudad
+                      {t("removeCity")}
                     </Button>
                   )}
+                  {communitiesLabel && <p className="mt-3 text-xs text-veci-muted"><a className="underline" href="https://www.openstreetmap.org/copyright">{t("attribution")}</a></p>}
                 </div>
               </>
             )}
           </div>
-          {dateControl}
+          {(activeType === "all" || activeType === "events") && dateControl}
           {categoryControl}
-        </div>}
+          {communitiesLabel && (activeType === "all" || activeType === "communities") && (
+            <select aria-label={t("scope")} value={scope} onChange={event => onScopeChange?.(event.target.value)} className="min-h-11 min-w-0 rounded-xl border border-veci-border bg-veci-surface px-3">
+              <option value="">{t("anyScope")}</option>
+              {CommunityDiscoverScopeKindSchema.options.map(value => <option key={value} value={value}>{t("scopes." + value)}</option>)}
+            </select>
+          )}
+          {onClear && <Button variant="ghost" onClick={onClear}>{t("clear")}</Button>}
+        </div>
       </div>
     </section>
   );

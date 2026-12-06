@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { COMMUNITY_DISCOVER_P7_MEDIA_TYPE } from "@ndrs92/contracts";
+import { COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE, COMMUNITY_DISCOVER_P7_MEDIA_TYPE } from "@ndrs92/contracts";
 import { CommunityDiscoverError, fetchCommunityDiscover } from "@/features/discover/communityDiscover.service";
 import { communityDiscoverCities } from "@/features/discover/communityDiscoverCities";
 
@@ -45,7 +45,15 @@ describe("Community Discover P7 transport", () => {
       cityId: card.canonicalCityId, categoryId: "sports", scopeKind: "local",
       search: "futbol [", cursor: "v1.previous", limit: "20",
     });
-    expect(options).toEqual({ headers: { Accept: COMMUNITY_DISCOVER_P7_MEDIA_TYPE }, signal });
+    expect(options).toEqual({ headers: { Accept: COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE + ", " + COMMUNITY_DISCOVER_P7_MEDIA_TYPE + ";q=0.9" }, signal });
+  });
+
+  it("uses the negotiated image representation while accepting the existing P7 fallback", async () => {
+    const imageUrl = "https://res.cloudinary.com/veci/image/upload/v1/cover.jpg";
+    const extended = { ...card, imageUrl };
+    setup(response([extended], COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE));
+    await expect(fetchCommunityDiscover({}, undefined, new AbortController().signal))
+      .resolves.toEqual({ items: [extended], nextCursor: "v1.fixture" });
   });
 
   it("accepts unresolved metadata without filling in a scope or canonical city", async () => {

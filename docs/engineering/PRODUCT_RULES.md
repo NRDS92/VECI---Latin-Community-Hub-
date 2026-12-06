@@ -87,15 +87,9 @@ APPROVED.
 
 ### P4 — Communities in All
 
-APPROVED FOR DEFERRAL.
+APPROVED in VECI-COM-S01, superseding the earlier deferral.
 
-Implement the dedicated Communities Discover view first.
-
-Preserve the existing All feed.
-
-Do not interleave Communities with Events, Businesses or Freelancers.
-
-Register future Community placement in All as a separate Product enhancement.
+Show a dedicated Communities section within Web All Discovery alongside Events, Businesses and Freelancers. Reuse shared filters and P7 public eligibility. View All selects the Communities tab. The section has independent request and error handling. Mixed ranking remains deferred.
 
 ### P5 — Discover filters
 
@@ -251,7 +245,6 @@ Event eligibility remains outside this assignment.
 
 The following enhancements are not part of PH1-CTR-05:
 
-- Communities in All.
 - Geographic coverage matching.
 - Advanced search and suggestions.
 - Profile multimedia.
