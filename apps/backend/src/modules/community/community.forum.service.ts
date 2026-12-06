@@ -1,5 +1,7 @@
 import { tryLockActiveAccount, withAccountTransaction } from "../users/active-account-lock";
 import mongoose from "mongoose";
+import { COMMUNITY_PIN_LIMIT, CommunityEngagementPageSchema } from "@ndrs92/contracts";
+import { pollViews } from "./community.engagement.service";
 import { CommunityCommentSchema, CommunityContentReportSchema, CommunityNotificationSchema, CommunityPostSchema, CreateCommunityCommentSchema, CreateCommunityContentReportSchema, CreateCommunityPostSchema, UpdateCommunityPostSchema } from "@ndrs92/contracts";
 import { AppError } from "../../shared/errors/AppError";
 import { CommunityComment, CommunityContentReport, CommunityMembership, CommunityNotification, CommunityPost, CommunityPostLike } from "./community.models";
@@ -108,10 +110,19 @@ export const setPostLike = async (communityId: string, postId: string, userId: s
     return (await postReactions([post], actor, session))[String(post)]!;
   });
 
-export const listCommunityPosts = async (communityId: string, userId: string, cursor?: string, limit = 20, wallView = false) => {
+export const listCommunityPosts = async (communityId: string, userId: string, cursor?: string, limit = 20, view?: "wall" | "engagement") => {
   await requireMembership(communityId, userId);
   const safeLimit = Math.max(1, Math.min(50, Math.floor(limit)));
-  const query: Record<string, unknown> = { communityId: objectId(communityId, "community"), status: "active" };
+  const eligible = { communityId: objectId(communityId, "community"), status: "active" };
+  const query: Record<string, unknown> = { ...eligible };
+  const pinnedPosts = view === "engagement"
+    ? await CommunityPost.find({ ...eligible, pinnedAt: { $exists: true } })
+      .sort({ pinnedAt: -1, _id: -1 }).limit(COMMUNITY_PIN_LIMIT).populate("authorId", "name profileImage")
+    : [];
+  if (view === "engagement") {
+    query.pinnedAt = { $exists: false };
+    query._id = { $nin: pinnedPosts.map(post => post._id) };
+  } else query.pollOptions = { $exists: false };
   if (cursor) {
     const before = await CommunityPost.findOne({ _id: objectId(cursor, "post"), communityId: objectId(communityId, "community") }).select("createdAt");
     if (!before) throw new AppError("Invalid feed cursor", 400, "INVALID_CURSOR");
@@ -121,9 +132,15 @@ export const listCommunityPosts = async (communityId: string, userId: string, cu
   const hasMore = posts.length > safeLimit;
   const items = posts.slice(0, safeLimit).map((post) => postDto(post as unknown as ContentDocument));
   const page = { items, nextCursor: hasMore ? items.at(-1)?.id : undefined };
-  if (!wallView) return page;
-  const reactions = await postReactions(posts.slice(0, safeLimit).map(post => post._id), objectId(userId, "user"));
-  return { ...page, reactions };
+  if (!view) return page;
+  const included = [...pinnedPosts, ...posts.slice(0, safeLimit)];
+  const actor = objectId(userId, "user");
+  const reactions = await postReactions(included.map(post => post._id), actor);
+  if (view === "wall") return { ...page, reactions };
+  return CommunityEngagementPageSchema.parse({
+    ...page, reactions, pinned: pinnedPosts.map(post => postDto(post as unknown as ContentDocument)),
+    polls: await pollViews(included, actor, Date.now()),
+  });
 };
 
 export const createCommunityPost = async (communityId: string, userId: string, input: unknown) => {
@@ -161,6 +178,7 @@ export const updateCommunityPost = async (communityId: string, postId: string, u
   if (!post) throw new AppError("Post not found", 404, "NOT_FOUND");
   if (String(post.authorId) !== userId && !["owner", "admin"].includes(membership.role)) throw new AppError("Cannot modify this post", 403, "FORBIDDEN");
   if ((post.type === "announcement" || data.type === "announcement") && !["owner", "admin"].includes(membership.role)) throw new AppError("Only Community Owner/Admin can publish announcements", 403, "FORBIDDEN");
+  if (post.pollOptions) throw new AppError("Poll questions cannot be edited", 409, "POLL_IMMUTABLE");
   Object.assign(post, data);
   await post.save({ session });
   await post.populate("authorId", "name profileImage");
@@ -173,6 +191,7 @@ export const removeCommunityPost = async (communityId: string, postId: string, u
   if (!post) throw new AppError("Post not found", 404, "NOT_FOUND");
   if (String(post.authorId) !== userId && !["owner", "admin"].includes(membership.role)) throw new AppError("Cannot delete this post", 403, "FORBIDDEN");
   post.status = "removed";
+  post.pinnedAt = undefined;
   await post.save({ session });
 });
 
@@ -282,6 +301,7 @@ export const moderateCommunityContent = async (communityId: string, targetType: 
       : await CommunityComment.findOne(filter).session(session);
     if (!content) throw new AppError("Content not found", 404, "NOT_FOUND");
     content.status = status;
+    if ("pinnedAt" in content) content.pinnedAt = undefined;
     await content.save({ session });
     return { id: String(content._id), status };
   });

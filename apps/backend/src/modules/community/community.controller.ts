@@ -14,6 +14,7 @@ import {
 import { discoverCommunitiesV2 } from "./community-discover.service";
 import * as service from "./community.service";
 import * as forum from "./community.forum.service";
+import * as engagement from "./community.engagement.service";
 import * as foundation from "./community-foundation.service";
 
 const userId = (req: Request) => {
@@ -58,7 +59,7 @@ export const membershipAction = catchAsync(async (req: Request, res: Response) =
   const { action } = MembershipActionSchema.parse(req.body);
   res.json({ success: true, data: await service.applyMembershipAction(idParam(req, "communityId"), userId(req), idParam(req, "userId"), action) });
 });
-export const listPosts = catchAsync(async (req: Request, res: Response) => res.json({ success: true, data: await forum.listCommunityPosts(idParam(req, "communityId"), userId(req), req.query.cursor as string, Number(req.query.limit) || 20, req.query.view === "wall") }));
+export const listPosts = catchAsync(async (req: Request, res: Response) => res.json({ success: true, data: await forum.listCommunityPosts(idParam(req, "communityId"), userId(req), req.query.cursor as string, Number(req.query.limit) || 20, req.query.view === "engagement" ? "engagement" : req.query.view === "wall" ? "wall" : undefined) }));
 export const createPost = catchAsync(async (req: Request, res: Response) => res.status(201).json({ success: true, data: await forum.createCommunityPost(idParam(req, "communityId"), userId(req), req.body) }));
 export const updatePost = catchAsync(async (req: Request, res: Response) => res.json({ success: true, data: await forum.updateCommunityPost(idParam(req, "communityId"), idParam(req, "postId"), userId(req), req.body) }));
 export const deletePost = catchAsync(async (req: Request, res: Response) => { await forum.removeCommunityPost(idParam(req, "communityId"), idParam(req, "postId"), userId(req)); res.json({ success: true }); });
@@ -68,6 +69,24 @@ const setPostLike = (liked: boolean) => catchAsync(async (req: Request, res: Res
 });
 export const likePost = setPostLike(true);
 export const unlikePost = setPostLike(false);
+const setPin = (pinned: boolean) => catchAsync(async (req: Request, res: Response) => {
+  await engagement.setPublicationPin(idParam(req, "communityId"), idParam(req, "postId"), userId(req), pinned);
+  res.json({ success: true });
+});
+export const pinPost = setPin(true);
+export const unpinPost = setPin(false);
+export const createPoll = catchAsync(async (req: Request, res: Response) => {
+  const data = await engagement.createPoll(idParam(req, "communityId"), userId(req), req.body);
+  res.status(201).json({ success: true, data });
+});
+export const voteInPoll = catchAsync(async (req: Request, res: Response) => {
+  const data = await engagement.voteInPoll(idParam(req, "communityId"), idParam(req, "postId"), userId(req), req.body);
+  res.json({ success: true, data });
+});
+export const closePoll = catchAsync(async (req: Request, res: Response) => {
+  const data = await engagement.closePoll(idParam(req, "communityId"), idParam(req, "postId"), userId(req));
+  res.json({ success: true, data });
+});
 export const listComments = catchAsync(async (req: Request, res: Response) => res.json({ success: true, data: await forum.listPostComments(idParam(req, "communityId"), idParam(req, "postId"), userId(req), req.query.cursor as string, Number(req.query.limit) || 50) }));
 export const createComment = catchAsync(async (req: Request, res: Response) => res.status(201).json({ success: true, data: await forum.createCommunityComment(idParam(req, "communityId"), idParam(req, "postId"), userId(req), req.body) }));
 export const reportContent = catchAsync(async (req: Request, res: Response) => res.status(201).json({ success: true, data: await forum.reportCommunityContent(idParam(req, "communityId"), userId(req), req.body) }));
