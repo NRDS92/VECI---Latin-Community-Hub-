@@ -1,4 +1,25 @@
 {
+  "CommunityEngagement": {
+    "createPoll": "Umfrage erstellen",
+    "question": "Frage",
+    "option": "Option {number}",
+    "addOption": "Option hinzufügen",
+    "removeOption": "Letzte Option entfernen",
+    "deadline": "Enddatum und Uhrzeit (optional)",
+    "publishPoll": "Umfrage veröffentlichen",
+    "closed": "Umfrage geschlossen",
+    "poll": "Umfrage",
+    "closesOn": "Geplantes Ende: {date}",
+    "votes": "{count, plural, one {# Stimme} other {# Stimmen}}",
+    "vote": "Abstimmen",
+    "changeVote": "Stimme ändern",
+    "closePoll": "Umfrage schließen",
+    "confirmClose": "Umfrage schließen? Die Abstimmung endet sofort.",
+    "pin": "Anheften",
+    "unpin": "Loslösen",
+    "pinned": "Angeheftet",
+    "pinLimit": "Eine Community kann bis zu {count} Beiträge anheften."
+  },
   "CommunityWall": {
         "title": "Community-Pinnwand",
         "loading": "Wird geladen…",

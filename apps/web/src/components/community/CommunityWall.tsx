@@ -4,10 +4,12 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { useFormatter, useTranslations } from "next-intl";
 import axios from "axios";
 import { Heart, UserRound } from "lucide-react";
-import type { CommunityComment, CommunityContentReport, CommunityPost, MembershipRequest } from "@ndrs92/contracts";
+import { COMMUNITY_PIN_LIMIT, type CommunityPoll, type CommunityComment, type CommunityContentReport, type CommunityPost, type MembershipRequest } from "@ndrs92/contracts";
 import { Button } from "@/components/ui/primitives/Button";
 import { Link } from "@/i18n/navigation";
 import { reportReasons, wallApi, type Reaction } from "@/features/communities/community-wall.api";
+
+import { PollBallot, PollComposer } from "./CommunityPoll";
 
 const fieldStyle = "w-full rounded-lg border border-veci-divider bg-veci-canvas p-3 text-veci-text";
 const cardStyle = "space-y-3 rounded-xl border border-veci-divider bg-veci-surface p-4";
@@ -53,7 +55,12 @@ function MemberFeed({ communityId, userId, manager, onError }: {
     communityId: string; userId: string; manager: boolean; onError: RecheckAccess;
 }) {
     const t = useTranslations("CommunityWall");
+    const engagement = useTranslations("CommunityEngagement");
     const [posts, setPosts] = useState<CommunityPost[]>();
+    const [pinned, setPinned] = useState<CommunityPost[]>();
+    const [polls, setPolls] = useState<Record<string, CommunityPoll>>({});
+    const [pollComposer, setPollComposer] = useState(false);
+    const [pinLimit, setPinLimit] = useState(false);
     const [reactions, setReactions] = useState<Record<string, Reaction>>({});
     const [nextCursor, setNextCursor] = useState<string>();
     const [reportsOpen, setReportsOpen] = useState(false);
@@ -65,6 +72,7 @@ function MemberFeed({ communityId, userId, manager, onError }: {
     const read = useAction(onError);
     const write = useAction(onError);
     const request = useRef<AbortController | null>(null);
+    const refresh = useCallback(() => setRetry(value => value + 1), []);
     useEffect(() => () => request.current?.abort(), []);
 
     useEffect(() => {
@@ -72,6 +80,8 @@ function MemberFeed({ communityId, userId, manager, onError }: {
         wallApi.list(communityId, undefined, controller.signal).then(page => {
             if (controller.signal.aborted) return;
             setPosts(page.items);
+            setPinned(page.pinned);
+            setPolls(page.polls ?? {});
             setReactions(page.reactions ?? {});
             setCanReact(page.reactions !== undefined);
             setNextCursor(page.nextCursor);
@@ -90,7 +100,9 @@ function MemberFeed({ communityId, userId, manager, onError }: {
             try {
                 const page = await wallApi.list(communityId, cursor, controller.signal);
                 if (controller.signal.aborted) return;
-                setPosts(current => cursor ? [...(current ?? []), ...page.items] : page.items);
+                setPosts(current => Array.from(new Map([...(current ?? []), ...page.items].map(post => [post.id, post])).values()));
+                setPinned(page.pinned);
+                setPolls(current => ({ ...current, ...page.polls }));
                 setReactions(current => ({ ...current, ...page.reactions }));
                 setNextCursor(page.nextCursor);
             } catch (error) {
@@ -99,12 +111,30 @@ function MemberFeed({ communityId, userId, manager, onError }: {
         });
     }
 
+    function updatePost(updated: CommunityPost) {
+        setPosts(current => current?.map(item => item.id === updated.id ? updated : item));
+        setPinned(current => current?.map(item => item.id === updated.id ? updated : item));
+    }
+
+    function removePost(id: string) {
+        setPosts(current => current?.filter(item => item.id !== id));
+        setPinned(current => current?.filter(item => item.id !== id));
+    }
+
+    const orderedPosts = posts && [...(pinned ?? []), ...posts.filter(post => !pinned?.some(item => item.id === post.id))];
     return <div className="space-y-4">
         <h2 className="text-xl font-semibold">{t("title")}</h2>
+        {manager && pinned && <Button variant="secondary" aria-expanded={pollComposer} onClick={() => setPollComposer(!pollComposer)}>{engagement("createPoll")}</Button>}
+        {manager && pollComposer && <PollComposer busy={write.busy || read.busy} onCreate={poll => write.run(async () => {
+            await wallApi.createPoll(communityId, poll);
+            setPollComposer(false);
+            refresh();
+        })} />}
+        {pinLimit && <p role="alert">{engagement("pinLimit", { count: COMMUNITY_PIN_LIMIT })}</p>}
         {manager && <Button variant="secondary" aria-expanded={reportsOpen} onClick={() => setReportsOpen(!reportsOpen)}>{t("reports")}</Button>}
         {reportsOpen && <Reports key={reportVersion} communityId={communityId} onError={onError}
             onModerated={(type, id) => {
-                if (type === "post") setPosts(current => current?.filter(post => post.id !== id));
+                if (type === "post") removePost(id);
                 else setReportVersion(value => value + 1);
             }} />}
         {posts && <div ref={composer}><TextForm label={t("newPost")} submitLabel={t("publish")} maxLength={10000} busy={write.busy || read.busy}
@@ -121,11 +151,23 @@ function MemberFeed({ communityId, userId, manager, onError }: {
         }}>{t("retry")}</Button></>}
         {((!posts && !initialError) || read.busy) && <p role="status">{t("loading")}</p>}
         {read.failed && <p role="alert">{t("loadError")}</p>}
-        {posts?.length === 0 && <p>{t("empty")}</p>}
-        {posts?.map(post => <WallPost key={post.id + ":" + reportVersion} post={post} manager={manager} own={post.authorId === userId}
+        {orderedPosts?.length === 0 && <p>{t("empty")}</p>}
+        {orderedPosts?.map(post => <WallPost key={post.id + ":" + reportVersion} post={post} manager={manager} own={post.authorId === userId}
             onError={onError} reaction={reactions[post.id]} onReaction={value => setReactions(current => ({ ...current, [post.id]: value }))}
-            onUpdate={updated => setPosts(current => current?.map(item => item.id === updated.id ? updated : item))}
-            onRemove={() => setPosts(current => current?.filter(item => item.id !== post.id))}
+            onUpdate={updatePost} onRemove={() => removePost(post.id)}
+            poll={polls[post.id]} pinned={pinned?.some(item => item.id === post.id)} onDeadline={refresh}
+            onPollUpdate={poll => setPolls(current => ({ ...current, [post.id]: poll }))}
+            onPin={manager && pinned ? isPinned => write.run(async () => {
+                setPinLimit(false);
+                try {
+                    await wallApi.pin(communityId, post.id, isPinned);
+                    refresh();
+                } catch (error) {
+                    if (axios.isAxiosError(error) && error.response?.data?.code === "PIN_LIMIT_REACHED") setPinLimit(true);
+                    else throw error;
+                }
+            }) : undefined}
+            pinBusy={write.busy || read.busy}
             onReport={() => { if (reportsOpen) setReportVersion(value => value + 1); }} />)}
         {nextCursor && <Button variant="secondary" disabled={read.busy || write.busy} onClick={() => load(nextCursor)}>
             {read.failed ? t("retry") : t("morePosts")}
@@ -168,12 +210,15 @@ function Author({ author, createdAt }: Pick<CommunityPost, "author" | "createdAt
     </header>;
 }
 
-function WallPost({ post, manager, own, reaction, onReaction, onUpdate, onRemove, onError, onReport }: {
+function WallPost({ post, manager, own, reaction, onReaction, onUpdate, onRemove, onError, onReport, poll, pinned, onPin, pinBusy, onPollUpdate, onDeadline }: {
     post: CommunityPost; manager: boolean; own: boolean; reaction?: Reaction;
     onReaction: (value: Reaction) => void; onUpdate: (post: CommunityPost) => void;
     onRemove: () => void; onError: RecheckAccess; onReport: () => void;
+    poll?: CommunityPoll; pinned?: boolean; onPin?: (pinned: boolean) => Promise<void>; pinBusy: boolean;
+    onPollUpdate: (poll: CommunityPoll) => void; onDeadline: () => void;
 }) {
     const t = useTranslations("CommunityWall");
+    const engagement = useTranslations("CommunityEngagement");
     const action = useAction(onError);
     const [editing, setEditing] = useState(false);
     const [comments, setComments] = useState(false);
@@ -187,6 +232,7 @@ function WallPost({ post, manager, own, reaction, onReaction, onUpdate, onRemove
     }
     return <article className={cardStyle}>
         <Author author={post.author} createdAt={post.createdAt} />
+        {pinned && <p className="text-sm font-semibold text-veci-action">{engagement("pinned")}</p>}
         {post.type === "announcement" && <p className="text-sm font-semibold text-veci-action">{t("announcement")}</p>}
         {editing ? <TextForm label={t("editPost")} submitLabel={t("save")} maxLength={10000} initial={post.text}
             busy={action.busy} failed={action.failed} onSubmit={text => action.run(async () => {
@@ -195,13 +241,30 @@ function WallPost({ post, manager, own, reaction, onReaction, onUpdate, onRemove
             })}>
             <Button variant="secondary" disabled={action.busy} onClick={() => setEditing(false)}>{t("cancel")}</Button>
         </TextForm> : <p className="whitespace-pre-wrap break-words">{post.text}</p>}
+        {poll && <PollBallot poll={poll} manager={manager} busy={action.busy} onDeadline={onDeadline}
+            onVote={option => action.run(async () => {
+                try {
+                    onPollUpdate(await wallApi.vote(id, post.id, option));
+                } catch (error) {
+                    if (axios.isAxiosError(error) && error.response?.data?.code === "POLL_CLOSED") onDeadline();
+                    else throw error;
+                }
+            })}
+            onClose={() => {
+                if (window.confirm(engagement("confirmClose"))) {
+                    void action.run(async () => onPollUpdate(await wallApi.closePoll(id, post.id)));
+                }
+            }} />}
         <div className="flex flex-wrap items-center gap-2">
+            {onPin && <Button variant="secondary" disabled={pinBusy || action.busy} onClick={() => onPin(!pinned)}>
+                {engagement(pinned ? "unpin" : "pin")}
+            </Button>}
             {reaction && <Button variant={reaction.liked ? "primary" : "secondary"} disabled={action.busy} aria-pressed={reaction.liked}
                 onClick={() => action.run(async () => onReaction(await wallApi.like(id, post.id, !reaction.liked)))}>
                 <Heart aria-hidden="true" size={16} /> {t("likes", { count: reaction.count })}
             </Button>}
             <Button variant="secondary" aria-expanded={comments} onClick={() => setComments(!comments)}>{t("comments")}</Button>
-            {own && !editing && (post.type !== "announcement" || manager) && <Button variant="ghost" onClick={() => setEditing(true)}>{t("edit")}</Button>}
+            {own && !poll && !editing && (post.type !== "announcement" || manager) && <Button variant="ghost" onClick={() => setEditing(true)}>{t("edit")}</Button>}
             {(own || manager) && <Button variant="ghost" disabled={action.busy} onClick={remove}>{t("remove")}</Button>}
         </div>
         {!editing && action.failed && <p role="alert">{t("actionError")}</p>}

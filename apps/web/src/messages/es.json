@@ -1,4 +1,25 @@
 {
+  "CommunityEngagement": {
+    "createPoll": "Crear encuesta",
+    "question": "Pregunta",
+    "option": "Opción {number}",
+    "addOption": "Agregar opción",
+    "removeOption": "Quitar última opción",
+    "deadline": "Fecha y hora de cierre (opcional)",
+    "publishPoll": "Publicar encuesta",
+    "closed": "Encuesta cerrada",
+    "poll": "Encuesta",
+    "closesOn": "Cierre programado: {date}",
+    "votes": "{count, plural, one {# voto} other {# votos}}",
+    "vote": "Votar",
+    "changeVote": "Cambiar voto",
+    "closePoll": "Cerrar encuesta",
+    "confirmClose": "¿Cerrar la encuesta? La votación terminará de inmediato.",
+    "pin": "Fijar",
+    "unpin": "Desfijar",
+    "pinned": "Fijada",
+    "pinLimit": "Una comunidad puede fijar hasta {count} publicaciones."
+  },
   "CommunityWall": {
         "title": "Muro de la comunidad",
         "loading": "Cargando…",

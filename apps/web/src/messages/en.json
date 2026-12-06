@@ -1,4 +1,25 @@
 {
+  "CommunityEngagement": {
+    "createPoll": "Create poll",
+    "question": "Question",
+    "option": "Option {number}",
+    "addOption": "Add option",
+    "removeOption": "Remove last option",
+    "deadline": "Closing date and time (optional)",
+    "publishPoll": "Publish poll",
+    "closed": "Poll closed",
+    "poll": "Poll",
+    "closesOn": "Scheduled close: {date}",
+    "votes": "{count, plural, one {# vote} other {# votes}}",
+    "vote": "Vote",
+    "changeVote": "Change vote",
+    "closePoll": "Close poll",
+    "confirmClose": "Close this poll? Voting will end immediately.",
+    "pin": "Pin",
+    "unpin": "Unpin",
+    "pinned": "Pinned",
+    "pinLimit": "A Community can pin up to {count} publications."
+  },
   "CommunityWall": {
         "title": "Community Wall",
         "loading": "Loading…",
