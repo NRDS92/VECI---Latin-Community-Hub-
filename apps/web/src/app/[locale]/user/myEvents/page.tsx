@@ -1,6 +1,6 @@
-import MyEvents from "../../../../components/account/favorites/MyEvents";
-import MyBusinesses from "../../../../components/account/favorites/MyEvents"
+import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import MyEvents from "@/components/account/favorites/MyEvents";
 
-export default function page() {
-    return  <MyEvents />;
+export default function MyEventsPage() {
+    return <ProtectedRoute><MyEvents /></ProtectedRoute>;
 }

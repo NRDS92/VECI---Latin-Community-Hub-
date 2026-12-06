@@ -19,6 +19,8 @@ router.get(
     eventsController.getMyEvents
 );
 
+router.get("/me/manageable", authMiddleware, eventsController.getManageableEvents);
+
 router.get(
     "/organizers",
     authMiddleware,

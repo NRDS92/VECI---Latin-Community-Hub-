@@ -1270,7 +1270,7 @@ export default function Navbar() {
                                         type="button"
                                         onClick={() =>
                                             handleUserNavigation(
-                                                "/my-events"
+                                                "/user/myEvents"
                                             )
                                         }
                                         className="

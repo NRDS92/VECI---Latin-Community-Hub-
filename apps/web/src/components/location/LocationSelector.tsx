@@ -24,7 +24,7 @@ disabled?: boolean;
 compact?: boolean;
 showMap?: boolean;
 matches?: (location: LocationData) => boolean;
-labels?: { search: string; empty: string; failed: string };
+labels?: { search: string; empty: string; failed: string; selected?: string; change?: string; mapEmpty?: string };
 }
 
 export default function LocationSelector({
@@ -196,7 +196,7 @@ return (
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-sm font-medium text-veci-muted">
-              {compact ? "Ciudad seleccionada" : "Selected location"}
+              {labels?.selected ?? (compact ? "Ciudad seleccionada" : "Selected location")}
             </p>
 
             <p className="mt-1 font-semibold text-veci-text">
@@ -223,7 +223,7 @@ return (
             disabled={disabled}
             className="shrink-0 rounded-lg px-3 py-2 text-sm font-medium text-veci-muted transition hover:bg-veci-surface hover:text-veci-text disabled:opacity-50"
           >
-            {compact ? "Cambiar" : "Change"}
+            {labels?.change ?? (compact ? "Cambiar" : "Change")}
           </button>
         </div>
       </div>
@@ -251,12 +251,10 @@ return (
           </div>
 
           <p className="font-medium text-veci-text">
-            Select a location
+            {labels?.mapEmpty ?? "Select a location"}
           </p>
 
-          <p className="mt-1 text-sm text-veci-muted">
-            Search for a city or address above.
-          </p>
+          {!labels?.mapEmpty && <p className="mt-1 text-sm text-veci-muted">Search for a city or address above.</p>}
         </div>
       </div>
     </div>

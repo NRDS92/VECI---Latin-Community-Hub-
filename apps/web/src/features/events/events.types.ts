@@ -19,44 +19,6 @@ export interface EventLink {
     url: string;
 }
 
-export interface CreateEventRequest {
-    title: string;
-
-    description?: string;
-
-    eventType: EventType;
-
-    category: EventCategory;
-
-    cityId: string;
-
-    images: string[];
-
-    address: string;
-
-    latitude: number;
-
-    longitude: number;
-
-    businessId?: string;
-
-    dateStart: string;
-
-    dateEnd?: string;
-
-    price?: EventPrice;
-
-    links?: EventLink[];
-
-    contact?: {
-        website?: string;
-        instagram?: string;
-        whatsapp?: string;
-    };
-
-    goodToKnow?: string[];
-}
-
 export interface Event {
     _id: string;
 
@@ -119,4 +81,11 @@ export interface Event {
     createdAt: string;
 
     updatedAt: string;
+}
+export interface ManagedEvent extends Event {
+    slug?: string;
+    publicSlug?: string;
+    organizer?: { type: "business" | "community"; id: string; name?: string };
+    publicationStatus?: "PUBLISHED" | "UNPUBLISHED" | "ARCHIVED";
+    stats?: { views: number; attendees: number };
 }
