@@ -27,6 +27,10 @@ router.patch("/v2/:communityId", controller.updateFoundation);
 router.get("/v2/:communityId/owner", controller.ownerFoundation);
 
 router.get("/me", controller.mine);
+const limitInteractionNotifications = createAccountRateLimiter("community-interaction-inbox", { limit: 60, windowMs: 60_000 });
+router.get("/v2/interaction-notifications", limitInteractionNotifications, controller.listInteractionNotifications);
+router.patch("/v2/interaction-notifications/read-all", limitInteractionNotifications, controller.markAllInteractionNotificationsRead);
+router.patch("/v2/interaction-notifications/:notificationId/read", limitInteractionNotifications, controller.markInteractionNotificationRead);
 router.get("/notifications", controller.listNotifications);
 router.patch("/notifications/:notificationId/read", controller.markNotificationRead);
 router.post("/", controller.create);

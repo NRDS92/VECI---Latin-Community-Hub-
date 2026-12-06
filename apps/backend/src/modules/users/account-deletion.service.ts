@@ -65,11 +65,11 @@ export const deleteAccountWithReferences = async (userId: string) => {
       // Keep replies from other members attached to a redacted, hidden post.
       await CommunityPost.updateMany(
         { authorId: user._id },
-        { $set: { status: "removed", text: "[deleted]", images: [] }, $unset: { authorId: 1, pinnedAt: 1, pollOptions: 1, pollClosesAt: 1, pollClosedAt: 1 } },
+        { $set: { status: "removed", text: "[deleted]", images: [] }, $unset: { authorId: 1, pinnedAt: 1, pollOptions: 1, pollClosesAt: 1, pollClosedAt: 1, pollClosedBy: 1, notifyPollCreated: 1 } },
         { session },
       );
       await CommunityNotification.deleteMany({
-        $or: [{ userId }, { eventKey: { $in: postIds.map((id) => `announcement:${id}`) } }],
+        $or: [{ userId }, { postId: { $in: postIds } }, { commentId: { $in: comments.map(({ _id }) => _id) } }, { eventKey: { $in: postIds.map((id) => `announcement:${id}`) } }],
       }, { session });
 
       const participation = await EventAnalytics.find({ userId }).select("eventId action").session(session).lean();
