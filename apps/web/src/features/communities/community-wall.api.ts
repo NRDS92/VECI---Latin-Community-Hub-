@@ -2,6 +2,7 @@ import {
     CommunityCommentSchema, CommunityContentReportSchema, CommunityPostSchema,
     CreateCommunityCommentSchema, CreateCommunityContentReportSchema, CreateCommunityPostSchema,
     UpdateCommunityPostSchema, type CommunityContentReport,
+    CommunityEngagementPageSchema, CommunityPollSchema, CommunityPollVoteSchema, CreateCommunityPollSchema, type CreateCommunityPoll,
 } from "@ndrs92/contracts";
 import { z } from "zod";
 import api from "@/lib/api";
@@ -11,6 +12,8 @@ export type Reaction = z.infer<typeof reaction>;
 const postPage = z.object({
     items: CommunityPostSchema.array(), nextCursor: z.string().optional(),
     reactions: z.record(z.string(), reaction).optional(),
+    pinned: CommunityEngagementPageSchema.shape.pinned.optional(),
+    polls: CommunityEngagementPageSchema.shape.polls.optional(),
 });
 const commentPage = z.object({ items: CommunityCommentSchema.array(), nextCursor: z.string().optional() });
 const reportPage = z.object({
@@ -27,8 +30,29 @@ export const reportReasons = CreateCommunityContentReportSchema.shape.reason.opt
 
 export const wallApi = {
     async list(id: string, cursor?: string, signal?: AbortSignal) {
-        const { data } = await api.get(posts(id), { params: { cursor, view: "wall" }, signal });
+        const { data } = await api.get(posts(id), { params: { cursor, view: "engagement" }, signal });
+        if ("pinned" in data.data) return CommunityEngagementPageSchema.parse(data.data);
+        if (data.data.reactions === undefined) {
+            const legacy = await api.get(posts(id), { params: { cursor, view: "wall" }, signal });
+            return postPage.parse(legacy.data.data);
+        }
         return postPage.parse(data.data);
+    },
+    async pin(id: string, postId: string, pinned: boolean) {
+        const path = post(id, postId) + "/pin";
+        if (pinned) await api.put(path);
+        else await api.delete(path);
+    },
+    async createPoll(id: string, input: CreateCommunityPoll) {
+        await api.post(root(id) + "/polls", CreateCommunityPollSchema.parse(input));
+    },
+    async vote(id: string, postId: string, option: number) {
+        const { data } = await api.put(root(id) + "/polls/" + encodeURIComponent(postId) + "/vote", CommunityPollVoteSchema.parse({ option }));
+        return CommunityPollSchema.parse(data.data);
+    },
+    async closePoll(id: string, postId: string) {
+        const { data } = await api.post(root(id) + "/polls/" + encodeURIComponent(postId) + "/close");
+        return CommunityPollSchema.parse(data.data);
     },
     async create(id: string, text: string, type: "post" | "announcement") {
         const { data } = await api.post(posts(id), CreateCommunityPostSchema.parse({ text, type }));

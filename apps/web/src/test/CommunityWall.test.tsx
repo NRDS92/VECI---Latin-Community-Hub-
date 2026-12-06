@@ -7,6 +7,7 @@ import messages from "@/messages/en.json";
 
 const api = vi.hoisted(() => ({
     list: vi.fn(), create: vi.fn(), edit: vi.fn(), remove: vi.fn(), like: vi.fn(),
+    vote: vi.fn(), pin: vi.fn(), createPoll: vi.fn(), closePoll: vi.fn(),
     comments: vi.fn(), comment: vi.fn(), report: vi.fn(), reports: vi.fn(), resolve: vi.fn(), moderate: vi.fn(),
 }));
 vi.mock("@/features/communities/community-wall.api", () => ({ wallApi: api, reportReasons: ["spam"] }));
@@ -60,6 +61,25 @@ it("loads more posts and updates publications, likes and comments without a relo
     expect(await screen.findByText("New comment")).toBeVisible();
     expect(api.like).toHaveBeenCalledWith("club", "p1", true);
     expect(api.comment).toHaveBeenCalledWith("club", "p1", "New comment");
+});
+
+it("renders pinned polls ahead of older page items and updates the member ballot", async () => {
+    const poll = { ...post, id: "poll", text: "When should we meet?" };
+    const ballot = { options: ["Monday", "Friday"], closed: false };
+    api.list.mockResolvedValueOnce({ items: [post], pinned: [poll], polls: { poll: ballot }, nextCursor: post.id })
+        .mockResolvedValueOnce({ items: [post], pinned: [poll], polls: { poll: ballot } });
+    api.vote.mockResolvedValue({ ...ballot, myVote: 1, results: [0, 1] });
+    show("active");
+    expect(await screen.findByText("Pinned")).toBeVisible();
+    expect(screen.getAllByRole("article")[0]).toHaveTextContent(poll.text);
+    expect(screen.queryByRole("button", { name: "Create poll" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Load more posts" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Load more posts" })).not.toBeInTheDocument());
+    expect(screen.getAllByRole("article")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("radio", { name: "Friday" }));
+    fireEvent.click(screen.getByRole("button", { name: "Vote" }));
+    expect(await screen.findByText("1 vote")).toBeVisible();
+    expect(api.vote).toHaveBeenCalledWith("club", "poll", 1);
 });
 
 it("lets managers publish announcements and moderate reported text using the existing actions", async () => {
