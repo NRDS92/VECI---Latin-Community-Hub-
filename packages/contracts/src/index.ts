@@ -263,6 +263,11 @@ export type {
 } from "./community/community-lifecycle.schema.js";
 
 export {
+  COMMUNITY_PIN_LIMIT, CreateCommunityPollSchema, CommunityPollSchema, CommunityPollVoteSchema, CommunityEngagementPageSchema,
+  type CreateCommunityPoll, type CommunityPoll,
+} from "./community/community-engagement.schema.js";
+
+export {
   CommunityPostVisibilitySchema,
   CommunityPublicPublishingPermissionSchema,
   CommunityPostApprovalPolicySchema,

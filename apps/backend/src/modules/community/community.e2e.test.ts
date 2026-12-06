@@ -7,6 +7,7 @@ import { fork } from "node:child_process";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
 import {
+  CommunityEngagementPageSchema,
   COMMUNITY_DISCOVER_P7_MEDIA_TYPE,
   COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE,
   CommunityDiscoverImageResponseSchema,
@@ -28,7 +29,7 @@ import { EventAnalytics } from "../event-analitycs/eventAnalytics.model";
 import { Event } from "../events/event.model";
 import { Business } from "../business/business.model";
 import { Freelancer } from "../freelancer/freelancer.model";
-import { Community, CommunityComment, CommunityContentReport, CommunityMembership, CommunityNotification, CommunityPost, CommunityPostLike } from "./community.models";
+import { Community, CommunityComment, CommunityContentReport, CommunityMembership, CommunityNotification, CommunityPollVote, CommunityPost, CommunityPostLike } from "./community.models";
 import { CommunityLifecycleRequest } from "./community-lifecycle.model";
 import { Publication } from "../../shared/public-content/publication/publication.model";
 import { createCommunityPost, notifyCommunityEventPublished, resolveContentReport } from "./community.forum.service";
@@ -126,7 +127,7 @@ beforeAll(async () => {
   replSet = await MongoMemoryReplSet.create({ replSet: { count: 1 }, instanceOpts: [{ args: ["--noscripting"] }] });
   await mongoose.connect(replSet.getUri(), { dbName: "veci_community_e2e" });
   await Promise.all([
-    User.init(), Business.init(), Freelancer.init(), Community.init(), CommunityMembership.init(), CommunityPost.init(), CommunityPostLike.init(), CommunityComment.init(),
+    User.init(), Business.init(), Freelancer.init(), Community.init(), CommunityMembership.init(), CommunityPost.init(), CommunityPostLike.init(), CommunityPollVote.init(), CommunityComment.init(),
     CommunityLifecycleRequest.init(), CommunityNotification.init(), Event.init(), EventAnalytics.init(), Publication.init(),
   ]);
   server = app.listen(0, "127.0.0.1");
@@ -144,7 +145,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await Promise.all([
     User.deleteMany({}), Community.deleteMany({}), CommunityMembership.deleteMany({}), Freelancer.deleteMany({}),
-    CommunityPost.deleteMany({}), CommunityPostLike.deleteMany({}), CommunityComment.deleteMany({}), CommunityContentReport.deleteMany({}), CommunityNotification.deleteMany({}),
+    CommunityPost.deleteMany({}), CommunityPostLike.deleteMany({}), CommunityPollVote.deleteMany({}), CommunityComment.deleteMany({}), CommunityContentReport.deleteMany({}), CommunityNotification.deleteMany({}),
     CommunityLifecycleRequest.deleteMany({}), Event.deleteMany({}), EventAnalytics.deleteMany({}), Business.deleteMany({}), Publication.deleteMany({}),
   ]);
 });
@@ -224,6 +225,85 @@ it("keeps the text Wall private and enforces publication, reaction, comment and 
   expect((await request("GET", base + "/posts?view=wall", owner.token)).status).toBe(404);
   expect((await request("GET", postPath + "/comments", owner.token)).status).toBe(404);
   expect((await request("PUT", postPath + "/like", owner.token)).status).toBe(404);
+});
+
+it("serializes pins, keeps them separate from page items, and hides moderated pins", async () => {
+  const owner = await newUser();
+  const platform = await newUser("admin");
+  const member = await newUser();
+  const { id } = await createCommunity(owner, "open");
+  await approveCommunity(platform, id);
+  const base = `/communities/${id}`;
+  await request("POST", base + "/membership", member.token);
+  const ids = [];
+  for (let i = 0; i < 6; i++) {
+    ids.push(data<{ id: string }>(await request("POST", base + "/posts", owner.token, { text: `Post ${i}` })).id);
+  }
+  const pin = (id: string) => base + "/posts/" + id + "/pin";
+  expect((await request("PUT", pin(ids[0]), member.token)).status).toBe(403);
+  const results = await Promise.all(ids.slice(0, 4).map(id => request("PUT", pin(id), owner.token)));
+  expect(results.map(response => response.status).sort()).toEqual([200, 200, 200, 409]);
+  expect(results.find(response => response.status === 409)?.body.code).toBe("PIN_LIMIT_REACHED");
+  const path = base + "/posts?view=engagement&limit=2";
+  const first = CommunityEngagementPageSchema.parse(data(await request("GET", path, member.token)));
+  expect(first.pinned).toHaveLength(3);
+  const second = CommunityEngagementPageSchema.parse(data(await request("GET", path + "&cursor=" + first.nextCursor, member.token)));
+  expect(second.items).toHaveLength(1);
+  expect(new Set([...first.pinned, ...first.items, ...second.items].map(post => post.id)).size).toBe(6);
+  const hidden = first.pinned[0].id;
+  await request("POST", base + "/moderate-content", owner.token, { targetType: "post", targetId: hidden, status: "hidden" });
+  expect((await request("PUT", pin(hidden), owner.token)).status).toBe(404);
+  expect((await request("PUT", pin(first.items[0].id), owner.token)).status).toBe(200);
+  expect((await request("DELETE", pin(first.pinned[1].id), owner.token)).status).toBe(200);
+  const current = CommunityEngagementPageSchema.parse(data(await request("GET", path, owner.token)));
+  expect(current.pinned.map(post => post.id)).not.toContain(hidden);
+  expect(current.pinned).toHaveLength(2);
+});
+
+it("supports private pinnable polls with one replaceable ballot and gated aggregate results", async () => {
+  const owner = await newUser();
+  const platform = await newUser("admin");
+  const member = await newUser();
+  const guest = await newUser();
+  const { id } = await createCommunity(owner, "open");
+  await approveCommunity(platform, id);
+  const base = `/communities/${id}`;
+  const create = base + "/polls";
+  const view = base + "/posts?view=engagement";
+  const input = { question: "Which date?", options: ["Monday", "Friday"] };
+  await request("POST", base + "/membership", member.token);
+  expect((await request("POST", create, member.token, input)).status).toBe(403);
+  expect((await request("POST", create, owner.token, { ...input, options: ["Only one"] })).status).toBe(400);
+  const created = await request("POST", create, owner.token, input);
+  expect(created.status).toBe(201);
+  const poll = data<{ id: string }>(created).id;
+  const vote = create + "/" + poll + "/vote";
+  const close = create + "/" + poll + "/close";
+  expect((await request("PUT", base + "/posts/" + poll + "/pin", owner.token)).status).toBe(200);
+  expect((await request("GET", view)).status).toBe(401);
+  expect((await request("GET", view, guest.token)).status).toBe(403);
+  expect((await request("PUT", vote, guest.token, { option: 0 })).status).toBe(403);
+  expect((await request("PUT", vote, member.token, { option: 2 })).status).toBe(400);
+  expect(CommunityEngagementPageSchema.parse(data(await request("GET", view, member.token))).polls[poll])
+    .toEqual({ options: input.options, closed: false });
+  expect(data(await request("PUT", vote, member.token, { option: 0 }))).toMatchObject({ myVote: 0, results: [1, 0] });
+  expect(data(await request("PUT", vote, member.token, { option: 1 }))).toMatchObject({ myVote: 1, results: [0, 1] });
+  expect(await CommunityPollVote.countDocuments({ postId: poll })).toBe(1);
+  expect(CommunityEngagementPageSchema.parse(data(await request("GET", view, owner.token))).polls[poll]).not.toHaveProperty("results");
+  expect(data(await request("GET", base + "/posts", member.token))).toEqual({ items: [] });
+  expect((await request("POST", close, member.token)).status).toBe(403);
+  expect(data(await request("POST", close, owner.token))).toEqual({ options: input.options, closed: true, results: [0, 1] });
+  expect((await request("PUT", vote, member.token, { option: 0 })).body.code).toBe("POLL_CLOSED");
+
+  const timed = await request("POST", create, owner.token, { ...input, closesAt: new Date(Date.now() + 60_000).toISOString() });
+  expect(timed.status).toBe(201);
+  const timedId = data<{ id: string }>(timed).id;
+  await CommunityPost.updateOne({ _id: timedId }, { $set: { pollClosesAt: new Date(Date.now() - 1) } });
+  expect((await request("PUT", create + "/" + timedId + "/vote", member.token, { option: 0 })).body.code).toBe("POLL_CLOSED");
+  expect(CommunityEngagementPageSchema.parse(data(await request("GET", view, member.token))).polls[timedId])
+    .toMatchObject({ closed: true, results: [0, 0] });
+  await request("PATCH", base + "/membership/" + member.id, owner.token, { action: "ban" });
+  expect((await request("GET", view, member.token)).status).toBe(403);
 });
 
 const lifecycleFixture = async () => {

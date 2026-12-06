@@ -157,6 +157,10 @@ export interface ICommunityPost extends Document {
   type: "post" | "announcement";
   text: string;
   images: string[];
+  pinnedAt?: Date;
+  pollOptions?: string[];
+  pollClosesAt?: Date;
+  pollClosedAt?: Date;
   status: "active" | "hidden" | "removed";
   createdAt: Date;
   updatedAt: Date;
@@ -167,9 +171,14 @@ const postSchema = new Schema<ICommunityPost>({
   type: { type: String, enum: ["post", "announcement"], required: true },
   text: { type: String, required: true, maxlength: 10000 },
   images: { type: [String], default: [] },
+  pinnedAt: Date,
+  pollOptions: { type: [String], default: undefined },
+  pollClosesAt: Date,
+  pollClosedAt: Date,
   status: { type: String, enum: ["active", "hidden", "removed"], default: "active", required: true },
 }, { timestamps: true, strict: "throw" });
 postSchema.index({ communityId: 1, status: 1, createdAt: -1, _id: -1 });
+postSchema.index({ communityId: 1, status: 1, pinnedAt: -1, _id: -1 }, { partialFilterExpression: { pinnedAt: { $exists: true } } });
 postSchema.index({ authorId: 1, createdAt: -1 });
 export const CommunityPost = (mongoose.models.CommunityPost as mongoose.Model<ICommunityPost> | undefined)
   ?? model<ICommunityPost>("CommunityPost", postSchema);
@@ -181,6 +190,15 @@ const postLikeSchema = new Schema({
   userId: { type: Schema.Types.ObjectId, required: true, index: true },
 }, { strict: "throw" });
 export const CommunityPostLike = model("CommunityPostLike", postLikeSchema);
+
+const postVoteSchema = new Schema({
+  // Deterministic primary key enforces one ballot per member and poll.
+  _id: { type: String, required: true },
+  postId: { type: Schema.Types.ObjectId, required: true, index: true },
+  userId: { type: Schema.Types.ObjectId, required: true, index: true },
+  option: { type: Number, required: true },
+}, { strict: "throw" });
+export const CommunityPollVote = model("CommunityPollVote", postVoteSchema);
 
 export interface ICommunityComment extends Document {
   communityId: mongoose.Types.ObjectId;

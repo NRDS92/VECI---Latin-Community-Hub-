@@ -46,6 +46,11 @@ router.patch("/:communityId/posts/:postId", limitWallWrites, controller.updatePo
 router.delete("/:communityId/posts/:postId", controller.deletePost);
 router.put("/:communityId/posts/:postId/like", limitWallWrites, controller.likePost);
 router.delete("/:communityId/posts/:postId/like", limitWallWrites, controller.unlikePost);
+router.put("/:communityId/posts/:postId/pin", limitWallWrites, controller.pinPost);
+router.delete("/:communityId/posts/:postId/pin", limitWallWrites, controller.unpinPost);
+router.post("/:communityId/polls", limitWallWrites, controller.createPoll);
+router.put("/:communityId/polls/:postId/vote", limitWallWrites, controller.voteInPoll);
+router.post("/:communityId/polls/:postId/close", limitWallWrites, controller.closePoll);
 router.get("/:communityId/posts/:postId/comments", controller.listComments);
 router.post("/:communityId/posts/:postId/comments", limitWallWrites, controller.createComment);
 router.post("/:communityId/reports", limitReports, controller.reportContent);
