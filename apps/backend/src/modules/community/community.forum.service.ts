@@ -2,7 +2,7 @@ import { tryLockActiveAccount, withAccountTransaction } from "../users/active-ac
 import mongoose from "mongoose";
 import { CommunityCommentSchema, CommunityContentReportSchema, CommunityNotificationSchema, CommunityPostSchema, CreateCommunityCommentSchema, CreateCommunityContentReportSchema, CreateCommunityPostSchema, UpdateCommunityPostSchema } from "@ndrs92/contracts";
 import { AppError } from "../../shared/errors/AppError";
-import { CommunityComment, CommunityContentReport, CommunityMembership, CommunityNotification, CommunityPost } from "./community.models";
+import { CommunityComment, CommunityContentReport, CommunityMembership, CommunityNotification, CommunityPost, CommunityPostLike } from "./community.models";
 import { requireManager, requireManagerForWrite, requireMembership } from "./community.service";
 
 const objectId = (value: string, kind: string) => {
@@ -29,7 +29,7 @@ type ContentDocument = {
 const postDto = (post: ContentDocument) => CommunityPostSchema.parse({
   id: String(post._id), communityId: String(post.communityId), authorId: String((post.authorId as PopulatedContentAuthor)?._id ?? post.authorId),
   author: toAuthor(post.authorId, (post.authorId as PopulatedContentAuthor)?._id ?? post.authorId), type: post.type, text: post.text,
-  images: post.images ?? [], createdAt: post.createdAt.toISOString(), updatedAt: post.updatedAt.toISOString(),
+  images: [], createdAt: post.createdAt.toISOString(), updatedAt: post.updatedAt.toISOString(),
 });
 const commentDto = (comment: ContentDocument) => CommunityCommentSchema.parse({
   id: String(comment._id), communityId: String(comment.communityId), postId: String(comment.postId),
@@ -77,7 +77,38 @@ const fanOutNotifications = async (
   }
 };
 
-export const listCommunityPosts = async (communityId: string, userId: string, cursor?: string, limit = 20) => {
+const postReactions = async (postIds: mongoose.Types.ObjectId[], actor: mongoose.Types.ObjectId, session?: mongoose.ClientSession) => {
+  const rows = await CommunityPostLike.aggregate<{ _id: mongoose.Types.ObjectId; count: number; liked: number }>([
+    { $match: { postId: { $in: postIds } } },
+    { $group: { _id: "$postId", count: { $sum: 1 }, liked: { $max: { $cond: [{ $eq: ["$userId", actor] }, 1, 0] } } } },
+  ]).session(session ?? null);
+  const byPost = new Map(rows.map(row => [String(row._id), { count: row.count, liked: Boolean(row.liked) }]));
+  return Object.fromEntries(postIds.map(id => [String(id), byPost.get(String(id)) ?? { count: 0, liked: false }]));
+};
+
+const lockActivePost = async (communityId: mongoose.Types.ObjectId, postId: mongoose.Types.ObjectId, session: mongoose.ClientSession) => {
+  const result = await CommunityPost.updateOne(
+    { _id: postId, communityId, status: "active" }, { $inc: { __v: 1 } }, { session, timestamps: false },
+  );
+  if (!result.matchedCount) throw new AppError("Post not found", 404, "NOT_FOUND");
+};
+
+export const setPostLike = async (communityId: string, postId: string, userId: string, liked: boolean) =>
+  withAccountTransaction(userId, async (session) => {
+    await requireMembership(communityId, userId, session);
+    const post = objectId(postId, "post");
+    const actor = objectId(userId, "user");
+    await lockActivePost(objectId(communityId, "community"), post, session);
+    const _id = `${post}:${actor}`;
+    if (liked) {
+      await CommunityPostLike.updateOne({ _id }, { $setOnInsert: { postId: post, userId: actor } }, { upsert: true, session });
+    } else {
+      await CommunityPostLike.deleteOne({ _id }, { session });
+    }
+    return (await postReactions([post], actor, session))[String(post)]!;
+  });
+
+export const listCommunityPosts = async (communityId: string, userId: string, cursor?: string, limit = 20, wallView = false) => {
   await requireMembership(communityId, userId);
   const safeLimit = Math.max(1, Math.min(50, Math.floor(limit)));
   const query: Record<string, unknown> = { communityId: objectId(communityId, "community"), status: "active" };
@@ -89,11 +120,15 @@ export const listCommunityPosts = async (communityId: string, userId: string, cu
   const posts = await CommunityPost.find(query).sort({ createdAt: -1, _id: -1 }).limit(safeLimit + 1).populate("authorId", "name profileImage");
   const hasMore = posts.length > safeLimit;
   const items = posts.slice(0, safeLimit).map((post) => postDto(post as unknown as ContentDocument));
-  return { items, nextCursor: hasMore ? items.at(-1)?.id : undefined };
+  const page = { items, nextCursor: hasMore ? items.at(-1)?.id : undefined };
+  if (!wallView) return page;
+  const reactions = await postReactions(posts.slice(0, safeLimit).map(post => post._id), objectId(userId, "user"));
+  return { ...page, reactions };
 };
 
 export const createCommunityPost = async (communityId: string, userId: string, input: unknown) => {
   const data = CreateCommunityPostSchema.parse(input);
+  if (data.images.length) throw new AppError("Community attachments are unavailable", 403, "COMMUNITY_MEDIA_UNAVAILABLE");
   const { post, response } = await withAccountTransaction(userId, async (session) => {
     const membership = await requireMembership(communityId, userId, session);
     if (data.type === "announcement" && !["owner", "admin"].includes(membership.role)) {
@@ -120,11 +155,12 @@ export const createCommunityPost = async (communityId: string, userId: string, i
 
 export const updateCommunityPost = async (communityId: string, postId: string, userId: string, input: unknown) => withAccountTransaction(userId, async (session) => {
   const data = UpdateCommunityPostSchema.parse(input);
+  if (data.images?.length) throw new AppError("Community attachments are unavailable", 403, "COMMUNITY_MEDIA_UNAVAILABLE");
   const membership = await requireMembership(communityId, userId, session);
   const post = await CommunityPost.findOne({ _id: objectId(postId, "post"), communityId: objectId(communityId, "community"), status: "active" }).session(session);
   if (!post) throw new AppError("Post not found", 404, "NOT_FOUND");
   if (String(post.authorId) !== userId && !["owner", "admin"].includes(membership.role)) throw new AppError("Cannot modify this post", 403, "FORBIDDEN");
-  if (data.type === "announcement" && !["owner", "admin"].includes(membership.role)) throw new AppError("Only Community Owner/Admin can publish announcements", 403, "FORBIDDEN");
+  if ((post.type === "announcement" || data.type === "announcement") && !["owner", "admin"].includes(membership.role)) throw new AppError("Only Community Owner/Admin can publish announcements", 403, "FORBIDDEN");
   Object.assign(post, data);
   await post.save({ session });
   await post.populate("authorId", "name profileImage");
@@ -159,10 +195,10 @@ export const createCommunityComment = async (communityId: string, postId: string
   const community = objectId(communityId, "community");
   const comment = await withAccountTransaction(userId, async (session) => {
     await requireMembership(communityId, userId, session);
-    const post = await CommunityPost.findOne({ _id: objectId(postId, "post"), communityId: community, status: "active" }).session(session);
-    if (!post) throw new AppError("Post not found", 404, "NOT_FOUND");
+    const post = objectId(postId, "post");
+    await lockActivePost(community, post, session);
     const [comment] = await CommunityComment.create([{
-      communityId: community, postId: post._id, authorId: objectId(userId, "user"), ...data, status: "active",
+      communityId: community, postId: post, authorId: objectId(userId, "user"), ...data, status: "active",
     }], { session });
     return comment;
   });
@@ -178,6 +214,11 @@ export const reportCommunityContent = async (communityId: string, reporterId: st
     const filter = { _id: objectId(data.targetId, "content"), communityId: community, status: "active" as const };
     const update = { $inc: { __v: 1 } };
     const options = { session, timestamps: false };
+    if (data.targetType === "comment") {
+      const comment = await CommunityComment.findOne(filter).select("postId").session(session);
+      if (!comment) throw new AppError("Content not found", 404, "NOT_FOUND");
+      await lockActivePost(community, comment.postId, session);
+    }
     const target = data.targetType === "post"
       ? await CommunityPost.updateOne(filter, update, options)
       : await CommunityComment.updateOne(filter, update, options);
@@ -196,10 +237,28 @@ export const reportCommunityContent = async (communityId: string, reporterId: st
   });
 };
 
-export const listCommunityContentReports = async (communityId: string, actorId: string) => {
+export const listCommunityContentReports = async (communityId: string, actorId: string, wallView = false) => {
   const { community } = await requireManager(communityId, actorId);
+  if (wallView) await requireMembership(communityId, actorId);
   const reports = await CommunityContentReport.find({ communityId: community._id, status: "pending" }).sort({ createdAt: 1 });
-  return reports.map(reportDto);
+  const items = reports.map(reportDto);
+  if (!wallView) return items;
+
+  const filter = { communityId: community._id, status: "active" as const };
+  const idsFor = (type: "post" | "comment") => reports.filter(report => report.targetType === type).map(report => report.targetId);
+  const comments = await CommunityComment.find({ ...filter, _id: { $in: idsFor("comment") } }).select("text postId").lean();
+  const posts = await CommunityPost.find({
+    ...filter, _id: { $in: [...idsFor("post"), ...comments.map(comment => comment.postId)] },
+  }).select("text").lean();
+  const activePosts = new Map(posts.map(post => [String(post._id), post.text]));
+  const activeComments = new Map(comments.filter(comment => activePosts.has(String(comment.postId)))
+    .map(comment => [String(comment._id), comment.text]));
+  const previews: Record<string, string> = {};
+  for (const report of items) {
+    const text = (report.targetType === "post" ? activePosts : activeComments).get(report.targetId);
+    if (text !== undefined) previews[report.id] = text.slice(0, 1000);
+  }
+  return { items, previews };
 };
 
 export const resolveCommunityContentReport = async (communityId: string, reportId: string, actorId: string, status: "resolved" | "dismissed", resolutionNote?: string) =>

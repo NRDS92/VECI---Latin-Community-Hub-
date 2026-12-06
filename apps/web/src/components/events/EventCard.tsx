@@ -8,12 +8,16 @@ import type {
 
 interface EventCardProps {
     event: EventCardEvent;
+    dateLocale?: string;
+    categoryLabel?: string;
     variant?: "featured" | "default" | "compact";
 }
 
 export default function EventCard({
     event,
     variant = "default",
+    dateLocale = "es-DE",
+    categoryLabel,
 }: EventCardProps) {
     const image = event.images?.[0];
 
@@ -22,14 +26,14 @@ export default function EventCard({
         : null;
 
     const formattedDate = date
-        ? date.toLocaleDateString("es-DE", {
+        ? date.toLocaleDateString(dateLocale, {
             day: "numeric",
             month: "short",
         })
         : null;
 
     const formattedTime = date
-        ? date.toLocaleTimeString("es-DE", {
+        ? date.toLocaleTimeString(dateLocale, {
             hour: "2-digit",
             minute: "2-digit",
         })
@@ -68,7 +72,7 @@ export default function EventCard({
 
                 {event.category && (
                     <span className="mb-3 w-fit rounded-full bg-white/20 px-3 py-1 text-xs font-semibold backdrop-blur-md">
-                        {event.category}
+                        {categoryLabel ?? event.category}
                     </span>
                 )}
 

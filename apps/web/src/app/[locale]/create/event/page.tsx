@@ -2,7 +2,9 @@ import { getTranslations } from "next-intl/server";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import EventForm from "@/components/create/EventForm";
 
-export default async function CreateEventPage() {
+export default async function CreateEventPage({ searchParams }: { searchParams: Promise<{ community?: string | string[] }> }) {
+    const { community } = await searchParams;
+    const communityId = typeof community === "string" ? community : undefined;
     const t = await getTranslations("EventManagement");
     return (
         <ProtectedRoute>
@@ -11,7 +13,7 @@ export default async function CreateEventPage() {
                     <h1 className="text-3xl font-semibold">{t("create")}</h1>
                     <p className="text-veci-muted">{t("createIntro")}</p>
                 </header>
-                <EventForm />
+                <EventForm key={communityId} communityId={communityId} />
             </main>
         </ProtectedRoute>
     );

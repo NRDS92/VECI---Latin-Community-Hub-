@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import axios from "axios";
 import type { CommunityClosureRequest, OwnerCommunity } from "@ndrs92/contracts";
 import { useAuth } from "@/components/auth/AuthProvider";
+import MembershipManagement from "@/components/community/MembershipManagement";
 import CommunityForm from "@/components/create/CommunityForm";
 import { Button } from "@/components/ui/primitives/Button";
 import { communityService } from "@/features/communities/community.service";
@@ -47,6 +48,7 @@ function ManagedCommunity({ id, userId }: { id: string; userId: string }) {
   return (
     <>
       <CommunityForm initial={owner} />
+      {owner.status === "active" && owner.moderationStatus === "approved" && <MembershipManagement id={id} actorId={userId} owner={owner.ownerId === userId} />}
       {owner.ownerId === userId && <ClosurePanel id={id} eligible={owner.status === "active" && owner.moderationStatus === "approved"} />}
     </>
   );

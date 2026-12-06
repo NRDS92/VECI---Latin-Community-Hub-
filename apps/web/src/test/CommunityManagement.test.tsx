@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { OwnerCommunity } from "@ndrs92/contracts";
 import ManageCommunityPage from "@/app/[locale]/user/myCommunities/[id]/page";
 import messages from "@/messages/en.json";
@@ -11,6 +11,9 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   getCurrentClosure: vi.fn(),
   requestClosure: vi.fn(),
+  getMembershipRequests: vi.fn(),
+  getMembers: vi.fn(),
+  manageMember: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "community" }) }));
 vi.mock("@/components/auth/AuthProvider", () => ({
@@ -37,6 +40,11 @@ const community: OwnerCommunity = {
 function show() {
   return render(<NextIntlClientProvider locale="en" messages={messages}><ManageCommunityPage /></NextIntlClientProvider>);
 }
+
+beforeEach(() => {
+  mocks.getMembershipRequests.mockResolvedValue([]);
+  mocks.getMembers.mockResolvedValue([]);
+});
 
 afterEach(() => {
   cleanup();
@@ -65,6 +73,29 @@ describe("Community management", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("do not have permission");
     expect(screen.queryByRole("button", { name: "Save changes" })).not.toBeInTheDocument();
     expect(mocks.getCurrentClosure).not.toHaveBeenCalled();
+  });
+
+  it("reviews a pending membership and refreshes the manager lists", async () => {
+    mocks.getOwner.mockResolvedValue(community);
+    mocks.getCurrentClosure.mockResolvedValue(null);
+    mocks.getMembershipRequests.mockResolvedValueOnce([{ userId: "applicant", name: "Applicant", role: "member", status: "pending" }]).mockResolvedValue([]);
+    mocks.manageMember.mockResolvedValue({});
+    const proto = HTMLDialogElement.prototype;
+    const show = Object.getOwnPropertyDescriptor(proto, "showModal");
+    const close = Object.getOwnPropertyDescriptor(proto, "close");
+    Object.defineProperty(proto, "showModal", { configurable: true, value(this: HTMLDialogElement) { this.setAttribute("open", ""); } });
+    Object.defineProperty(proto, "close", { configurable: true, value(this: HTMLDialogElement) { this.removeAttribute("open"); } });
+    try {
+      render(<NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><ManageCommunityPage /></NextIntlClientProvider>);
+      fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+      expect(mocks.manageMember).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+      await waitFor(() => expect(mocks.manageMember).toHaveBeenCalledWith("community", "applicant", "approve"));
+      expect(await screen.findByText("No pending requests.")).toBeVisible();
+    } finally {
+      if (show) Object.defineProperty(proto, "showModal", show); else Reflect.deleteProperty(proto, "showModal");
+      if (close) Object.defineProperty(proto, "close", close); else Reflect.deleteProperty(proto, "close");
+    }
   });
 
   it("checks a previous rejection and requires confirmation before requesting closure", async () => {

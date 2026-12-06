@@ -44,6 +44,8 @@ router.get("/:communityId/posts", controller.listPosts);
 router.post("/:communityId/posts", limitWallWrites, controller.createPost);
 router.patch("/:communityId/posts/:postId", limitWallWrites, controller.updatePost);
 router.delete("/:communityId/posts/:postId", controller.deletePost);
+router.put("/:communityId/posts/:postId/like", limitWallWrites, controller.likePost);
+router.delete("/:communityId/posts/:postId/like", limitWallWrites, controller.unlikePost);
 router.get("/:communityId/posts/:postId/comments", controller.listComments);
 router.post("/:communityId/posts/:postId/comments", limitWallWrites, controller.createComment);
 router.post("/:communityId/reports", limitReports, controller.reportContent);

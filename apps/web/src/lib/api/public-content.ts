@@ -186,8 +186,9 @@ export async function getPublicEvents(
     return data.data.map((event) => PublicEventSchema.parse(event));
 }
 
-export async function getPublicCommunityEvents(communityId: string, limit = 20): Promise<PublicEvent[]> {
+export async function getPublicCommunityEvents(communityId: string, limit = 20, profileWindow = false): Promise<PublicEvent[]> {
     const params = new URLSearchParams({ limit: String(limit) });
+    if (profileWindow) params.set("window", "profile");
     const response = await fetch(`${API_URL}/public/communities/${encodeURIComponent(communityId)}/events?${params}`, { next: { revalidate: 60 } });
     if (!response.ok) throw new Error(`Failed to fetch Community events: ${response.status}`);
     const result: { success: boolean; data: unknown[] } = await response.json();
