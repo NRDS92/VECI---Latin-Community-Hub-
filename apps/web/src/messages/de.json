@@ -20,6 +20,26 @@
     "pinned": "Angeheftet",
     "pinLimit": "Eine Community kann bis zu {count} Beiträge anheften."
   },
+  "CommunityInbox": {
+    "title": "Community-Benachrichtigungen",
+    "badge": "Benachrichtigungen, {count} ungelesen",
+    "loading": "Benachrichtigungen werden geladen…",
+    "signIn": "Anmelden, um Benachrichtigungen zu sehen",
+    "all": "Alle",
+    "unread": "Ungelesen",
+    "read": "Gelesen",
+    "empty": "Keine Benachrichtigungen vorhanden.",
+    "markAll": "Alle als gelesen markieren",
+    "more": "Mehr laden",
+    "retry": "Erneut versuchen",
+    "error": "Benachrichtigungen konnten nicht geladen oder aktualisiert werden.",
+    "unavailable": "Dieser Beitrag ist nicht mehr verfügbar.",
+    "back": "Zurück zur Pinnwand",
+    "post_comment": "Jemand hat deinen Beitrag kommentiert",
+    "post_likes": "{count, plural, one {# Like für deinen Beitrag} other {# Likes für deinen Beitrag}}",
+    "poll_created": "Eine neue Community-Umfrage ist offen",
+    "poll_closed": "Eine Umfrage, an der du teilgenommen hast, wurde geschlossen"
+  },
   "CommunityWall": {
         "title": "Community-Pinnwand",
         "loading": "Wird geladen…",

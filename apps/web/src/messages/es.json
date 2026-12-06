@@ -20,6 +20,26 @@
     "pinned": "Fijada",
     "pinLimit": "Una comunidad puede fijar hasta {count} publicaciones."
   },
+  "CommunityInbox": {
+    "title": "Notificaciones de la comunidad",
+    "badge": "Notificaciones, {count} sin leer",
+    "loading": "Cargando notificaciones…",
+    "signIn": "Inicia sesión para ver tus notificaciones",
+    "all": "Todas",
+    "unread": "Sin leer",
+    "read": "Leída",
+    "empty": "No hay notificaciones para mostrar.",
+    "markAll": "Marcar todas como leídas",
+    "more": "Cargar más",
+    "retry": "Reintentar",
+    "error": "No se pudieron cargar o actualizar las notificaciones.",
+    "unavailable": "Esta publicación ya no está disponible.",
+    "back": "Volver al muro",
+    "post_comment": "Alguien comentó tu publicación",
+    "post_likes": "{count, plural, one {# Me gusta en tu publicación} other {# Me gusta en tu publicación}}",
+    "poll_created": "Hay una nueva encuesta en la comunidad",
+    "poll_closed": "Cerró una encuesta en la que votaste"
+  },
   "CommunityWall": {
         "title": "Muro de la comunidad",
         "loading": "Cargando…",

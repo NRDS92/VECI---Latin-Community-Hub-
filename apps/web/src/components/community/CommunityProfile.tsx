@@ -16,17 +16,18 @@ import { groupCommunityEvents } from "@/features/communities/community-events";
 const tabs = ["wall", "events", "about"] as const;
 type Tab = typeof tabs[number];
 
-export default function CommunityProfile({ community, events, now, eventsError, about }: {
+export default function CommunityProfile({ community, events, now, eventsError, about, focusedPost }: {
     community: PublicCommunity;
     events: PublicEvent[];
     now: number;
     eventsError: boolean;
     about: ReactNode;
+    focusedPost?: string;
 }) {
     const t = useTranslations("CommunityProfile");
     const directory = useTranslations("CommunityDiscover");
     const { user, loading } = useAuth();
-    const [active, setActive] = useState<Tab>("about");
+    const [active, setActive] = useState<Tab>(focusedPost ? "wall" : "about");
     const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
     const [memberCount, setMemberCount] = useState(community.memberCount);
     const [viewer, setViewer] = useState<{ id: string; membership: MembershipRequest }>();
@@ -81,7 +82,7 @@ export default function CommunityProfile({ community, events, now, eventsError, 
                 {tabs.map(tab => (
                     <section key={tab} id={"community-panel-" + tab} role="tabpanel" aria-labelledby={"community-tab-" + tab}
                         tabIndex={0} hidden={active !== tab} className="mt-6 rounded-2xl border border-veci-divider bg-veci-surface p-4 sm:p-6">
-                        {tab === "wall" ? (active === "wall" && <CommunityWall communityId={community.id} userId={user?._id}
+                        {tab === "wall" ? (active === "wall" && <CommunityWall communityId={community.id} focusedPost={focusedPost} slug={community.slug} userId={user?._id}
                             key={community.id + ":" + user?._id + ":" + membership?.status + ":" + membership?.role} membership={membership} checking={loading || Boolean(user && viewer?.id !== user._id)} />)
                             : tab === "events" ? <CommunityEvents events={events} now={now} failed={eventsError} /> : about}
                     </section>

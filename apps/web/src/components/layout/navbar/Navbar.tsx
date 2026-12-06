@@ -1,5 +1,6 @@
 "use client";
 
+import CommunityInboxBell from "@/components/community/CommunityInboxBell";
 import controlStyles from "@/components/ui/primitives/primitives.module.css";
 import { IconButton } from "@/components/ui/primitives/IconButton";
 import { useState } from "react";
@@ -386,6 +387,7 @@ export default function Navbar() {
                             )}
                         </Link>
                     </nav>
+                    {isAuthenticated && user && <CommunityInboxBell key={user._id} />}
                     {/* =================================================
                         RIGHT SIDE
                     ================================================== */}

@@ -37,8 +37,8 @@ function useAction(onError: RecheckAccess) {
     return { run, busy, failed };
 }
 
-export default function CommunityWall({ communityId, userId, membership, checking }: {
-    communityId: string; userId?: string; membership?: MembershipRequest; checking: boolean;
+export default function CommunityWall({ communityId, userId, membership, checking, focusedPost, slug }: {
+    communityId: string; userId?: string; membership?: MembershipRequest; checking: boolean; focusedPost?: string; slug?: string;
 }) {
     const t = useTranslations("CommunityWall");
     const [revoked, setRevoked] = useState(false);
@@ -48,14 +48,15 @@ export default function CommunityWall({ communityId, userId, membership, checkin
     if (checking) return <p role="status">{t("loading")}</p>;
     if (!userId) return <p>{t("signInToRead")} <Link href="/login" className="text-veci-action underline">{t("signIn")}</Link></p>;
     if (membership?.status !== "active" || revoked) return <p>{t("membersOnly")}</p>;
-    return <MemberFeed communityId={communityId} userId={userId} manager={membership.role === "owner" || membership.role === "admin"} onError={recheckAccess} />;
+    return <MemberFeed communityId={communityId} focusedPost={focusedPost} slug={slug} userId={userId} manager={membership.role === "owner" || membership.role === "admin"} onError={recheckAccess} />;
 }
 
-function MemberFeed({ communityId, userId, manager, onError }: {
-    communityId: string; userId: string; manager: boolean; onError: RecheckAccess;
+function MemberFeed({ communityId, userId, manager, onError, focusedPost, slug }: {
+    communityId: string; userId: string; manager: boolean; onError: RecheckAccess; focusedPost?: string; slug?: string;
 }) {
     const t = useTranslations("CommunityWall");
     const engagement = useTranslations("CommunityEngagement");
+    const inbox = useTranslations("CommunityInbox");
     const [posts, setPosts] = useState<CommunityPost[]>();
     const [pinned, setPinned] = useState<CommunityPost[]>();
     const [polls, setPolls] = useState<Record<string, CommunityPoll>>({});
@@ -77,7 +78,7 @@ function MemberFeed({ communityId, userId, manager, onError }: {
 
     useEffect(() => {
         const controller = new AbortController();
-        wallApi.list(communityId, undefined, controller.signal).then(page => {
+        wallApi.list(communityId, undefined, controller.signal, focusedPost).then(page => {
             if (controller.signal.aborted) return;
             setPosts(page.items);
             setPinned(page.pinned);
@@ -87,11 +88,15 @@ function MemberFeed({ communityId, userId, manager, onError }: {
             setNextCursor(page.nextCursor);
         }).catch(error => {
             if (controller.signal.aborted) return;
+            if (focusedPost && axios.isAxiosError(error) && error.response?.status === 404) {
+                setPosts([]);
+                return;
+            }
             setInitialError(true);
             onError(error);
         });
         return () => controller.abort();
-    }, [communityId, onError, retry]);
+    }, [communityId, focusedPost, onError, retry]);
 
     function load(cursor: string) {
         void read.run(async () => {
@@ -124,7 +129,8 @@ function MemberFeed({ communityId, userId, manager, onError }: {
     const orderedPosts = posts && [...(pinned ?? []), ...posts.filter(post => !pinned?.some(item => item.id === post.id))];
     return <div className="space-y-4">
         <h2 className="text-xl font-semibold">{t("title")}</h2>
-        {manager && pinned && <Button variant="secondary" aria-expanded={pollComposer} onClick={() => setPollComposer(!pollComposer)}>{engagement("createPoll")}</Button>}
+        {focusedPost && slug && <Link href={"/communities/" + encodeURIComponent(slug)} className="text-veci-action underline">{inbox("back")}</Link>}
+        {!focusedPost && manager && pinned && <Button variant="secondary" aria-expanded={pollComposer} onClick={() => setPollComposer(!pollComposer)}>{engagement("createPoll")}</Button>}
         {manager && pollComposer && <PollComposer busy={write.busy || read.busy} onCreate={poll => write.run(async () => {
             await wallApi.createPoll(communityId, poll);
             setPollComposer(false);
@@ -137,7 +143,7 @@ function MemberFeed({ communityId, userId, manager, onError }: {
                 if (type === "post") removePost(id);
                 else setReportVersion(value => value + 1);
             }} />}
-        {posts && <div ref={composer}><TextForm label={t("newPost")} submitLabel={t("publish")} maxLength={10000} busy={write.busy || read.busy}
+        {posts && !focusedPost && <div ref={composer}><TextForm label={t("newPost")} submitLabel={t("publish")} maxLength={10000} busy={write.busy || read.busy}
             onSubmit={(text, announcement) => write.run(async () => {
                 const created = await wallApi.create(communityId, text, announcement ? "announcement" : "post");
                 setPosts(current => [created, ...(current ?? [])]);
@@ -151,13 +157,13 @@ function MemberFeed({ communityId, userId, manager, onError }: {
         }}>{t("retry")}</Button></>}
         {((!posts && !initialError) || read.busy) && <p role="status">{t("loading")}</p>}
         {read.failed && <p role="alert">{t("loadError")}</p>}
-        {orderedPosts?.length === 0 && <p>{t("empty")}</p>}
+        {orderedPosts?.length === 0 && <p>{focusedPost ? inbox("unavailable") : t("empty")}</p>}
         {orderedPosts?.map(post => <WallPost key={post.id + ":" + reportVersion} post={post} manager={manager} own={post.authorId === userId}
             onError={onError} reaction={reactions[post.id]} onReaction={value => setReactions(current => ({ ...current, [post.id]: value }))}
             onUpdate={updatePost} onRemove={() => removePost(post.id)}
             poll={polls[post.id]} pinned={pinned?.some(item => item.id === post.id)} onDeadline={refresh}
             onPollUpdate={poll => setPolls(current => ({ ...current, [post.id]: poll }))}
-            onPin={manager && pinned ? isPinned => write.run(async () => {
+            onPin={!focusedPost && manager && pinned ? isPinned => write.run(async () => {
                 setPinLimit(false);
                 try {
                     await wallApi.pin(communityId, post.id, isPinned);
