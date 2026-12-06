@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import {
   CommunityEngagementPageSchema,
+  CommunityInteractionNotificationPageSchema,
   COMMUNITY_DISCOVER_P7_MEDIA_TYPE,
   COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE,
   CommunityDiscoverImageResponseSchema,
@@ -304,6 +305,86 @@ it("supports private pinnable polls with one replaceable ballot and gated aggreg
     .toMatchObject({ closed: true, results: [0, 0] });
   await request("PATCH", base + "/membership/" + member.id, owner.token, { action: "ban" });
   expect((await request("GET", view, member.token)).status).toBe(403);
+});
+
+it("keeps interaction notifications opt-in, groups likes, and rechecks access for the inbox and deep links", async () => {
+  const owner = await newUser();
+  const platform = await newUser("admin");
+  const member = await newUser();
+  const second = await newUser();
+  const outsider = await newUser();
+  const { id } = await createCommunity(owner, "open");
+  await approveCommunity(platform, id);
+  const base = `/communities/${id}`;
+  const inbox = "/communities/v2/interaction-notifications";
+  const page = async (user: TestUser, suffix = "") =>
+    CommunityInteractionNotificationPageSchema.parse(data(await request("GET", inbox + suffix, user.token)));
+  expect((await request("GET", inbox)).status).toBe(401);
+  for (const actor of [member, second]) await request("POST", base + "/membership", actor.token);
+  const postId = data<{ id: string }>(await request("POST", base + "/posts", owner.token, { text: "Interaction fixture" })).id;
+  const post = base + "/posts/" + postId;
+  await request("POST", post + "/comments", owner.token, { text: "No self notice" });
+  const reply = data<{ id: string }>(await request("POST", post + "/comments", member.token, { text: "Private reply" })).id;
+  const like = post + "/like";
+  const writes = await Promise.all([member, member, second, owner].map(actor => request("PUT", like, actor.token)));
+  expect(writes.every(write => write.status === 200)).toBe(true);
+  const first = await page(owner, "?limit=1");
+  const next = await page(owner, "?limit=1&cursor=" + encodeURIComponent(first.nextCursor!));
+  const rows = [...first.items, ...next.items];
+  const grouped = rows.find(row => row.type === "post_likes")!;
+  expect(grouped.count).toBe(2);
+  expect(rows.map(row => row.type).sort()).toEqual(["post_comment", "post_likes"]);
+  expect(first.unreadCount).toBe(2);
+  expect((await page(outsider)).items).toEqual([]);
+  expect(data(await request("GET", "/communities/notifications", owner.token))).toEqual([]);
+  expect((await request("PATCH", "/communities/notifications/" + grouped.id + "/read", owner.token)).status).toBe(404);
+  expect((await request("PATCH", inbox + "/" + grouped.id + "/read", outsider.token)).status).toBe(404);
+  expect((await request("PATCH", inbox + "/" + grouped.id + "/read", owner.token)).status).toBe(200);
+  await request("DELETE", like, member.token);
+  await request("PUT", like, member.token);
+  expect((await page(owner, "?filter=unread")).items.map(row => row.type)).toEqual(["post_comment"]);
+  expect(await CommunityNotification.countDocuments({ userId: owner.id, type: "post_likes", postId })).toBe(1);
+  expect((await request("POST", base + "/moderate-content", owner.token, { targetType: "comment", targetId: reply, status: "hidden" })).status).toBe(200);
+  expect((await page(owner)).unreadCount).toBe(0);
+  expect((await request("GET", base + "/posts?view=engagement&publication=" + postId, outsider.token)).status).toBe(403);
+  expect((await request("GET", base + "/posts?view=engagement&publication=" + postId, member.token)).status).toBe(200);
+  await request("DELETE", post, owner.token);
+  expect((await page(owner)).items).toEqual([]);
+  expect((await request("GET", base + "/posts?view=engagement&publication=" + postId, member.token)).status).toBe(404);
+});
+
+it("notifies only eligible poll recipients and reconciles concurrent closure reads exactly once", async () => {
+  const owner = await newUser();
+  const platform = await newUser("admin");
+  const member = await newUser();
+  const observer = await newUser();
+  const { id } = await createCommunity(owner, "open");
+  await approveCommunity(platform, id);
+  const base = `/communities/${id}`;
+  for (const actor of [member, observer]) await request("POST", base + "/membership", actor.token);
+  const inbox = "/communities/v2/interaction-notifications";
+  const page = async (user: TestUser) => CommunityInteractionNotificationPageSchema.parse(data(await request("GET", inbox, user.token)));
+  for (const deadline of [false, true]) {
+    const created = await request("POST", base + "/polls", owner.token, { question: "When?", options: ["Monday", "Friday"],
+      ...(deadline ? { closesAt: new Date(Date.now() + 60_000).toISOString() } : {}) });
+    expect(created.status).toBe(201);
+    const pollId = data<{ id: string }>(created).id;
+    expect((await page(member)).items.some(row => row.type === "poll_created" && row.postId === pollId)).toBe(true);
+    await request("PUT", base + "/polls/" + pollId + "/vote", member.token, { option: 0 });
+    if (deadline) await CommunityPost.updateOne({ _id: pollId }, { $set: { pollClosesAt: new Date(Date.now() - 1) } });
+    else expect((await request("POST", base + "/polls/" + pollId + "/close", owner.token)).status).toBe(200);
+    const pages = await Promise.all([page(member), page(member), page(member)]);
+    for (const result of pages) expect(result.items.filter(row => row.type === "poll_closed" && row.postId === pollId)).toHaveLength(1);
+    expect(await CommunityNotification.countDocuments({ userId: member.id, type: "poll_closed", postId: pollId })).toBe(1);
+    expect((await page(observer)).items.some(row => row.type === "poll_closed")).toBe(false);
+  }
+  expect((await page(owner)).items).toEqual([]);
+  expect((await request("PATCH", inbox + "/read-all", member.token)).status).toBe(200);
+  expect((await page(member)).unreadCount).toBe(0);
+  expect((await request("DELETE", base + "/membership", member.token)).status).toBe(200);
+  expect((await page(member)).items).toEqual([]);
+  await Community.updateOne({ _id: id }, { $set: { status: "suspended" } });
+  expect((await page(observer)).items).toEqual([]);
 });
 
 const lifecycleFixture = async () => {

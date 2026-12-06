@@ -88,7 +88,7 @@ export const createPoll = (communityId: string, actor: string, input: unknown) =
     }
     const [post] = await CommunityPost.create([{
       communityId: objectId(communityId), authorId: objectId(actor), type: "post", text: data.question,
-      pollOptions: data.options, pollClosesAt: closesAt, status: "active",
+      pollOptions: data.options, pollClosesAt: closesAt, status: "active", notifyPollCreated: true,
     }], { session });
     return { id: String(post._id) };
   });
@@ -126,6 +126,7 @@ export const closePoll = (communityId: string, postId: string, actor: string) =>
     const now = Date.now();
     if (!isClosed(post, now)) {
       post.pollClosedAt = new Date(now);
+      post.pollClosedBy = objectId(actor);
       await post.save({ session, timestamps: false });
     }
     return (await pollViews([post], objectId(actor), now, session))[postId.toLowerCase()];

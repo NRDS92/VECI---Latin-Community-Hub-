@@ -263,6 +263,12 @@ export type {
 } from "./community/community-lifecycle.schema.js";
 
 export {
+  COMMUNITY_INTERACTION_NOTIFICATION_TYPES, CommunityInteractionNotificationSchema,
+  CommunityInteractionNotificationQuerySchema, CommunityInteractionNotificationPageSchema,
+  type CommunityInteractionNotification,
+} from "./community/community-interaction-notification.schema.js";
+
+export {
   COMMUNITY_PIN_LIMIT, CreateCommunityPollSchema, CommunityPollSchema, CommunityPollVoteSchema, CommunityEngagementPageSchema,
   type CreateCommunityPoll, type CommunityPoll,
 } from "./community/community-engagement.schema.js";
