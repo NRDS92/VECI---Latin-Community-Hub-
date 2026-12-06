@@ -116,7 +116,7 @@ const columns = [
         key: "participate",
         icon: "star",
         links: [
-        { key: "publishEvent", href: "/events/create", icon: "calendar-days" },
+        { key: "publishEvent", href: "/create/event", icon: "calendar-days" },
         { key: "registerBusiness", href: "/create", icon: "store" },
         { key: "contact", href: "/contact", icon: "envelope" },
         ],

@@ -104,6 +104,12 @@ export const getMyEvents = catchAsync(async (req: Request, res: Response) => {
     });
 });
 
+export const getManageableEvents = catchAsync(async (req: Request, res: Response) => {
+    const userId = (req as Request & { user: { id: string } }).user.id;
+    res.setHeader("Cache-Control", "private, no-store");
+    res.json({ success: true, data: await eventsService.getManageableEvents(userId) });
+});
+
 //  UPDATE
 export const updateEvent = catchAsync(async (req: Request<{ id: string }>, res: Response) => {
     const userId = (req as any).user.id;

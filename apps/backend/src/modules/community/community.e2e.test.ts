@@ -206,6 +206,33 @@ const lifecycleEvent = async (fixture: Awaited<ReturnType<typeof lifecycleFixtur
   return eventKey;
 };
 
+describe("EVT-001 shared event management", () => {
+  it("lists past events for authorized organizers, preserves legacy listing, and keeps organizer immutable", async () => {
+    const fixture = await lifecycleFixture();
+    const { owner, successor, id } = fixture;
+    const member = await newUser();
+    expect((await request("POST", "/communities/" + id + "/membership", member.token)).status).toBe(200);
+    expect((await request("GET", "/events/organizers", member.token)).body.data).toEqual([]);
+    expect((await request("GET", "/events/organizers", successor.token)).body.data).toEqual([expect.objectContaining({ type: "community", id })]);
+    const pastEvent = await lifecycleEvent(fixture);
+    await Event.updateOne({ _id: pastEvent }, { $set: { dateStart: new Date("2020-01-01T10:00:00Z") } });
+    expect((await request("GET", "/events/me", owner.token)).body.data).toEqual([]);
+    const ownerList = await request("GET", "/events/me/manageable", owner.token);
+    expect(ownerList.status).toBe(200);
+    expect(ownerList.body.data).toEqual([expect.objectContaining({ _id: pastEvent, publicationStatus: "PUBLISHED", organizer: expect.objectContaining({ id, type: "community" }) })]);
+    expect((await request("GET", "/events/me/manageable", member.token)).body.data).toEqual([]);
+    expect((await request("PATCH", "/events/" + pastEvent, member.token, { title: "Not authorized" })).status).toBe(403);
+    expect((await request("DELETE", "/events/" + pastEvent, member.token)).status).toBe(403);
+    expect((await request("PATCH", "/events/" + pastEvent, owner.token, { title: "Updated collective event", organizer: { type: "business", id: owner.id } })).status).toBe(200);
+    const persisted = await Event.findById(pastEvent).lean();
+    expect(persisted?.title).toBe("Updated collective event");
+    expect(String(persisted?.organizer?.id)).toBe(id);
+    expect(String(persisted?.createdBy)).toBe(successor.id);
+    expect((await request("PATCH", "/communities/" + id + "/membership/" + successor.id, owner.token, { action: "revoke_admin" })).status).toBe(200);
+    expect((await request("GET", "/events/me/manageable", successor.token)).body.data).toEqual([]);
+  });
+});
+
 describe("F1.3 ownerless suspension", () => {
   it("atomically suspends, preserves Event attendance and isolates deduplicated notices from legacy routes", async () => {
     const fixture = await lifecycleFixture();

@@ -15,6 +15,14 @@ import { Business } from "../business/business.model";
 import { Community, CommunityMembership } from "../community/community.models";
 import type { UpdateEventInput } from "./events.validation";
 import { AvailableEventOrganizerSchema } from "@ndrs92/contracts";
+import { Publication } from "../../shared/public-content/publication/publication.model";
+import { PUBLIC_CONTENT_TYPES } from "../../shared/public-content/constants/public-content.types";
+import { PUBLICATION_STATUS } from "../../shared/public-content/publication/publication-status";
+
+const communityManager = (userId: mongoose.Types.ObjectId | string) => ({
+    userId, status: "active", role: { $in: ["owner", "admin"] },
+});
+const managedCommunity = { owner: { $ne: null }, lifecycleState: { $nin: ["ownerless", "closed"] } };
 
 const resolveSubmittedOrganizer = (data: CreateEventInput) => {
     if (data.organizer) return { type: data.organizer.type, id: data.organizer.id };
@@ -40,7 +48,7 @@ const authorizeOrganizer = async (organizer: { type: "business" | "community"; i
         throw new AppError("Community organizer must be approved and active", 403, "ORGANIZER_UNAVAILABLE");
     }
     const membership = await CommunityMembership.findOne({
-        communityId: community._id, userId: new mongoose.Types.ObjectId(userId), status: "active", role: { $in: ["owner", "admin"] },
+        communityId: community._id, ...communityManager(new mongoose.Types.ObjectId(userId)),
     });
     if (!membership) throw new AppError("Community Owner/Admin permission required", 403, "FORBIDDEN");
     return new mongoose.Types.ObjectId(organizer.id);
@@ -48,12 +56,12 @@ const authorizeOrganizer = async (organizer: { type: "business" | "community"; i
 
 async function lockCommunityEventManagement(communityId: mongoose.Types.ObjectId, userId: string, session: mongoose.ClientSession, forCreation = false) {
     const guard = await Community.updateOne({
-        _id: communityId, owner: { $ne: null }, lifecycleState: { $nin: ["ownerless", "closed"] },
+        _id: communityId, ...managedCommunity,
         ...(forCreation ? { status: "active", "moderation.status": MODERATION_STATUS.APPROVED } : {}),
     }, { $inc: { __v: 1 } }, { session, timestamps: false });
     if (!guard.matchedCount) throw new AppError("Community organizer is unavailable", 403, "ORGANIZER_UNAVAILABLE");
     const membership = await CommunityMembership.findOne({
-        communityId, userId, status: "active", role: { $in: ["owner", "admin"] },
+        communityId, ...communityManager(userId),
     }).session(session);
     if (!membership) throw new AppError("Community Owner/Admin permission required", 403, "FORBIDDEN");
 }
@@ -102,8 +110,8 @@ export const canManageEvent = async (event: IEvent, userId: string) => {
         const business = await Business.findById(organizer.id).select("owner");
         return !!business && String(business.owner) === userId;
     }
-    if (!await Community.exists({ _id: organizer.id, owner: { $ne: null }, lifecycleState: { $nin: ["ownerless", "closed"] } })) return false;
-    return Boolean(await CommunityMembership.exists({ communityId: organizer.id, userId, status: "active", role: { $in: ["owner", "admin"] } }));
+    if (!await Community.exists({ _id: organizer.id, ...managedCommunity })) return false;
+    return Boolean(await CommunityMembership.exists({ communityId: organizer.id, ...communityManager(userId) }));
 };
 
 // 🚀 CREATE EVENT
@@ -171,13 +179,13 @@ export const getAvailableEventOrganizers = async (userId: string) => {
     const [businesses, memberships] = await Promise.all([
         Business.find({ owner: user, status: "active", "moderation.status": MODERATION_STATUS.APPROVED })
             .select("name slug images.profile").lean(),
-        CommunityMembership.find({ userId: user, role: { $in: ["owner", "admin"] }, status: "active" })
+        CommunityMembership.find(communityManager(user))
             .select("communityId").lean(),
     ]);
     const communities = memberships.length
         ? await Community.find({
             _id: { $in: memberships.map((membership) => membership.communityId) },
-            status: "active", "moderation.status": MODERATION_STATUS.APPROVED,
+            ...managedCommunity, status: "active", "moderation.status": MODERATION_STATUS.APPROVED,
         }).select("name slug images.profile").lean()
         : [];
     return [
@@ -278,6 +286,48 @@ export const getEventsByUser = async (userId: string) => {
     const events = await Event.find({ createdBy: userId }).sort({ createdAt: -1 });
     return Promise.all(events.map(eventOrganizerDto));
 };
+
+
+export async function getManageableEvents(userId: string) {
+    const [businesses, memberships] = await Promise.all([
+        Business.find({ owner: userId }).select("name status moderation.status").lean(),
+        CommunityMembership.find(communityManager(userId)).select("communityId").lean(),
+    ]);
+    const communities = await Community.find({
+        ...managedCommunity, _id: { $in: memberships.map(edge => edge.communityId) },
+    }).select("name status moderation.status").lean();
+    const businessIds = businesses.map(item => item._id);
+    const communityIds = communities.map(item => item._id);
+    const events = await Event.find({ $or: [
+        { "organizer.type": "business", "organizer.id": { $in: businessIds } },
+        { "organizer.type": "community", "organizer.id": { $in: communityIds } },
+        { organizer: null, businessId: { $in: businessIds } },
+        { organizer: null, businessId: null, createdBy: userId },
+    ] }).sort({ dateStart: -1 }).lean();
+    const publications = await Publication.find({
+        entityType: PUBLIC_CONTENT_TYPES.EVENT, entityId: { $in: events.map(event => String(event._id)) },
+    }).select("entityId slug status").lean();
+
+    const businessById = new Map(businesses.map(item => [String(item._id), item]));
+    const communityById = new Map(communities.map(item => [String(item._id), item]));
+    const publicationById = new Map(publications.map(item => [item.entityId, item]));
+    return events.map(event => {
+        const organizer = event.organizer ?? (event.businessId ? { type: "business" as const, id: event.businessId } : undefined);
+        const entity = organizer && (organizer.type === "community" ? communityById : businessById).get(String(organizer.id));
+        const publication = publicationById.get(String(event._id));
+        const isPublic = publication?.status === PUBLICATION_STATUS.PUBLISHED
+            && event.status === "active" && event.moderation?.status === MODERATION_STATUS.APPROVED
+            && (!organizer || (entity?.status === "active" && entity.moderation?.status === MODERATION_STATUS.APPROVED));
+        return {
+            ...event,
+            ...(organizer ? { organizer: { type: organizer.type, id: String(organizer.id), name: entity?.name } } : {}),
+            publicationStatus: isPublic ? PUBLICATION_STATUS.PUBLISHED
+                : publication?.status === PUBLICATION_STATUS.ARCHIVED ? PUBLICATION_STATUS.ARCHIVED
+                : PUBLICATION_STATUS.UNPUBLISHED,
+            publicSlug: isPublic ? publication?.slug : undefined,
+        };
+    });
+}
 
 export const getUpcomingEvents = async (limit = 10) => {
     const events = await Event.find({

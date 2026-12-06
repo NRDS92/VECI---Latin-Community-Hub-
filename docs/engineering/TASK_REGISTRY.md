@@ -52,3 +52,8 @@ LOCAL WEB ACCEPTANCE READY on codex/veci-com-s01 from 1b9cb1ca44f74329c9d42e2af4
 
 
 Final acceptance correction expands COM-S01 scope to Backend Community discovery and closure handling, shared Community Contracts and Landing. The image representation is explicitly negotiated alongside strict P7. Closure reuses the Owner workflow and adds an authenticated current-request read on the same collection path. Release is deferred pending review.
+
+
+## EVT-001 — Event Creation and Management
+
+Active in the canonical checkout on codex/evt-001 from e2b83e8. Scope covers Landing event forms and account management, the additive Backend management listing, and focused regression tests. Retain the legacy Events API for existing clients. Owner acceptance precedes merge and deployment.
