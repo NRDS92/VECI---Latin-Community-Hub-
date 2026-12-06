@@ -5,6 +5,7 @@ import {
   DISCOVER_PREFIX_INDEX,
   type CommunityDiscoverMetadata,
 } from "./community-discover.metadata";
+import { COMMUNITY_INTERACTION_NOTIFICATION_TYPES } from "@ndrs92/contracts";
 import mongoose, { Schema, model, type Document, type HydratedDocument } from "mongoose";
 import { CommunityGeographicScopeSchema, type CommunityGeographicScope } from "@ndrs92/contracts";
 import { ModerationSchema } from "../../shared/moderation/moderation.schema";
@@ -161,6 +162,8 @@ export interface ICommunityPost extends Document {
   pollOptions?: string[];
   pollClosesAt?: Date;
   pollClosedAt?: Date;
+  pollClosedBy?: mongoose.Types.ObjectId;
+  notifyPollCreated?: boolean;
   status: "active" | "hidden" | "removed";
   createdAt: Date;
   updatedAt: Date;
@@ -175,6 +178,8 @@ const postSchema = new Schema<ICommunityPost>({
   pollOptions: { type: [String], default: undefined },
   pollClosesAt: Date,
   pollClosedAt: Date,
+  pollClosedBy: Schema.Types.ObjectId,
+  notifyPollCreated: Boolean,
   status: { type: String, enum: ["active", "hidden", "removed"], default: "active", required: true },
 }, { timestamps: true, strict: "throw" });
 postSchema.index({ communityId: 1, status: 1, createdAt: -1, _id: -1 });
@@ -220,10 +225,14 @@ commentSchema.index({ communityId: 1, postId: 1, status: 1, createdAt: 1 });
 export const CommunityComment = (mongoose.models.CommunityComment as mongoose.Model<ICommunityComment> | undefined)
   ?? model<ICommunityComment>("CommunityComment", commentSchema);
 
+export const LEGACY_COMMUNITY_NOTIFICATION_TYPES = ["membership_approved", "membership_rejected", "event_published", "announcement"] as const;
+
 export interface ICommunityNotification extends Document {
   userId: mongoose.Types.ObjectId;
   communityId: mongoose.Types.ObjectId;
-  type: "membership_approved" | "membership_rejected" | "event_published" | "announcement" | "community_suspended";
+  type: typeof LEGACY_COMMUNITY_NOTIFICATION_TYPES[number] | "community_suspended" | typeof COMMUNITY_INTERACTION_NOTIFICATION_TYPES[number];
+  postId?: mongoose.Types.ObjectId;
+  commentId?: mongoose.Types.ObjectId;
   eventId?: mongoose.Types.ObjectId;
   eventKey: string;
   readAt?: Date;
@@ -233,9 +242,11 @@ export interface ICommunityNotification extends Document {
 const notificationSchema = new Schema<ICommunityNotification>({
   userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
   communityId: { type: Schema.Types.ObjectId, ref: "Community", required: true },
-  type: { type: String, enum: ["membership_approved", "membership_rejected", "event_published", "announcement", "community_suspended"], required: true },
+  type: { type: String, enum: [...LEGACY_COMMUNITY_NOTIFICATION_TYPES, "community_suspended", ...COMMUNITY_INTERACTION_NOTIFICATION_TYPES], required: true },
   eventId: { type: Schema.Types.ObjectId, ref: "Event",
     required(this: ICommunityNotification) { return this.type === "community_suspended"; } },
+  postId: Schema.Types.ObjectId,
+  commentId: Schema.Types.ObjectId,
   eventKey: { type: String, required: true },
   readAt: Date,
 }, { timestamps: true, strict: "throw" });

@@ -1,10 +1,11 @@
 import { tryLockActiveAccount, withAccountTransaction } from "../users/active-account-lock";
 import mongoose from "mongoose";
+import { notifyPostAuthor, safelyNotify } from "./community.notifications.service";
 import { COMMUNITY_PIN_LIMIT, CommunityEngagementPageSchema } from "@ndrs92/contracts";
 import { pollViews } from "./community.engagement.service";
 import { CommunityCommentSchema, CommunityContentReportSchema, CommunityNotificationSchema, CommunityPostSchema, CreateCommunityCommentSchema, CreateCommunityContentReportSchema, CreateCommunityPostSchema, UpdateCommunityPostSchema } from "@ndrs92/contracts";
 import { AppError } from "../../shared/errors/AppError";
-import { CommunityComment, CommunityContentReport, CommunityMembership, CommunityNotification, CommunityPost, CommunityPostLike } from "./community.models";
+import { CommunityComment, CommunityContentReport, CommunityMembership, CommunityNotification, CommunityPost, CommunityPostLike, LEGACY_COMMUNITY_NOTIFICATION_TYPES } from "./community.models";
 import { requireManager, requireManagerForWrite, requireMembership } from "./community.service";
 
 const objectId = (value: string, kind: string) => {
@@ -95,27 +96,32 @@ const lockActivePost = async (communityId: mongoose.Types.ObjectId, postId: mong
   if (!result.matchedCount) throw new AppError("Post not found", 404, "NOT_FOUND");
 };
 
-export const setPostLike = async (communityId: string, postId: string, userId: string, liked: boolean) =>
-  withAccountTransaction(userId, async (session) => {
+export const setPostLike = async (communityId: string, postId: string, userId: string, liked: boolean) => {
+  const { result, inserted } = await withAccountTransaction(userId, async (session) => {
     await requireMembership(communityId, userId, session);
     const post = objectId(postId, "post");
     const actor = objectId(userId, "user");
     await lockActivePost(objectId(communityId, "community"), post, session);
     const _id = `${post}:${actor}`;
+    let inserted = false;
     if (liked) {
-      await CommunityPostLike.updateOne({ _id }, { $setOnInsert: { postId: post, userId: actor } }, { upsert: true, session });
+      const write = await CommunityPostLike.updateOne({ _id }, { $setOnInsert: { postId: post, userId: actor } }, { upsert: true, session });
+      inserted = write.upsertedCount === 1;
     } else {
       await CommunityPostLike.deleteOne({ _id }, { session });
     }
-    return (await postReactions([post], actor, session))[String(post)]!;
+    return { result: (await postReactions([post], actor, session))[String(post)]!, inserted };
   });
+  if (inserted) await safelyNotify(() => notifyPostAuthor("post_likes", objectId(communityId, "community"), objectId(postId, "post"), objectId(userId, "user")));
+  return result;
+};
 
-export const listCommunityPosts = async (communityId: string, userId: string, cursor?: string, limit = 20, view?: "wall" | "engagement") => {
+export const listCommunityPosts = async (communityId: string, userId: string, cursor?: string, limit = 20, view?: "wall" | "engagement", target?: string) => {
   await requireMembership(communityId, userId);
   const safeLimit = Math.max(1, Math.min(50, Math.floor(limit)));
   const eligible = { communityId: objectId(communityId, "community"), status: "active" };
   const query: Record<string, unknown> = { ...eligible };
-  const pinnedPosts = view === "engagement"
+  const pinnedPosts = view === "engagement" && !target
     ? await CommunityPost.find({ ...eligible, pinnedAt: { $exists: true } })
       .sort({ pinnedAt: -1, _id: -1 }).limit(COMMUNITY_PIN_LIMIT).populate("authorId", "name profileImage")
     : [];
@@ -123,12 +129,17 @@ export const listCommunityPosts = async (communityId: string, userId: string, cu
     query.pinnedAt = { $exists: false };
     query._id = { $nin: pinnedPosts.map(post => post._id) };
   } else query.pollOptions = { $exists: false };
-  if (cursor) {
+  if (view === "engagement" && target) {
+    delete query.pinnedAt;
+    query._id = objectId(target, "post");
+  }
+  if (cursor && !target) {
     const before = await CommunityPost.findOne({ _id: objectId(cursor, "post"), communityId: objectId(communityId, "community") }).select("createdAt");
     if (!before) throw new AppError("Invalid feed cursor", 400, "INVALID_CURSOR");
     query.$or = [{ createdAt: { $lt: before.createdAt } }, { createdAt: before.createdAt, _id: { $lt: before._id } }];
   }
   const posts = await CommunityPost.find(query).sort({ createdAt: -1, _id: -1 }).limit(safeLimit + 1).populate("authorId", "name profileImage");
+  if (target && !posts.length) throw new AppError("Publication is unavailable", 404, "NOT_FOUND");
   const hasMore = posts.length > safeLimit;
   const items = posts.slice(0, safeLimit).map((post) => postDto(post as unknown as ContentDocument));
   const page = { items, nextCursor: hasMore ? items.at(-1)?.id : undefined };
@@ -222,6 +233,7 @@ export const createCommunityComment = async (communityId: string, postId: string
     return comment;
   });
   const populated = await CommunityComment.findById(comment._id).populate("authorId", "name profileImage");
+  await safelyNotify(() => notifyPostAuthor("post_comment", community, comment.postId, comment.authorId, comment._id));
   return commentDto(populated as unknown as ContentDocument);
 };
 
@@ -329,11 +341,11 @@ const notificationDto = (notification: InstanceType<typeof CommunityNotification
   type: notification.type, eventKey: notification.eventKey,
   ...(notification.readAt ? { readAt: notification.readAt.toISOString() } : {}), createdAt: notification.createdAt.toISOString(),
 });
-export const listNotifications = async (userId: string, limit = 50) => (await CommunityNotification.find({ userId: objectId(userId, "user"), type: { $ne: "community_suspended" } }).sort({ createdAt: -1 }).limit(Math.max(1, Math.min(100, limit)))).map(notificationDto);
+export const listNotifications = async (userId: string, limit = 50) => (await CommunityNotification.find({ userId: objectId(userId, "user"), type: { $in: LEGACY_COMMUNITY_NOTIFICATION_TYPES } }).sort({ createdAt: -1 }).limit(Math.max(1, Math.min(100, limit)))).map(notificationDto);
 
 export const markNotificationRead = async (userId: string, notificationId: string) => {
   const notification = await CommunityNotification.findOneAndUpdate(
-    { _id: objectId(notificationId, "notification"), userId: objectId(userId, "user"), type: { $ne: "community_suspended" } },
+    { _id: objectId(notificationId, "notification"), userId: objectId(userId, "user"), type: { $in: LEGACY_COMMUNITY_NOTIFICATION_TYPES } },
     { $set: { readAt: new Date() } }, { new: true },
   );
   if (!notification) throw new AppError("Notification not found", 404, "NOT_FOUND");
