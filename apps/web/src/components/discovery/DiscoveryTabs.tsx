@@ -1,30 +1,24 @@
-
 "use client";
 
-import controlStyles from "@/components/ui/primitives/primitives.module.css";
-import { Button } from "@/components/ui/primitives/Button";
-import { IconButton } from "@/components/ui/primitives/IconButton";
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CommunityDiscoverCategorySchema, CommunityDiscoverScopeKindSchema } from "@ndrs92/contracts";
+import { CommunityDiscoverCategorySchema } from "@ndrs92/contracts";
 import {
-  CalendarDays,
-  ChevronDown,
-  MapPin,
-  SlidersHorizontal,
-  X,
+  BriefcaseBusiness, CalendarDays, ChevronDown, LayoutGrid, MapPin, RotateCcw, Search,
+  SlidersHorizontal, Store, UsersRound, X,
 } from "lucide-react";
-
-import type { DiscoveryType } from "./Discovery";
-import type { LocationData } from "@/features/location/location.types";
-import { communityDiscoverCities } from "@/features/discover/communityDiscoverCities";
+import { Button } from "@/components/ui/primitives/Button";
+import { IconButton } from "@/components/ui/primitives/IconButton";
+import controlStyles from "@/components/ui/primitives/primitives.module.css";
 import LocationSelector from "@/components/location/LocationSelector";
+import { communityDiscoverCities } from "@/features/discover/communityDiscoverCities";
+import type { LocationData } from "@/features/location/location.types";
+import type { DiscoveryType } from "./Discovery";
+import styles from "./DiscoveryTabs.module.css";
 
 interface DiscoveryTabsProps {
   search?: string;
   onSearchChange?: (value: string) => void;
-  scope?: string;
-  onScopeChange?: (value: string) => void;
   onClear?: () => void;
   activeType: DiscoveryType;
   communitiesLabel?: string;
@@ -37,227 +31,106 @@ interface DiscoveryTabsProps {
   onCategoryChange: (category: string) => void;
 }
 
-const eventCategories = [
-  { value: "all", label: "Todas las categorías" },
-  { value: "party", label: "Fiestas" },
-  { value: "food", label: "Gastronomía" },
-  { value: "culture", label: "Cultura" },
-  { value: "sports", label: "Deportes" },
-  { value: "meetup", label: "Encuentros" },
-  { value: "concert", label: "Conciertos" },
-];
-
-const businessCategories = [
-  { value: "all", label: "Todas las categorías" },
-  { value: "restaurant", label: "Restaurantes" },
-  { value: "cafe", label: "Cafés" },
-  { value: "bar", label: "Bares" },
-  { value: "shop", label: "Tiendas" },
-];
-
+const eventCategories = ["party", "food", "culture", "sports", "meetup", "concert"];
+const businessCategories = ["restaurant", "cafe", "bar", "shop"];
 const freelancerCategories = [
-  { value: "all", label: "Todas las categorías" },
-  { value: "home_services", label: "Servicios a domicilio" },
-  { value: "repair", label: "Reparaciones" },
-  { value: "design_creative", label: "Diseño y creatividad" },
-  { value: "beauty_wellness", label: "Belleza y bienestar" },
-  { value: "photography", label: "Fotografía" },
-  { value: "education_tutoring", label: "Educación" },
-  { value: "translation", label: "Traducción" },
-  { value: "gardening", label: "Jardinería" },
-  { value: "crafts_products", label: "Artesanía" },
-  { value: "pet_care", label: "Cuidado de mascotas" },
-  { value: "childcare", label: "Cuidado infantil" },
-  { value: "consulting", label: "Consultoría" },
-  { value: "other", label: "Otros" },
+  "home_services", "repair", "design_creative", "beauty_wellness", "photography",
+  "education_tutoring", "translation", "gardening", "crafts_products", "pet_care", "childcare", "consulting", "other",
 ];
-
-const allCategories = [
-  { value: "all", label: "Todas las categorías" },
-  ...businessCategories.slice(1),
-  ...eventCategories.slice(1),
-];
+const categoriesByType: Record<DiscoveryType, readonly string[]> = {
+  all: [...businessCategories, ...eventCategories],
+  events: eventCategories,
+  business: businessCategories,
+  freelancers: freelancerCategories,
+  communities: CommunityDiscoverCategorySchema.options,
+};
 
 export function canKeepCategory(from: DiscoveryType, to: DiscoveryType, value: string) {
   if (value === "all" || from === to) return true;
   if (from === "communities" || to === "communities") return false;
-  if (from !== "all" && to !== "all") return false;
-  const groups = { all: allCategories, events: eventCategories, business: businessCategories, freelancers: freelancerCategories };
-  return groups[to].some(option => option.value === value);
+  return (from === "all" || to === "all") && categoriesByType[to].includes(value);
 }
 
-const tabs: { value: DiscoveryType; label: string }[] = [
-  { value: "all", label: "Todo" },
-  { value: "events", label: "Eventos" },
-  { value: "business", label: "Negocios" },
-  { value: "freelancers", label: "Profesionales" },
-];
+const tabs = [
+  { value: "all", icon: LayoutGrid },
+  { value: "events", icon: CalendarDays },
+  { value: "business", icon: Store },
+  { value: "freelancers", icon: BriefcaseBusiness },
+  { value: "communities", icon: UsersRound },
+] as const;
 
 export default function DiscoveryTabs({
-  search = "",
-  onSearchChange,
-  scope = "",
-  onScopeChange,
-  onClear,
-  activeType,
-  communitiesLabel,
-  onChange,
-  location,
-  onLocationChange,
-  date,
-  onDateChange,
-  category,
-  onCategoryChange,
+  search = "", onSearchChange, onClear, activeType, communitiesLabel, onChange,
+  location, onLocationChange, date, onDateChange, category, onCategoryChange,
 }: DiscoveryTabsProps) {
   const t = useTranslations("CommunityDiscover");
-  const [showLocationSelector, setShowLocationSelector] =
-    useState(false);
-
+  const e = useTranslations("EventManagement.categories");
+  const f = useTranslations("Freelancer.categories");
+  const [showLocationSelector, setShowLocationSelector] = useState(false);
+  const [today] = useState(() => new Date().toLocaleDateString("en-CA"));
   const locationTrigger = useRef<HTMLButtonElement>(null);
 
-  const categories =
-    activeType === "communities"
-      ? [{ value: "all", label: t("anyCategory") }, ...CommunityDiscoverCategorySchema.options.map(value => ({ value, label: t("categories." + value) }))]
-      : activeType === "events"
-      ? eventCategories
-      : activeType === "business"
-        ? businessCategories
-        : activeType === "freelancers"
-          ? freelancerCategories
-        : allCategories;
+  const visibleTabs = communitiesLabel ? tabs : tabs.slice(0, -1);
+  const hasDate = activeType === "all" || activeType === "events";
+  const categories = categoriesByType[activeType];
+  const selectedCategory = categories.includes(category) ? category : "all";
+  const locationLabel = location?.city || t("filterCity");
 
-  const selectedCategory = categories.some(
-    (item) => item.value === category
-  )
-    ? category
-    : "all";
+  function categoryLabel(value: string) {
+    if (activeType === "communities") return t("categories." + value);
+    if (activeType === "freelancers") return f(value);
+    return businessCategories.includes(value) ? t("businessFilters." + value) : e(value);
+  }
 
-  const handleTypeChange = (type: DiscoveryType) => {
-    onChange(type);
-    setShowLocationSelector(false);
-  };
-
-  const visibleTabs = communitiesLabel
-    ? [...tabs, { value: "communities" as const, label: communitiesLabel }]
-    : tabs;
-
-  const locationLabel = location?.city || t("city");
-
-  const locationButton = (
-    <button
-      type="button"
-      onClick={() =>
-        setShowLocationSelector((previous) => !previous)
-      }
-      aria-expanded={showLocationSelector}
-      ref={locationTrigger}
-      aria-controls={showLocationSelector ? "discovery-location-panel" : undefined}
-      aria-label={t("selectCity", { city: locationLabel })}
-      data-variant="secondary" data-size="sm" className={`${controlStyles.button} w-full min-w-0`}
-    >
-      <MapPin size={17} className="shrink-0 text-veci-muted" />
-      <span className="max-w-28 truncate">{locationLabel}</span>
-      <ChevronDown
-        size={15}
-        className={`shrink-0 text-veci-muted transition-transform ${
-          showLocationSelector ? "rotate-180" : ""
-        }`}
-      />
-    </button>
-  );
-
-  const dateControl = (
-    <label className="flex min-h-11 min-w-0 items-center gap-2 rounded-[var(--veci-component-button-radius)] border border-veci-border bg-veci-surface px-3 py-2 transition hover:bg-veci-subtle focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-veci-focus">
-      <CalendarDays
-        size={17}
-        className="shrink-0 text-veci-muted"
-      />
-      <span className="sr-only">{t("date")}</span>
-      <input
-        type="date"
-        value={date}
-        min={new Date().toLocaleDateString("en-CA")}
-        onChange={(event) => onDateChange(event.target.value)}
-        aria-label={t("date")}
-        className="min-w-0 w-full cursor-pointer bg-transparent text-sm font-semibold text-veci-text outline-none"
-      />
-    </label>
-  );
-
-  const categoryControl = (
-    <label className="col-span-2 flex min-h-11 min-w-0 items-center gap-2 rounded-[var(--veci-component-button-radius)] border border-veci-border bg-veci-surface px-3 py-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-veci-focus sm:col-span-1">
-      <SlidersHorizontal
-        size={17}
-        className="shrink-0 text-veci-muted"
-      />
-      <span className="sr-only">{t("category")}</span>
-      <select
-        value={selectedCategory}
-        onChange={(event) => onCategoryChange(event.target.value)}
-        aria-label={t("category")}
-        className="min-w-0 w-full cursor-pointer appearance-none bg-transparent text-sm font-semibold text-veci-text outline-none"
-      >
-        {categories.map((item) => (
-          <option key={item.value} value={item.value}>
-            {item.label}
-          </option>
-        ))}
-      </select>
-      <ChevronDown
-        size={15}
-        className="shrink-0 text-veci-muted"
-      />
-    </label>
-  );
-
-  const closeLocationSelector = () => {
+  function closeLocationSelector() {
     setShowLocationSelector(false);
     locationTrigger.current?.focus();
-  };
+  }
 
   return (
-    <section
-      aria-label={t("filters")}
-      className="relative z-20 w-full px-4 py-4 sm:px-6 sm:py-6 md:py-8"
-    >
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 xl:w-fit xl:flex-row xl:items-center xl:rounded-full xl:border xl:border-veci-divider/35 xl:bg-veci-surface/95 xl:p-1.5 xl:shadow-sm">
-        <div
-          className={`grid grid-cols-2 rounded-2xl border border-veci-divider/40 bg-veci-surface p-1 shadow-sm xl:rounded-full xl:border-0 xl:bg-veci-subtle xl:shadow-none ${communitiesLabel ? "sm:grid-cols-5" : "sm:grid-cols-4"}`}
-          role="group"
-          aria-label={t("contentType")}
-        >
-          {visibleTabs.map((tab) => (
-            <Button
-              key={tab.value}
-              size="sm"
-              className={tab.value === "communities" ? "col-span-2 sm:col-span-1" : undefined}
-              variant={activeType === tab.value ? "primary" : "ghost"}
-              onClick={() => handleTypeChange(tab.value)}
-              aria-pressed={activeType === tab.value}
-            >
-              {tab.value === "communities" ? tab.label : t("tabs." + tab.value)}
-            </Button>
-          ))}
+    <section aria-label={t("filters")} className="relative z-20 w-full px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <div className={styles.container}>
+        <div className={styles.tabs} data-communities={Boolean(communitiesLabel)} role="group" aria-label={t("contentType")}>
+          {visibleTabs.map(({ value, icon: Icon }) => {
+            const label = value === "communities" ? communitiesLabel : t("tabs." + value);
+            return (
+              <Button key={value} size="sm" className={styles.tab} aria-label={label}
+                variant={activeType === value ? "primary" : "ghost"}
+                aria-pressed={activeType === value}
+                onClick={() => { onChange(value); setShowLocationSelector(false); }}>
+                <Icon size={20} aria-hidden="true" />
+                <span className={styles.fullLabel}>{label}</span>
+                <span className={styles.compactLabel}>{t("compactTabs." + value)}</span>
+              </Button>
+            );
+          })}
         </div>
 
-        <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-          <input type="search" aria-label={t("sharedSearch")} placeholder={t("sharedSearch")} maxLength={120} value={search} onChange={event => onSearchChange?.(event.target.value)} className="min-h-11 min-w-0 rounded-xl border border-veci-border bg-veci-surface px-3" />
-          <div
-            className="min-w-0"
-            onBlur={(event) => {
-              if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
-                setShowLocationSelector(false);
-              }
+        <div className={styles.controls} data-date={hasDate} data-reset={Boolean(onClear)}>
+          <label className={styles.search}>
+            <Search size={18} aria-hidden="true" className={styles.icon} />
+            <input type="search" aria-label={t("sharedSearch")} placeholder={t("sharedSearch")} maxLength={120}
+              value={search} onChange={event => onSearchChange?.(event.target.value)} />
+          </label>
+          <div className={styles.city}
+            onBlur={event => {
+              if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setShowLocationSelector(false);
             }}
-            onKeyDown={(event) => {
+            onKeyDown={event => {
               if (showLocationSelector && event.key === "Escape" && !event.defaultPrevented) {
                 event.stopPropagation();
                 closeLocationSelector();
               }
-            }}
-          >
-            {locationButton}
-
+            }}>
+            <button type="button" ref={locationTrigger} data-variant="secondary" data-size="sm"
+              className={controlStyles.button + " " + styles.cityButton} aria-expanded={showLocationSelector}
+              aria-controls={showLocationSelector ? "discovery-location-panel" : undefined}
+              aria-label={t("selectCity", { city: locationLabel })} title={locationLabel}
+              onClick={() => setShowLocationSelector(value => !value)}>
+              <MapPin size={18} aria-hidden="true" className={styles.icon} />
+              <span className="min-w-0 flex-1 truncate text-left">{locationLabel}</span>
+              <ChevronDown size={15} aria-hidden="true" className={styles.icon + " transition-transform " + (showLocationSelector ? "rotate-180" : "")} />
+            </button>
             {showLocationSelector && (
               <>
                 <div
@@ -272,7 +145,7 @@ export default function DiscoveryTabs({
                 >
                   <div className="mb-3 flex items-center justify-between">
                     <h2 className="text-sm font-semibold text-veci-text">
-                      {t("city")}
+                      {t("filterCity")}
                     </h2>
                     <IconButton onClick={closeLocationSelector} label={t("close")} icon={<X />} />
                   </div>
@@ -306,15 +179,25 @@ export default function DiscoveryTabs({
               </>
             )}
           </div>
-          {(activeType === "all" || activeType === "events") && dateControl}
-          {categoryControl}
-          {communitiesLabel && (activeType === "all" || activeType === "communities") && (
-            <select aria-label={t("scope")} value={scope} onChange={event => onScopeChange?.(event.target.value)} className="min-h-11 min-w-0 rounded-xl border border-veci-border bg-veci-surface px-3">
-              <option value="">{t("anyScope")}</option>
-              {CommunityDiscoverScopeKindSchema.options.map(value => <option key={value} value={value}>{t("scopes." + value)}</option>)}
+
+          {hasDate && <label className={styles.picker} data-active={Boolean(date)} title={date || t("date")}>
+            <CalendarDays size={18} aria-hidden="true" className={styles.icon} />
+            <input type="date" min={today} value={date} aria-label={t("date")}
+              onChange={event => onDateChange(event.target.value)} />
+          </label>}
+
+          <label className={styles.picker} data-active={selectedCategory !== "all"}
+            title={selectedCategory === "all" ? t("anyCategory") : categoryLabel(selectedCategory)}>
+            <SlidersHorizontal size={18} aria-hidden="true" className={styles.icon} />
+            <select value={selectedCategory} onChange={event => onCategoryChange(event.target.value)} aria-label={t("category")}>
+              <option value="all">{t("anyCategory")}</option>
+              {categories.map(value => <option key={value} value={value}>{categoryLabel(value)}</option>)}
             </select>
-          )}
-          {onClear && <Button variant="ghost" onClick={onClear}>{t("clear")}</Button>}
+            <ChevronDown size={15} aria-hidden="true" className={styles.chevron} />
+          </label>
+
+          {onClear && <IconButton variant="secondary" className={styles.reset} label={t("clear")} title={t("clear")}
+            onClick={() => { setShowLocationSelector(false); onClear(); }} icon={<RotateCcw />} />}
         </div>
       </div>
     </section>

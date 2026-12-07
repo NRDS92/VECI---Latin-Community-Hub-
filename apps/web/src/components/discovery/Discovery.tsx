@@ -11,7 +11,7 @@ import EventsDiscovery from "../events/EventsDiscovery";
 import BusinessDiscovery from "../business/BusinessDiscovery";
 import FreelancerDiscovery from "../freelancer/FreelancerDiscovery";
 
-import { CommunityDiscoverCategorySchema, CommunityDiscoverScopeKindSchema, normalizeCommunityDiscoverSearch } from "@ndrs92/contracts";
+import { CommunityDiscoverCategorySchema, normalizeCommunityDiscoverSearch } from "@ndrs92/contracts";
 import type { DiscoverFilters } from "../../features/discover/discover.types";
 import { communityDiscoverCities } from "@/features/discover/communityDiscoverCities";
 import type { LocationData } from "@/features/location/location.types";
@@ -39,21 +39,17 @@ export default function Discovery() {
         const timeout = setTimeout(() => setSettledSearch(search), 300);
         return () => clearTimeout(timeout);
     }, [search]);
-    const [scope, setScope] = useState("");
     const communityCategory = CommunityDiscoverCategorySchema.safeParse(category);
-    const communityScope = CommunityDiscoverScopeKindSchema.safeParse(scope);
     const cityId = communityDiscoverCities.find(city => city.canonicalCityId === "geoapify:" + location?.placeId)?.canonicalCityId;
     const unsupportedCity = Boolean(location && !cityId);
     const communityFilters = {
         cityId,
         search: normalizeCommunityDiscoverSearch(settledSearch) || undefined,
         categoryId: activeType === "communities" && communityCategory.success ? communityCategory.data : undefined,
-        scopeKind: communityScope.success ? communityScope.data : undefined,
     };
     const showCommunities = communityDiscoverEnabled && !communityUnsupported;
     function changeType(type: DiscoveryType) {
         if (!canKeepCategory(activeType, type, category)) setCategory("all");
-        if (type !== "all" && type !== "communities") setScope("");
         if (type !== "all" && type !== "events") setDate("");
         setActiveType(type);
     }
@@ -63,7 +59,6 @@ export default function Discovery() {
         setCategory("all");
         setSearch("");
         setSettledSearch("");
-        setScope("");
     }
     const filters: DiscoverFilters = {
         search: settledSearch.trim() || undefined,
@@ -84,8 +79,6 @@ export default function Discovery() {
                 onChange={changeType}
                 search={search}
                 onSearchChange={setSearch}
-                scope={scope}
-                onScopeChange={setScope}
                 onClear={clear}
                 location={location}
                 onLocationChange={setLocation}
