@@ -284,6 +284,9 @@
     }
   },
   "CommunityDiscover": {
+    "filterCity": "Stadt",
+    "compactTabs": {"all":"Alle","events":"Events","business":"Firmen","freelancers":"Freelance","communities":"Gruppen"},
+    "businessFilters": {"restaurant":"Restaurants","cafe":"Cafés","bar":"Bars","shop":"Geschäfte"},
     "sharedSearch": "Nach Name oder Titel suchen",
     "unsupportedCity": "Für diese Stadt sind keine Community-Filter verfügbar. Wähle eine unterstützte Stadt oder entferne den Filter.",
     "citySearch": "Städte suchen",

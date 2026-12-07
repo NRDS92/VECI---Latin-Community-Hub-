@@ -13,6 +13,7 @@ afterEach(cleanup);
 function renderFilters(activeType: "all" | "communities" = "all") {
   const onChange = vi.fn();
   const onCategoryChange = vi.fn();
+  const onClear = vi.fn();
 
   render(
     <NextIntlClientProvider locale="es" messages={messages}>
@@ -25,17 +26,18 @@ function renderFilters(activeType: "all" | "communities" = "all") {
       date=""
       onDateChange={vi.fn()}
       category="all"
+      onClear={onClear}
       onCategoryChange={onCategoryChange}
     />
     </NextIntlClientProvider>,
   );
 
-  return { onChange, onCategoryChange };
+  return { onChange, onCategoryChange, onClear };
 }
 
 describe("Discover filters", () => {
   it("renders a single keyboard control for each filter and dispatches tab changes", () => {
-    const { onChange } = renderFilters();
+    const { onChange, onClear } = renderFilters();
 
     expect(screen.getAllByRole("group", { name: "Tipo de contenido" })).toHaveLength(1);
     expect(screen.getAllByLabelText("Filtrar eventos por fecha")).toHaveLength(1);
@@ -44,12 +46,14 @@ describe("Discover filters", () => {
     fireEvent.click(screen.getByRole("button", { name: "Profesionales" }));
     expect(onChange).toHaveBeenCalledWith("freelancers");
     expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: messages.CommunityDiscover.clear }));
+    expect(onClear).toHaveBeenCalledOnce();
   });
 
-  it("shows Community scope and categories without an event date control", () => {
+  it("shows Community categories without scope or date controls", () => {
     renderFilters("communities");
     expect(screen.getByRole("button", { name: "Comunidades" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("combobox", { name: messages.CommunityDiscover.scope })).toBeVisible();
+    expect(screen.queryByRole("combobox", { name: messages.CommunityDiscover.scope })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(messages.CommunityDiscover.date)).not.toBeInTheDocument();
     expect(screen.getByRole("option", { name: messages.CommunityDiscover.categories.identity })).toBeVisible();
   });
