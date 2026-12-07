@@ -1,4 +1,136 @@
 {
+  "About": {
+    "seo": {
+      "title": "Über VECI | Lateinamerikanische Menschen in Europa verbinden"
+    },
+    "hero": {
+      "eyebrow": "Über VECI",
+      "title": "Wir verbinden lateinamerikanische Menschen in Europa",
+      "description": "VECI bringt lateinamerikanische Menschen, Ideen und Kultur in Europa zusammen. Hier kannst du Gemeinschaft finden, Chancen entdecken und dich ein bisschen näher an deiner Heimat fühlen.",
+      "join": "Teil der Community werden",
+      "history": "Unsere Geschichte kennenlernen",
+      "imageAlt": "Lateinamerikanische Tänzer vor dem Brandenburger Tor."
+    },
+    "purpose": {
+      "label": "Ziel, Vision und Mission",
+      "objective": {
+        "title": "Ziel",
+        "text": "Menschen aus Lateinamerika in Europa dabei helfen, Kontakte zu knüpfen, sich in ihrer neuen Umgebung zurechtzufinden und Chancen zu entdecken."
+      },
+      "vision": {
+        "title": "Vision",
+        "text": "VECI soll eine zentrale Anlaufstelle für die lateinamerikanische Community in Europa werden und Menschen, Städte, Kulturen und Chancen miteinander verbinden."
+      },
+      "mission": {
+        "title": "Mission",
+        "text": "Wir schaffen nützliche, offene und authentische digitale Räume, in denen unsere Community sich austauschen, zusammenarbeiten, wachsen und sich gegenseitig unterstützen kann."
+      }
+    },
+    "history": {
+      "title": "Die Geschichte hinter VECI",
+      "first": "Wer fern der Heimat lebt, steht vor neuen Herausforderungen: eine andere Sprache lernen, sich in einer neuen Kultur zurechtfinden, Freundschaften schließen und den eigenen Platz in einer neuen Gesellschaft finden.",
+      "second": "In der lateinamerikanischen Community gibt es viel Talent, Unternehmergeist, kulturelle Initiativen und Menschen, die ihr Wissen und ihre Ideen gern teilen. Viele dieser Möglichkeiten sind jedoch über soziale Netzwerke, Chatgruppen und andere Plattformen verstreut.",
+      "third": "VECI entstand aus der Idee, all das an einem Ort zusammenzubringen."
+    },
+    "timeline": {
+      "idea": {
+        "title": "Die Idee",
+        "text": "Den Bedarf nach einem gemeinsamen Ort für die lateinamerikanische Community erkennen."
+      },
+      "development": {
+        "title": "Die Entwicklung",
+        "text": "Aus diesem Bedarf eine digitale Lösung entwickeln."
+      },
+      "community": {
+        "title": "Die Community",
+        "text": "Menschen, Unternehmen, Veranstaltungen und lokale Initiativen miteinander verbinden."
+      },
+      "present": {
+        "title": "Heute",
+        "text": "Eine Plattform aufbauen und weiterentwickeln, die auf echte Bedürfnisse eingeht, zunächst in Deutschland."
+      },
+      "future": {
+        "title": "Die Zukunft",
+        "text": "VECI in weitere Städte und Länder Europas bringen."
+      }
+    },
+    "founder": {
+      "title": "Ich bin Andrés Perdomo",
+      "first": "Ich komme aus Kolumbien, bin Wirtschaftsingenieur und Softwareentwickler. Ich lebe in Deutschland und habe an der TH Köln einen Master in Web Science abgeschlossen.",
+      "second": "In meiner beruflichen Laufbahn verbinde ich Prozessoptimierung und Technologie mit der Entwicklung digitaler Produkte.",
+      "third": "Als Lateinamerikaner im Ausland weiß ich, wie es ist, neu anzufangen, eine andere Sprache zu lernen und fern der Heimat ein Gefühl der Zugehörigkeit aufzubauen.",
+      "fourth": "In VECI kommen meine Wurzeln, meine Erfahrung und meine Leidenschaft zusammen: Technologie zu entwickeln, die im Leben von Menschen etwas Positives bewirkt.",
+      "why": "Warum habe ich VECI entwickelt?",
+      "portfolio": "Meine Arbeit kennenlernen",
+      "milo": "Milo, mein Begleiter auf Abenteuern.",
+      "imageAlt": "VECI-Logo.",
+      "reasons": [
+        "In unserer Community steckt viel Talent, das mehr Sichtbarkeit verdient.",
+        "Veranstaltungen, Unternehmen, Selbstständige und Communitys zu finden, sollte einfach sein.",
+        "Technologie kann Menschen zusammenbringen und echte Chancen eröffnen.",
+        "Auch fern der Heimat können wir unsere Identität bewahren."
+      ]
+    },
+    "ecosystem": {
+      "title": "Die Welt von VECI",
+      "events": {
+        "title": "Veranstaltungen",
+        "text": "Entdecke Kultur, Sport, Kulinarik und Gelegenheiten zum Zusammensein in deiner Nähe."
+      },
+      "business": {
+        "title": "Unternehmen",
+        "text": "Finde und unterstütze lateinamerikanische Restaurants, junge Unternehmen und lokale Geschäfte."
+      },
+      "freelancers": {
+        "title": "Selbstständige",
+        "text": "Entdecke Talente, professionelle Dienstleistungen und Möglichkeiten zur Zusammenarbeit."
+      },
+      "communities": {
+        "title": "Communitys",
+        "text": "Lerne Menschen mit ähnlichen Interessen kennen, organisiere Aktivitäten und knüpfe Kontakte."
+      }
+    },
+    "values": {
+      "advantages": {
+        "title": "Was VECI bietet",
+        "items": [
+          "Alles rund um unsere Community an einem Ort.",
+          "Mehr Sichtbarkeit für Unternehmen und Selbstständige.",
+          "Ein Ort, um Aktivitäten und Communitys in deiner Nähe zu entdecken.",
+          "Neue Möglichkeiten für Kontakte und Zusammenarbeit.",
+          "Eine Plattform, die sich an den Bedürfnissen unserer Community orientiert."
+        ]
+      },
+      "potential": {
+        "title": "Was mit VECI möglich werden kann",
+        "items": [
+          "Weitere Städte und Länder erreichen.",
+          "Lateinamerikanisches Unternehmertum fördern.",
+          "Wirtschaftliche, soziale und kulturelle Chancen eröffnen.",
+          "Weitere Werkzeuge zur Organisation und Verwaltung von Communitys entwickeln.",
+          "Ein digitales Umfeld schaffen, das sich mit seinen Nutzerinnen und Nutzern weiterentwickelt."
+        ]
+      },
+      "community": {
+        "title": "Was Gemeinschaft ausmacht",
+        "items": [
+          "Menschen, die einander unterstützen und zusammenarbeiten.",
+          "Lebendige Wurzeln und Traditionen.",
+          "Ein Platz in einer neuen Gesellschaft.",
+          "Kultureller und beruflicher Austausch.",
+          "Ein stärkeres Gefühl der Zugehörigkeit."
+        ]
+      }
+    },
+    "cta": {
+      "title": "VECI ist mehr als eine Plattform. Es ist eine Community in Bewegung.",
+      "description": "Wir schaffen einen Ort, an dem unsere Wurzeln, Ideen und Träume zusammenkommen können, egal wie weit wir voneinander entfernt sind.",
+      "join": "Bei VECI mitmachen",
+      "explore": "Community entdecken",
+      "member": "Meine Communitys",
+      "imageAlt": "Der Eiffelturm und die Seine bei Sonnenuntergang."
+    }
+  },
   "CommunityEngagement": {
     "createPoll": "Umfrage erstellen",
     "question": "Frage",
@@ -364,6 +496,7 @@
     }
   },
   "Navbar": {
+    "about": "Über uns",
     "events": "Veranstaltungen",
     "businesses": "Geschäfte",
     "community": "Communitys",

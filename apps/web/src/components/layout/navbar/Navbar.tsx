@@ -22,6 +22,7 @@ import {
     Users,
     LogOut,
     Globe,
+    Info,
 } from "lucide-react";
 import {
     Link,
@@ -385,6 +386,14 @@ export default function Navbar() {
                                     "
                                 />
                             )}
+                        </Link>
+                        <Link
+                            href="/about"
+                            aria-current={pathname === "/about" ? "page" : undefined}
+                            className="flex items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2.5 text-sm font-medium text-veci-muted hover:bg-veci-subtle hover:text-veci-text aria-[current=page]:bg-veci-subtle aria-[current=page]:text-veci-text"
+                        >
+                            <Info size={17} aria-hidden="true" />
+                            {t("about")}
                         </Link>
                     </nav>
                     {isAuthenticated && user && <CommunityInboxBell key={user._id} />}
@@ -1048,6 +1057,16 @@ export default function Navbar() {
                                 <span>
                                     {t("community")}
                                 </span>
+                            </Link>
+
+                            <Link
+                                href="/about"
+                                aria-current={pathname === "/about" ? "page" : undefined}
+                                onClick={() => setOpen(false)}
+                                className="flex items-center gap-3 rounded-xl px-4 py-3 font-medium text-veci-text hover:bg-veci-subtle aria-[current=page]:bg-veci-subtle"
+                            >
+                                <Info size={17} aria-hidden="true" />
+                                {t("about")}
                             </Link>
 
                             {/* LANGUAGE */}
