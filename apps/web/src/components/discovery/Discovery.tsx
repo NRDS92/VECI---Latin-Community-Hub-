@@ -20,12 +20,12 @@ export type DiscoveryType = "all" | "events" | "business" | "freelancers" | "com
 
 const communityDiscoverEnabled = process.env.NEXT_PUBLIC_COMMUNITY_DISCOVER_ENABLED !== "false";
 
-export default function Discovery() {
+export default function Discovery({ initialType = "all" }: { initialType?: DiscoveryType }) {
     const t = useTranslations("CommunityDiscover");
     const [communityUnsupported, setCommunityUnsupported] = useState(false);
     const hideCommunities = useCallback(() => setCommunityUnsupported(true), []);
     const [activeType, setActiveType] =
-        useState<DiscoveryType>("all");
+        useState<DiscoveryType>(initialType);
 
     const [location, setLocation] =
         useState<LocationData | null>(null);

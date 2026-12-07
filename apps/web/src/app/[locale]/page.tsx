@@ -6,14 +6,17 @@ import HowItWorks from "@/components/sections/howWorks/HowItWorks";
 import Discovery from "../../components/discovery/Discovery";
 
 
-export default function Home() {
+export default async function Home({ searchParams }: {
+    searchParams: Promise<{ discover?: string | string[] }>;
+}) {
+    const initialType = (await searchParams).discover === "freelancers" ? "freelancers" : "all";
     return (
         <>
             <VeciBackground />
 
             <main className="relative z-10 min-w-0">
                 
-                <Discovery />
+                <Discovery key={initialType} initialType={initialType} />
                 <Hero
                     city="Köln"
                     country="Alemania"

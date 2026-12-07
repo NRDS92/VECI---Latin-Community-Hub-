@@ -1,4 +1,136 @@
 {
+  "About": {
+    "seo": {
+      "title": "About VECI | Connecting Latin Americans in Europe"
+    },
+    "hero": {
+      "eyebrow": "About VECI",
+      "title": "Connecting Latin Americans in Europe",
+      "description": "VECI brings Latin American people, ideas and culture closer together in Europe. It’s a place to find community, discover opportunities and feel a little closer to home.",
+      "join": "Join the community",
+      "history": "Get to know our story",
+      "imageAlt": "Latin American dancers in front of the Brandenburg Gate."
+    },
+    "purpose": {
+      "label": "Objective, vision and mission",
+      "objective": {
+        "title": "Objective",
+        "text": "Help Latin Americans in Europe connect, settle into new communities and find opportunities."
+      },
+      "vision": {
+        "title": "Vision",
+        "text": "Make VECI a go-to platform for Latin Americans in Europe, connecting people, cities, cultures and opportunities."
+      },
+      "mission": {
+        "title": "Mission",
+        "text": "Build useful, inclusive and authentic digital spaces where our community can share, collaborate, grow and support one another."
+      }
+    },
+    "history": {
+      "title": "The story behind VECI",
+      "first": "Living far from home brings new challenges: learning another language, adapting to a different culture, making friends and finding our place in a new society.",
+      "second": "The Latin American community is full of talent, entrepreneurs, cultural initiatives and people eager to share what they do. But many of those opportunities are scattered across social networks, messaging groups and other platforms.",
+      "third": "VECI grew out of the idea of bringing this ecosystem together in one place."
+    },
+    "timeline": {
+      "idea": {
+        "title": "The idea",
+        "text": "Recognize the need for a shared space for the Latin American community."
+      },
+      "development": {
+        "title": "Development",
+        "text": "Turn that need into a practical digital solution."
+      },
+      "community": {
+        "title": "The community",
+        "text": "Connect people, businesses, events and local initiatives."
+      },
+      "present": {
+        "title": "Today",
+        "text": "Build and improve a platform that addresses real needs, starting in Germany."
+      },
+      "future": {
+        "title": "What’s next",
+        "text": "Bring VECI to more cities and countries across Europe."
+      }
+    },
+    "founder": {
+      "title": "I’m Andrés Perdomo",
+      "first": "I’m Colombian, and I’m an industrial engineer and software developer. I live in Germany, where I completed a master’s in Web Science at TH Köln.",
+      "second": "My professional background brings together process improvement, technology and digital product development.",
+      "third": "As a Latin American living abroad, I know what it takes to start over, learn a new language and build a sense of belonging far from home.",
+      "fourth": "VECI brings together my roots, my experience and my passion for building technology that makes a positive difference in people’s lives.",
+      "why": "Why did I build VECI?",
+      "portfolio": "See my work",
+      "milo": "Milo, my adventure companion.",
+      "imageAlt": "VECI logo.",
+      "reasons": [
+        "Our community has remarkable talent that deserves to be seen.",
+        "Finding events, businesses, professionals and communities should be easy.",
+        "Technology can bring people together and create real opportunities.",
+        "We can live far from home and still hold on to who we are."
+      ]
+    },
+    "ecosystem": {
+      "title": "The VECI ecosystem",
+      "events": {
+        "title": "Events",
+        "text": "Discover cultural, sporting, food and social events near you."
+      },
+      "business": {
+        "title": "Businesses",
+        "text": "Find and support Latin American restaurants, entrepreneurs and businesses."
+      },
+      "freelancers": {
+        "title": "Freelancers",
+        "text": "Discover local talent, professional services and opportunities to collaborate."
+      },
+      "communities": {
+        "title": "Communities",
+        "text": "Meet people who share your interests, organize activities and build relationships."
+      }
+    },
+    "values": {
+      "advantages": {
+        "title": "What VECI offers",
+        "items": [
+          "Our entire ecosystem in one place.",
+          "More visibility for businesses and professionals.",
+          "A way to discover local activities and communities.",
+          "New opportunities to connect and collaborate.",
+          "A platform built around what our community needs."
+        ]
+      },
+      "potential": {
+        "title": "Where VECI can go",
+        "items": [
+          "Expand to new cities and countries.",
+          "Support Latin American entrepreneurship.",
+          "Create economic, social and cultural opportunities.",
+          "Develop more tools for organizing and managing communities.",
+          "Build a digital ecosystem that evolves with its users."
+        ]
+      },
+      "community": {
+        "title": "The value of community",
+        "items": [
+          "People who support one another and work together.",
+          "Keeping our roots and traditions alive.",
+          "Finding our place in new societies.",
+          "Cultural and professional exchange.",
+          "A stronger sense of belonging."
+        ]
+      }
+    },
+    "cta": {
+      "title": "VECI is more than a platform. It’s a community on the move.",
+      "description": "We’re building a space where our roots, ideas and dreams can come together, no matter the distance.",
+      "join": "Join VECI",
+      "explore": "Explore the community",
+      "member": "My communities",
+      "imageAlt": "The Eiffel Tower and the Seine at sunset."
+    }
+  },
   "CommunityEngagement": {
     "createPoll": "Create poll",
     "question": "Question",
@@ -364,6 +496,7 @@
     }
   },
   "Navbar": {
+    "about": "About us",
     "events": "Events",
     "businesses": "Businesses",
     "community": "Communities",
