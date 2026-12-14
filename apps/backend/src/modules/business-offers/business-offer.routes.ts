@@ -1,12 +1,12 @@
 import { json, Router, type Request, type RequestHandler } from "express";
 import {
-  BusinessOfferAdminModerationResponseSchema, BusinessOfferModerationRequestSchema, BusinessOfferReportRequestSchema, ResourceRevisionSchema,
+  BusinessOfferAdminModerationResponseSchema, BusinessOfferAdminPromotionListResponseSchema, BusinessOfferModerationRequestSchema, BusinessOfferReportRequestSchema, ResourceRevisionSchema,
   type BusinessOfferTransition,
 } from "@ndrs92/contracts";
 import { authMiddleware } from "../../middleware/auth.middleware";
 import { AppError } from "../../shared/errors/AppError";
 import {
-  inspectOfferModeration, listOwnerPromotions, readOwnerOffer, readPublicMenu, readPublicPromotions,
+  inspectOfferModeration, listAdminPromotions, listOwnerPromotions, readOwnerOffer, readPublicMenu, readPublicPromotions,
   reportOffer, saveOfferDraft, transitionOffer, type OfferIdentity,
 } from "./business-offer.service";
 import { offerId, ownerBusiness, requireMenuAssetProvider, staleOffer } from "./business-offer-policy";
@@ -118,6 +118,12 @@ ownerBusinessOffers.post(promotion + "/resume", ...ownerTransition("promotion", 
 
 // Mounted only inside the existing authenticated platform administration router.
 export const adminBusinessOffers = Router();
+adminBusinessOffers.get(promotions, ...noStore(respond(async req => {
+  const cursor = req.query.cursor;
+  if (cursor !== undefined && typeof cursor !== "string") throw new AppError("Invalid cursor", 400, "INVALID_ID");
+  const data = await listAdminPromotions(param(req, "businessId"), cursor);
+  return BusinessOfferAdminPromotionListResponseSchema.parse({ success: true, data }).data;
+})));
 for (const [kind, path] of [["menu", menu], ["promotion", promotion]] as const) {
   adminBusinessOffers.get(path + "/moderation", ...noStore(respond(async req => BusinessOfferAdminModerationResponseSchema.parse({ success: true,
     data: await inspectOfferModeration(identity(req, kind)) }).data)));

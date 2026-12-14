@@ -130,3 +130,13 @@ export const BusinessOfferAdminModerationResponseSchema = response(z.strictObjec
   })).max(50),
   reports: z.array(z.strictObject({ id: entityId, reason: z.string().max(500), at: instant })).max(50),
 }));
+export const ADMIN_PROMOTION_PAGE_SIZE = 20;
+export const BusinessOfferAdminPromotionListResponseSchema = response(z.strictObject({
+  items: z.array(z.strictObject({
+    id: entityId, title: z.string().max(100),
+    state: z.enum(["draft", "published", "paused", "withdrawn", "removed"]),
+    hidden: z.boolean(), revision: ResourceRevisionSchema, reportCount: z.number().int().nonnegative(),
+    createdAt: instant, updatedAt: instant, publishedAt: instant.optional(), removedUntil: instant.optional(),
+  })).max(ADMIN_PROMOTION_PAGE_SIZE),
+  nextCursor: entityId.optional(),
+}));
