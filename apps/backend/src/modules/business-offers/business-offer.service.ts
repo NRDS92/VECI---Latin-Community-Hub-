@@ -1,13 +1,13 @@
 import mongoose, { Types, type ClientSession } from "mongoose";
 import { createHash } from "node:crypto";
 import {
-  BusinessMenuDraftSchema, BusinessPromotionDraftSchema, OwnerBusinessMenuSchema, OwnerBusinessPromotionSchema,
+  ADMIN_PROMOTION_PAGE_SIZE, BusinessMenuDraftSchema, BusinessPromotionDraftSchema, OwnerBusinessMenuSchema, OwnerBusinessPromotionSchema,
   PublicBusinessMenuSchema, PublicBusinessPromotionSchema, PublishableBusinessMenuSchema,
   PublishableBusinessPromotionSchema, businessOfferLimits, type BusinessOfferTransition, type PublishedBusinessPromotion,
 } from "@ndrs92/contracts";
 import { AppError } from "../../shared/errors/AppError";
 import { withAccountTransaction } from "../users/active-account-lock";
-import { type BusinessDocument } from "../business/business.model";
+import { Business, type BusinessDocument } from "../business/business.model";
 import {
   BusinessMenu, BusinessOfferModeration, BusinessOfferReport, BusinessPromotion,
   type OfferDraft, type OfferKind, type OfferRecord,
@@ -318,3 +318,32 @@ export async function withdrawOffersForDeletedBusiness(businessId: Types.ObjectI
   await BusinessPromotion.updateMany(filter, update, { session });
 }
  0
+export async function listAdminPromotions(id: string, cursor?: string) {
+  const businessId = offerId(id);
+  const after = cursor === undefined ? undefined : offerId(cursor);
+  if (!await Business.exists({ _id: businessId })) throw offerUnavailable();
+  const records = await BusinessPromotion.find({
+    businessId, ...(after ? { _id: { $gt: after } } : {}),
+    $or: [{ removedUntil: { $exists: false } }, { removedUntil: { $gt: new Date() } }],
+  }).sort({ _id: 1 }).limit(ADMIN_PROMOTION_PAGE_SIZE + 1)
+    .select("draft.title published.content.title published.at state hidden revision createdAt updatedAt removedUntil").lean();
+  const page = records.slice(0, ADMIN_PROMOTION_PAGE_SIZE);
+  const reports = page.length ? await BusinessOfferReport.aggregate<{ _id: Types.ObjectId; count: number }>([
+    { $match: { businessId, kind: "promotion", resourceId: { $in: page.map(record => record._id) } } },
+    { $group: { _id: "$resourceId", count: { $sum: 1 } } },
+  ]) : [];
+  const counts = new Map(reports.map(report => [report._id.toHexString(), report.count]));
+  return {
+    items: page.map(record => {
+      const published = record.published?.content;
+      const title = published && "title" in published ? published.title : "title" in record.draft ? record.draft.title : "";
+      return {
+        id: record._id.toHexString(), title, state: record.state, hidden: record.hidden, revision: record.revision,
+        reportCount: counts.get(record._id.toHexString()) ?? 0,
+        createdAt: record.createdAt.toISOString(), updatedAt: record.updatedAt.toISOString(),
+        publishedAt: record.published?.at.toISOString(), removedUntil: record.removedUntil?.toISOString(),
+      };
+    }),
+    nextCursor: records.length > page.length ? page.at(-1)?._id.toHexString() : undefined,
+  };
+}

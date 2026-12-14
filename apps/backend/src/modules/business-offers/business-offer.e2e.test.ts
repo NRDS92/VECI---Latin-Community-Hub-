@@ -4,7 +4,7 @@ import net from "node:net";
 import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
-import { CreateBusinessRequestSchema, OwnerBusinessResponseSchema, type BusinessMenuDraft } from "@ndrs92/contracts";
+import { BusinessOfferAdminPromotionListResponseSchema, CreateBusinessRequestSchema, OwnerBusinessResponseSchema, type BusinessMenuDraft } from "@ndrs92/contracts";
 import { errorMiddleware } from "../../middleware/error.middleware";
 import { authMiddleware } from "../../middleware/auth.middleware";
 import { requireAdmin } from "../../middleware/require-admin.middleware";
@@ -343,4 +343,45 @@ it("removes a deleted account's menu report without changing the Business offer"
   await deleteAccountWithReferences(reporter.id);
   expect(await BusinessOfferReport.countDocuments({ reporterId: reporter._id })).toBe(0);
   expect((await send("GET", publicMenu)).body.data).toMatchObject({ revision: 2, attachments: draft.attachments });
+});
+
+
+it("lists retained promotions by Business for admins even with offer flags disabled", async () => {
+  const path = "/admin/businesses/" + businessId + "/promotions";
+  expect((await send("GET", path)).status).toBe(401);
+  expect((await send("GET", path, owner)).status).toBe(403);
+  expect((await send("GET", "/admin/businesses/invalid/promotions", admin)).status).toBe(400);
+  expect((await send("GET", path + "?cursor=invalid", admin)).status).toBe(400);
+  const scope = new mongoose.Types.ObjectId(businessId);
+  const actor = new mongoose.Types.ObjectId(ownerId);
+  const rows = await BusinessPromotion.create(Array.from({ length: 22 }, (_, index) => ({
+    businessId: scope, draft: { ...happyHour, title: "Offer " + index }, revision: 1,
+    state: ["draft", "published", "paused", "withdrawn", "removed"][index % 5],
+    hidden: index === 3, createdBy: actor, updatedBy: actor,
+  })));
+  await BusinessPromotion.create({ businessId: new mongoose.Types.ObjectId(), draft: happyHour,
+    revision: 1, state: "draft", hidden: false, createdBy: actor, updatedBy: actor });
+  await BusinessPromotion.updateOne({ _id: rows[4]._id }, { $set: { removedUntil: new Date(0) } });
+  await BusinessOfferReport.create([
+    { businessId: scope, resourceId: rows[3]._id, reporterId: actor, kind: "promotion", reason: "First report" },
+    { businessId: scope, resourceId: rows[3]._id, reporterId: new mongoose.Types.ObjectId(), kind: "promotion", reason: "Second report" },
+    { businessId: new mongoose.Types.ObjectId(), resourceId: rows[3]._id, reporterId: actor, kind: "promotion", reason: "Outside scope" },
+  ]);
+  delete process.env.BUSINESS_OFFERS_MANAGEMENT_ENABLED;
+  delete process.env.BUSINESS_OFFERS_PUBLIC_ENABLED;
+  const first = await send("GET", path, admin);
+  expect(first.status).toBe(200);
+  expect(first.cache).toBe("no-store");
+  const page = BusinessOfferAdminPromotionListResponseSchema.parse(first.body).data;
+  expect(page.items).toHaveLength(20);
+  expect(page.items.find(item => item.id === rows[3].id)).toMatchObject({
+    title: "Offer 3", state: "withdrawn", hidden: true, reportCount: 2,
+  });
+  const second = BusinessOfferAdminPromotionListResponseSchema.parse(
+    (await send("GET", path + "?cursor=" + page.nextCursor, admin)).body,
+  ).data;
+  const ids = [...page.items, ...second.items].map(item => item.id);
+  expect(ids).toEqual(rows.filter((_, index) => index !== 4).map(row => row.id).sort());
+  expect(second.nextCursor).toBeUndefined();
+  expect((await send("GET", "/public/businesses/" + businessId + "/promotions")).status).toBe(403);
 });
