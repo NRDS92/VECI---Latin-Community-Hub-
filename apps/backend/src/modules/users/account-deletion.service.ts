@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { removeBusinessOfferAccountReferences } from "../business-offers/business-offer.model";
 import { Business } from "../business/business.model";
 import { removeUserBusinessEngagement } from "../business/business-engagement.service";
 import {
@@ -87,6 +88,7 @@ export const deleteAccountWithReferences = async (userId: string) => {
       await Business.updateMany({ "verification.verifiedBy": user._id }, { $unset: { "verification.verifiedBy": 1 } }, { session });
       await Freelancer.updateMany(reviewedBy, clearReviewer, { session });
       await removeUserBusinessEngagement(userId, session);
+      await removeBusinessOfferAccountReferences(user._id, session);
     }, { timeoutMS: 15_000 });
   } finally {
     await session.endSession();

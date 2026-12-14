@@ -1,3 +1,4 @@
+import { BusinessMenu, BusinessOfferModeration, BusinessOfferReport, BusinessPromotion } from "../modules/business-offers/business-offer.model";
 import { BusinessFollow } from "../modules/business/business-follow.model";
 import { BusinessBehavior } from "../modules/business/business-behavior.model";
 import { BusinessBehaviorRateLimit } from "../modules/business/business-behavior-rate-limit.model";
@@ -10,6 +11,7 @@ import { Publication } from "../shared/public-content/publication/publication.mo
 export const startupIndexModels = [
   BusinessFollow, BusinessBehavior, BusinessBehaviorRateLimit, User,
   Community, CommunityLifecycleRequest, CommunityMembership, CommunityNotification, CommunityContentReport, EventAnalytics, Publication,
+  BusinessMenu, BusinessPromotion, BusinessOfferModeration, BusinessOfferReport,
 ] as const;
 
 export const ensureRequiredIndexes = async () => {

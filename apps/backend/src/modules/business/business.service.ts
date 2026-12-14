@@ -7,6 +7,7 @@ import {
 } from "@ndrs92/contracts";
 
 import { Business } from "./business.model";
+import { withdrawOffersForDeletedBusiness } from "../business-offers/business-offer.service";
 import { reserveResourceQuota } from "../entitlements/entitlements.service";
 
 import { AppError } from "../../shared/errors/AppError";
@@ -260,5 +261,15 @@ export const deleteBusiness = async (
     // Delete
     // --------------------------------------------------
 
-    await business.deleteOne();
+    // Keep parent deletion and child withdrawal atomic with concurrent offer publication.
+    const session = await mongoose.startSession();
+    try {
+        await session.withTransaction(async () => {
+            const deleted = await Business.deleteOne({ _id: business._id, owner: ownerId }, { session });
+            if (!deleted.deletedCount) throw new AppError("Business not found", 404, "NOT_FOUND");
+            await withdrawOffersForDeletedBusiness(business._id, session);
+        }, { timeoutMS: 15000 });
+    } finally {
+        await session.endSession();
+    }
 };

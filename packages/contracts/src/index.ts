@@ -364,3 +364,5 @@ export type {
   CommunityDiscoverResponse,
   CommunityDiscoverErrorResponse,
 } from "./community/community-discover.schema.js";
+
+export * from "./business/business-offers.schema.js";

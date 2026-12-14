@@ -6,6 +6,7 @@ import eventsRoutes from "./modules/events/events.routes";
 import discoverRoutes from "./modules/discover/discover.routes";
 import usersRoutes from "./modules/users/user.routes";
 import { errorMiddleware } from "./middleware/error.middleware";
+import { ownerBusinessOffers, publicBusinessOffers } from "./modules/business-offers/business-offer.routes";
 import businessRoutes from "./modules/business/business.routes";
 import communityRoutes from "./modules/community/community.routes";
 import { communityFoundationReferences } from "./modules/community/community-foundation.references";
@@ -39,6 +40,8 @@ if (process.env.RENDER === "true") {
 app.use(cors());
 
 // permite leer JSON en requests
+app.use("/api/v1/business", ownerBusinessOffers);
+app.use("/api/v1/public/businesses", publicBusinessOffers);
 app.use(express.json());
 
 
