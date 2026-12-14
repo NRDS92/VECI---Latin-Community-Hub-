@@ -66,3 +66,11 @@ Active on codex/veci-com-s02 from cd03a91 in the canonical checkout. Reuse exist
 ## COM-017–025 — Community Wall completion
 
 Active on codex/veci-com-s02 in the canonical checkout. Scope covers the existing Backend forum, Landing Community profile, and isolated regression tests. Public publishing and attachments remain gated by F1.4 security acceptance. Owner acceptance precedes merge and deployment.
+
+## Business Menus and Happy Hours
+
+| Task | Owner | Repo and write scope | Branch and checkout | Contracts | Objective and acceptance |
+| --- | --- | --- | --- | --- | --- |
+| BUS-002-B1 | Backend and Contracts | Monorepo, offers and lifecycle | `codex/bus-002-b`, `C:/vcb` | Additive, aligned at 0.12.0 | REVIEW. Menu drafts, publication, admin hide, reporting, and retention. Production controls off. [Evidence](BUSINESS_OFFERS.md) |
+| BUS-002-B2 | Backend and Contracts | Monorepo, offers and scheduling | `codex/bus-002-b`, `C:/vcb` | Additive, aligned at 0.12.0 | REVIEW. Happy Hour drafts, publication, pause, recovery, and derived availability. DST policy and release pending owner acceptance. [Evidence](BUSINESS_OFFERS.md) |
+| BUS-002-B3 | Backend and provider owner | Monorepo, scoped menu assets | `codex/bus-002-b`, `C:/vcb` | Additive, aligned at 0.12.0 | BLOCKED for operational use. Registry and disabled routes present. Private delivery, malware validation, and provider revocation unverified. Isolated reference cleanup tested. [Restrictions](BUSINESS_OFFERS.md) |

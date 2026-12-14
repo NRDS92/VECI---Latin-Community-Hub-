@@ -5,6 +5,7 @@ import { requireAdmin } from "../../middleware/require-admin.middleware";
 
 import dashboardRoutes from "./dashboard/dashboard.routes";
 import eventsRoutes from "./events/events.admin.routes";
+import { adminBusinessOffers } from "../business-offers/business-offer.routes";
 import businessRoutes from "./business/business.admin.routes";
 import usersRoutes from "./users/users.admin.routes";
 import communityRoutes from "./community.routes";
@@ -21,6 +22,7 @@ router.use(requireAdmin);
 // Modules
 router.use("/events", eventsRoutes);
 
+router.use("/businesses", adminBusinessOffers);
 router.use("/businesses", businessRoutes);
 
 router.use("/users", usersRoutes);
