@@ -20,7 +20,7 @@ Initial limits are 20 sections, 200 total items, 20 attachments, 30 retained pro
 
 ## Contracts and routes
 
-Strict schemas are additive exports from `business-offers.schema.ts`. Owner and public projections are separate. Public responses omit storage IDs, drafts, owner identities, reports, and moderation audit fields. The package and the root, Web, Mobile, and Admin pins are aligned at 0.12.0. The installed Backend and client workspaces all resolve to packages/contracts. The root lockfile changes only these four consumer pins and the workspace version. Registry publication requires separate authorization.
+Strict schemas are additive exports from `business-offers.schema.ts`. Owner and public projections are separate. Public responses omit storage IDs, drafts, owner identities, reports, and moderation audit fields. The package and the root, Web, Mobile, and Admin pins are aligned at 0.13.0. This release adds the strict `BusinessOfferAdminPromotionListResponseSchema` export and preserves the existing response schemas. The installed Backend and client workspaces all resolve to packages/contracts. The root lockfile changes only these four consumer pins and the workspace version. Registry publication requires separate authorization.
 
 Paths below are relative to `/api/v1`. Every new resource response uses `Cache-Control: no-store`. Successful responses use `{ success: true, data }`. Owner and admin resource responses expose a quoted revision via ETag.
 
@@ -31,6 +31,7 @@ Paths below are relative to `/api/v1`. Every new resource response uses `Cache-C
 | Owner Menu | GET, PUT, DELETE `/business/:businessId/menu`. POST `/publish`, `/withdraw`, `/recover` on that resource. | Current owner. First PUT uses `If-None-Match: *`. Later writes require `If-Match: "<revision>"`. |
 | Owner promotions | GET, POST `/business/:businessId/promotions`. GET, PUT, DELETE `/:promotionId`. POST `/publish`, `/pause`, `/resume`, `/withdraw`, `/recover` on the individual resource. | Current owner. List accepts `cursor`. Creation requires an `Idempotency-Key`. Existing-resource writes require `If-Match`. |
 | Reporting | Authenticated POST `/reports` under the public menu and individual promotion paths. | Reportable content must currently be visible. A user can file one report per resource. |
+| Platform promotion listing | GET `/admin/businesses/:businessId/promotions` | Current platform admin. Accepts an optional `cursor` and returns `items` and `nextCursor`. Retained draft, published, paused, withdrawn, and hidden promotions are included with report counts. The listing is independent of public offer exposure. |
 | Platform moderation | GET `/moderation` and POST `/hide`, `/restore` under `/admin/businesses/:businessId/menu` or `/admin/businesses/:businessId/promotions/:promotionId`. | Current platform admin. Writes require reason and revision. Inspection includes recent audit and reports. |
 | Menu assets | POST `/business/:businessId/menu/assets` and GET `/business/:businessId/menu/assets/:assetId/preview`. | Owner-scoped, fail-closed capability placeholders. They do not consume a file or return a delivery URL. |
 

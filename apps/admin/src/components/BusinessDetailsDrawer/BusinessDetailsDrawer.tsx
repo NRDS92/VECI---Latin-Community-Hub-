@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 
 import { AdminBusiness } from "../../features/admin/business/types/business";
 
+import BusinessOffersModeration from "./BusinessOffersModeration";
 import StatusBadge from "../StatusBadge/StatusBadge";
 
 interface Props {
@@ -216,6 +217,8 @@ export default function BusinessDetailsDrawer({
                             </div>
 
                         </div>
+
+                        <BusinessOffersModeration key={business._id} businessId={business._id} />
 
                     </div>
 
