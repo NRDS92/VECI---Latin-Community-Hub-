@@ -54,7 +54,7 @@
     "@types/react": "19.3.3"
   },
   "dependencies": {
-    "@ndrs92/contracts": "0.13.0",
+    "@ndrs92/contracts": "0.14.0",
     "@tanstack/react-query": "^5.95.2",
     "axios": "^1.14.0",
     "bcrypt": "^6.0.0",

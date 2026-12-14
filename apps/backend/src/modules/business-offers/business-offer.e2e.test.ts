@@ -25,6 +25,14 @@ import { adminBusinessOffers, ownerBusinessOffers, publicBusinessOffers } from "
 import { enforceMenuBytes, readPublicPromotions, transitionOffer } from "./business-offer.service";
 
 const app = express();
+const grantSwitch = "BUSINESS_OFFER_DRAFT_ACCEPTANCE_ENABLED";
+const grantValue = "BUSINESS_OFFER_DRAFT_ACCEPTANCE_GRANT";
+
+afterEach(() => {
+  delete process.env[grantSwitch];
+  delete process.env[grantValue];
+  jest.restoreAllMocks();
+});
 app.use("/business", ownerBusinessOffers);
 app.use("/public/businesses", publicBusinessOffers);
 app.use(express.json());
@@ -108,6 +116,55 @@ beforeEach(async () => {
   menuPath = "/business/" + businessId + "/menu";
   publicMenu = "/public/businesses/" + businessId + "/menu";
   promotions = "/business/" + businessId + "/promotions";
+});
+
+it("scopes acceptance to one owned Business and private drafts, with audited expiry and kill switch", async () => {
+  const audit = jest.spyOn(console, "info").mockImplementation(() => undefined);
+  const capabilities = () => ownerMenu("GET", "/capabilities");
+  const save = (headers: Record<string, string> = create) => ownerMenu("PUT", "", draft, headers);
+  const path = "/business/" + businessId;
+  await approveParent();
+  expect((await save()).status).toBe(200);
+  expect((await ownerMenu("POST", "/publish", undefined, match(1))).status).toBe(200);
+  expect((await capabilities()).body.data).toMatchObject({ publishedRevision: 2, publication: true });
+  delete process.env.BUSINESS_OFFERS_MANAGEMENT_ENABLED;
+  delete process.env.BUSINESS_OFFERS_PUBLIC_ENABLED;
+  const future = new Date(Date.now() + 60000).toISOString();
+  process.env[grantValue] = ownerId + ":" + businessId + ":" + future;
+
+  expect((await capabilities()).body.data).toMatchObject({ draftManagement: false, publication: false, assetManagement: false });
+  expect((await save(match(2))).status).toBe(403);
+  process.env[grantSwitch] = "true";
+  expect((await save(match(2))).status).toBe(403);
+  expect((await send("GET", path + "/menu/capabilities", outsider)).status).toBe(404);
+  expect((await send("POST", promotions, outsider, happyHour, { "idempotency-key": "outsider-key" })).status).toBe(403);
+  const otherBusiness = new mongoose.Types.ObjectId().toHexString();
+  expect((await send("PUT", "/business/" + otherBusiness + "/menu", owner, draft, create)).status).toBe(403);
+  expect((await ownerMenu("POST", "/publish", undefined, match(2))).status).toBe(403);
+  expect((await send("GET", publicMenu)).body.code).toBe("BUSINESS_OFFER_DISABLED");
+  await BusinessMenu.deleteOne({ businessId });
+  expect((await capabilities()).body.data).toMatchObject({ draftManagement: true, publishedRevision: null });
+  expect((await save()).status).toBe(200);
+  expect((await save(match(1))).status).toBe(200);
+  expect((await save(match(1))).status).toBe(412);
+  const headers = { "idempotency-key": "acceptance-key" };
+  const promo = await send("POST", promotions, owner, happyHour, headers);
+  expect(promo.status).toBe(201);
+  expect((await send("POST", promotions, owner, happyHour, headers)).body.data?.id).toBe(promo.body.data?.id);
+  expect((await send("PUT", promotions + "/" + promo.body.data?.id, owner, happyHour, match(1))).status).toBe(200);
+  expect((await send("GET", "/public/businesses/" + businessId + "/promotions")).body.code).toBe("BUSINESS_OFFER_DISABLED");
+  process.env[grantValue] = ownerId + ":" + businessId + ":2020-01-01T00:00:00.000Z";
+  expect((await save(match(2))).status).toBe(403);
+  process.env[grantValue] = ownerId + ":" + businessId + ":malformed";
+  expect((await save(match(2))).status).toBe(403);
+  process.env[grantValue] = ownerId + ":" + businessId + ":" + future;
+  delete process.env[grantSwitch];
+  expect((await save(match(2))).status).toBe(403);
+  process.env[grantSwitch] = "true";
+  await Business.updateOne({ _id: businessId }, { $set: { owner: new mongoose.Types.ObjectId() } });
+  expect((await save(match(2))).status).toBe(404);
+  expect(audit).toHaveBeenCalledWith(expect.stringContaining('"outcome":"allowed"'));
+  expect(audit).toHaveBeenCalledWith(expect.stringContaining('"outcome":"denied"'));
 });
 
 async function approveParent() {

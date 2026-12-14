@@ -113,6 +113,14 @@ export const OwnerBusinessPromotionResponseSchema = response(OwnerBusinessPromot
 export const OwnerBusinessPromotionsResponseSchema = response(z.strictObject({
   items: z.array(OwnerBusinessPromotionSchema).max(businessOfferLimits.promotions), nextCursor: entityId.optional(),
 }));
+export const OwnerBusinessOfferCapabilitiesResponseSchema = response(z.strictObject({
+  businessId: entityId,
+  draftManagement: z.boolean(),
+  publication: z.boolean(),
+  assetManagement: z.boolean(),
+  safety: z.strictObject({ pause: z.boolean(), withdraw: z.boolean(), delete: z.boolean() }),
+  publishedRevision: ResourceRevisionSchema.nullable(),
+}));
 export const BusinessOfferReportResponseSchema = response(z.strictObject({ id: entityId }));
 export type BusinessMenuDraft = z.infer<typeof BusinessMenuDraftSchema>;
 export type BusinessPromotionDraft = z.infer<typeof BusinessPromotionDraftSchema>;

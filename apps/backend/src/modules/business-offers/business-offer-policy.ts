@@ -16,8 +16,29 @@ export const offerUnavailable = () => new AppError("Resource not found", 404, "B
 export const staleOffer = () => new AppError("Revision is stale", 412, "BUSINESS_OFFER_STALE_REVISION");
 export const offerDisabled = () => new AppError("Capability is disabled", 403, "BUSINESS_OFFER_DISABLED");
 export function requireOfferCapability(capability: "management" | "public") {
-  const key = capability === "management" ? "BUSINESS_OFFERS_MANAGEMENT_ENABLED" : "BUSINESS_OFFERS_PUBLIC_ENABLED";
-  if (process.env[key] !== "true") throw offerDisabled();
+  if (!offerCapabilityEnabled(capability)) throw offerDisabled();
+}
+
+export function offerCapabilityEnabled(capability: "management" | "public") {
+  return process.env[capability === "management" ? "BUSINESS_OFFERS_MANAGEMENT_ENABLED" : "BUSINESS_OFFERS_PUBLIC_ENABLED"] === "true";
+}
+
+export function draftGrantMatches(actorId: string, businessId: string) {
+  const { BUSINESS_OFFER_DRAFT_ACCEPTANCE_ENABLED: enabled, BUSINESS_OFFER_DRAFT_ACCEPTANCE_GRANT: grant } = process.env;
+  if (enabled !== "true" || !grant) return false;
+  const match = /^([a-f\d]{24}):([a-f\d]{24}):(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z)$/.exec(grant);
+  if (!match || match[1] !== actorId || match[2] !== businessId) return false;
+  const expires = new Date(match[3]);
+  return expires.getTime() > Date.now() && expires.toISOString() === match[3];
+}
+
+export function canEditOffers(business: BusinessDocument) {
+  return eligible(business) && business.status === "active" && business.moderation.status !== MODERATION_STATUS.REJECTED;
+}
+
+export async function canPublishOffers(business: BusinessDocument) {
+  return offerCapabilityEnabled("management") && offerCapabilityEnabled("public") &&
+    eligible(business) && activeApproved(business) && !!await Publication.exists(publicationFilter(business._id));
 }
 
 function eligible(business: BusinessDocument) {
@@ -58,7 +79,7 @@ export async function ownerBusiness(businessId: Types.ObjectId, ownerId: string)
 
 export async function lockOfferBusiness(
   businessId: Types.ObjectId, actorId: string, session: ClientSession,
-  mode: "edit" | "publish" | "safety" | "admin",
+  mode: "save-draft" | "edit" | "publish" | "safety" | "admin",
 ) {
   // Write the parent inside the same transaction. Concurrent delete, transfer, category and status updates
   // conflict with this lock even when they originate from the unchanged Business handlers.
@@ -70,9 +91,9 @@ export async function lockOfferBusiness(
   if (mode === "admin" && !await User.exists({ _id: offerId(actorId), role: "admin" }).session(session)) {
     throw new AppError("Administrator permission required", 403, "FORBIDDEN");
   }
-  if (mode === "edit" || mode === "publish") {
-    requireOfferCapability("management");
-    if (!eligible(result) || result.status !== "active" || result.moderation.status === MODERATION_STATUS.REJECTED) {
+  if (mode === "save-draft" || mode === "edit" || mode === "publish") {
+    if (mode !== "save-draft" || !draftGrantMatches(actorId, businessId.toHexString())) requireOfferCapability("management");
+    if (!canEditOffers(result)) {
       throw new AppError("Business is ineligible", 403, "BUSINESS_OFFER_INELIGIBLE");
     }
   }

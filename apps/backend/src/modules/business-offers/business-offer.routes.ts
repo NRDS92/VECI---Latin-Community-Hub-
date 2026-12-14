@@ -1,12 +1,12 @@
 import { json, Router, type Request, type RequestHandler } from "express";
 import {
   BusinessOfferAdminModerationResponseSchema, BusinessOfferAdminPromotionListResponseSchema, BusinessOfferModerationRequestSchema, BusinessOfferReportRequestSchema, ResourceRevisionSchema,
-  type BusinessOfferTransition,
+  OwnerBusinessOfferCapabilitiesResponseSchema, type BusinessOfferTransition,
 } from "@ndrs92/contracts";
 import { authMiddleware } from "../../middleware/auth.middleware";
 import { AppError } from "../../shared/errors/AppError";
 import {
-  inspectOfferModeration, listAdminPromotions, listOwnerPromotions, readOwnerOffer, readPublicMenu, readPublicPromotions,
+  inspectOfferModeration, listAdminPromotions, listOwnerPromotions, readOwnerOffer, readOwnerOfferCapabilities, readPublicMenu, readPublicPromotions,
   reportOffer, saveOfferDraft, transitionOffer, type OfferIdentity,
 } from "./business-offer.service";
 import { offerId, ownerBusiness, requireMenuAssetProvider, staleOffer } from "./business-offer-policy";
@@ -72,6 +72,14 @@ publicBusinessOffers.get(menu, ...noStore(respond(req => readPublicMenu(param(re
 publicBusinessOffers.get(promotions, ...noStore(respond(req => readPublicPromotions(param(req, "businessId")))));
 
 export const ownerBusinessOffers = Router();
+for (const [kind, path, collection] of [
+  ["menu", menu, false], ["promotion", promotions, true], ["promotion", promotion, false],
+] as const) {
+  ownerBusinessOffers.get(path + "/capabilities", ...noStore(authMiddleware, respond(async req => {
+    const data = await readOwnerOfferCapabilities(identity(req, kind, collection), actor(req));
+    return OwnerBusinessOfferCapabilitiesResponseSchema.parse({ success: true, data }).data;
+  })));
+}
 ownerBusinessOffers.get(menu, ...noStore(authMiddleware, respond(req => readOwnerOffer(identity(req, "menu"), actor(req)))));
 ownerBusinessOffers.put(menu, ...noStore(authMiddleware, respond(req => {
   const create = req.get("If-None-Match") === "*";
