@@ -2,11 +2,15 @@
 "use client";
 
 import { Link } from "@/i18n/navigation";
+import { useLocale } from "next-intl";
+import { eligibleForOffers } from "@/features/business/owner-offers";
+import { offerLabels } from "@/features/business/owner-offer-labels";
 import BusinessEngagementStats from "./BusinessEngagementStats";
 
 import { useMyBusinesses } from "../../../features/account/favorites/useMyBusinesses";
 
 export default function MyBusinesses() {
+    const offerText = offerLabels(useLocale());
     const {
         businesses,
         loading,
@@ -202,6 +206,16 @@ export default function MyBusinesses() {
                             </div>
 
                             <BusinessEngagementStats businessId={business._id} />
+                            {eligibleForOffers(business) && (
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    <Link className="rounded-xl border border-veci-border px-3 py-2 text-center text-sm font-semibold"
+                                        href={`/user/myBusiness/${business._id}/offers/menu`}>{offerText.menu}</Link>
+                                    <Link className="rounded-xl border border-veci-border px-3 py-2 text-center text-sm font-semibold"
+                                        href={`/user/myBusiness/${business._id}/offers/happy-hours`}>{offerText.promotions}</Link>
+                                    <Link className="rounded-xl border border-veci-border px-3 py-2 text-center text-sm font-semibold sm:col-span-2"
+                                        href={`/user/myBusiness/${business._id}/offers/preview`}>{offerText.preview}</Link>
+                                </div>
+                            )}
 
                             <div className="grid grid-cols-2 gap-2 pt-1">
                                 <Link

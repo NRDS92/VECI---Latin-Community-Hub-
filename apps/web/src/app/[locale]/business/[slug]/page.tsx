@@ -11,6 +11,8 @@ import BusinessLocation from "@/components/business/businessPublicPage/BusinessL
 import BusinessAvailabilityCard from "@/components/business/businessPublicPage/BusinessAvailabilityCard";
 import BusinessCommunity from "@/components/business/businessPublicPage/BusinessCommunity";
 import BusinessInformation from "@/components/business/businessPublicPage/BusinessInformation";
+import BusinessPublicOffers from "@/features/business/BusinessPublicOffers";
+import { BusinessOwnerPreviewLink } from "@/features/business/OwnerBusinessOfferPreview";
 import BusinessPricing from "@/components/business/businessPublicPage/BusinessPricing";
 
 interface BusinessPageProps {
@@ -372,6 +374,9 @@ export default async function BusinessPage(
                             languages={entity.profile?.languages}
                             serviceArea={entity.profile?.serviceArea}
                         />
+                        <BusinessPublicOffers businessId={entity.id} category={entity.category} subCategory={entity.subCategory}
+                            legacyMenu={entity.menu} documentUrls={entity.documents.map(item => item.url)} />
+                        <BusinessOwnerPreviewLink businessId={entity.id} />
                         <BusinessMedia
                             gallery={entity.gallery}
                             documents={entity.documents}

@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
     actions: vi.fn<(props: ComponentProps<typeof BusinessActions>) => null>(() => null),
     overview: vi.fn<(props: ComponentProps<typeof BusinessOverview>) => null>(() => null),
     hero: vi.fn<(props: ComponentProps<typeof BusinessHero>) => null>(() => null),
+    publicOffers: vi.fn<(props: { businessId: string; documentUrls: string[] }) => null>(() => null),
     details: vi.fn(() => null),
     media: vi.fn(() => null),
     location: vi.fn(() => null),
@@ -33,6 +34,9 @@ vi.mock("@/components/business/businessPublicPage/BusinessAvailabilityCard", () 
 vi.mock("@/components/business/businessPublicPage/BusinessCommunity", () => ({ default: mocks.community }));
 vi.mock("@/components/business/businessPublicPage/BusinessInformation", () => ({ default: mocks.information }));
 
+vi.mock("@/features/business/BusinessPublicOffers", () => ({ default: mocks.publicOffers }));
+vi.mock("@/features/business/OwnerBusinessOfferPreview", () => ({ BusinessOwnerPreviewLink: () => null }));
+
 import BusinessPage from "@/app/[locale]/business/[slug]/page";
 
 describe("Business detail current field mappings", () => {
@@ -45,6 +49,11 @@ describe("Business detail current field mappings", () => {
     });
 
     it("uses nested contact and community fields instead of legacy root aliases", async () => {
+        const legacyMenuUrl = "https://example.com/legacy-menu.pdf";
+        mocks.getContent.mockResolvedValue({
+            publication: { slug: publicBusinessFixture.slug },
+            entity: { ...publicBusinessFixture, documents: [{ type: "menu", url: legacyMenuUrl }] },
+        });
         const page = await BusinessPage({
             params: Promise.resolve({ slug: publicBusinessFixture.slug }),
         });
@@ -62,6 +71,10 @@ describe("Business detail current field mappings", () => {
             countryOfOrigin: "Chile",
         });
         expect(mocks.hero.mock.calls[0][0]).toMatchObject({ verified: false });
+        expect(mocks.publicOffers.mock.calls[0][0]).toMatchObject({
+            businessId: publicBusinessFixture.id,
+            documentUrls: [legacyMenuUrl],
+        });
 
         const jsonLdElement = container.querySelector('script[type="application/ld+json"]');
         const jsonLd = JSON.parse(jsonLdElement?.textContent ?? "{}") as { sameAs: string[] };

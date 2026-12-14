@@ -15,6 +15,8 @@ vi.mock("@/features/business/business.service", () => ({
         getOwnerBusinessStats: mocks.getOwnerBusinessStats,
     },
 }));
+vi.mock("next-intl", () => ({ useLocale: () => "en" }));
+
 vi.mock("@/i18n/navigation", () => ({
     Link: ({ href, children, ...props }: React.ComponentProps<"a">) => (
         <a href={href} {...props}>{children}</a>
