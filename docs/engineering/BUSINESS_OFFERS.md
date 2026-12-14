@@ -43,6 +43,12 @@ Business country is trusted from the persisted Business location. German locatio
 
 ## Capability and release gates
 
+BUS-002-C1 adds Contracts 0.14.0. Existing offer responses are unchanged. Owner-only GET requests to the menu, promotion collection, or individual promotion path with a `/capabilities` suffix return separate permissions for draft management, publication, assets, and safety actions. The resource response reports the stored snapshot's revision as `publishedRevision`, or null when no snapshot exists. The UI treats an unavailable capability response as disabled.
+
+The private draft exception requires `BUSINESS_OFFER_DRAFT_ACCEPTANCE_ENABLED=true` and one `BUSINESS_OFFER_DRAFT_ACCEPTANCE_GRANT` value in the form `ownerId:businessId:YYYY-MM-DDTHH:mm:ss.sssZ`. The two IDs are lowercase ObjectIds, and the UTC expiry must have millisecond precision. Absence, malformed values, expiry, ownership transfer, or a switch other than true denies the exception. The save transaction retains ownership and eligibility checks. Only draft create and update use this path. An existing resource must have draft state and no published snapshot. Revision requirements and promotion idempotency still apply.
+
+Leave the switch and grant unset for the Backend-first release. Approval of the exact owner ID, Business ID, and expiry is required before activation. Unsetting the switch revokes the exception once the effective process configuration changes. The exception never grants publication, resume, recovery, or assets. Safety actions retain their existing policy. Auditing emits the actor, Business, offer kind, operation and allowed or denied outcome without draft bodies or grant configuration. Complete the authenticated capability smoke check before enabling any grant.
+
 - `BUSINESS_OFFERS_MANAGEMENT_ENABLED=true` permits draft creation and editing.
 - `BUSINESS_OFFERS_PUBLIC_ENABLED=true` permits public reads. Owner publish/resume require both switches.
 - `BUSINESS_MENU_ASSETS_ENABLED=true` requests asset functionality. The current build still returns provider unavailable because no accepted delivery and malware scanner implementation is configured. Both attachment and publication reject uploaded asset references even when this flag is set.

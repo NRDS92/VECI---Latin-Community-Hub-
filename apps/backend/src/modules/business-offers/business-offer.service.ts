@@ -13,7 +13,8 @@ import {
   type OfferDraft, type OfferKind, type OfferRecord,
 } from "./business-offer.model";
 import {
-  lockOfferBusiness, offerId, offerUnavailable, ownerBusiness, requireOfferCapability, requireMenuAssetProvider, staleOffer,
+  canEditOffers, canPublishOffers, draftGrantMatches, lockOfferBusiness, offerCapabilityEnabled, offerDisabled,
+  offerId, offerUnavailable, ownerBusiness, requireMenuAssetProvider, staleOffer,
   withVisibleOfferBusiness,
 } from "./business-offer-policy";
 import { businessPromotionZone, outsideOpeningHours, promotionAvailability } from "./promotion-clock";
@@ -90,10 +91,58 @@ export async function listOwnerPromotions(businessId: string, actorId: string, c
     nextCursor: records.length > limit ? records[limit - 1]._id.toHexString() : undefined };
 }
 
+export async function readOwnerOfferCapabilities(identity: OfferIdentity, actorId: string) {
+  const business = await ownerBusiness(offerId(identity.businessId), actorId);
+  const record = identity.kind === "menu" || identity.resourceId
+    ? await modelFor(identity.kind).findOne(scope(identity.kind, business._id, identity.resourceId)).lean()
+    : null;
+  const retained = record && isRetained(record, new Date()) ? record : null;
+  const state = retained?.state;
+  const canEdit = canEditOffers(business) && state !== "removed";
+  return {
+    businessId: business.id as string,
+    draftManagement: canEdit && (offerCapabilityEnabled("management") ||
+      (draftGrantMatches(actorId, business.id) && (!retained || isPrivateDraft(retained)))),
+    publication: !!retained && !retained.hidden && state !== "removed" && await canPublishOffers(business),
+    assetManagement: false,
+    safety: {
+      pause: identity.kind === "promotion" && state === "published",
+      withdraw: state === "published" || state === "paused",
+      delete: !!retained && state !== "removed",
+    },
+    publishedRevision: retained?.published?.revision ?? null,
+  };
+}
+
+function isPrivateDraft(record: OfferRecord) {
+  return record.state === "draft" && !record.published;
+}
+
 export async function saveOfferDraft(
   identity: OfferIdentity, actorId: string, input: unknown, revision: number | null, requestKey?: string,
 ) {
-  requireOfferCapability("management");
+  const scoped = !offerCapabilityEnabled("management");
+  const audit = (outcome: "allowed" | "denied") => {
+    if (scoped) console.info(JSON.stringify({
+      event: "business_offer_draft_acceptance", outcome, actorId,
+      businessId: /^[a-f\d]{24}$/i.test(identity.businessId) ? identity.businessId : undefined,
+      kind: identity.kind, operation: revision === null ? "create" : "update",
+    }));
+  };
+  try {
+    if (scoped && !draftGrantMatches(actorId, identity.businessId.toLowerCase())) throw offerDisabled();
+    const result = await persistOfferDraft(identity, actorId, input, revision, requestKey, scoped);
+    audit("allowed");
+    return result;
+  } catch (error) {
+    audit("denied");
+    throw error;
+  }
+}
+
+async function persistOfferDraft(
+  identity: OfferIdentity, actorId: string, input: unknown, revision: number | null, requestKey: string | undefined, scoped: boolean,
+) {
   const { kind } = identity;
   const draft = parseOfferDraft(kind, input);
   // Until the private provider and scanner have independent acceptance, no asset reference is attachable.
@@ -101,12 +150,14 @@ export async function saveOfferDraft(
   const digest = requestKey && createHash("sha256").update(JSON.stringify(draft)).digest("hex");
   const target = modelFor(kind);
   return withAccountTransaction(actorId, async session => {
-    const business = await lockOfferBusiness(offerId(identity.businessId), actorId, session, "edit");
+    const business = await lockOfferBusiness(offerId(identity.businessId), actorId, session, scoped ? "save-draft" : "edit");
+    if (scoped && !draftGrantMatches(actorId, business.id)) throw offerDisabled();
     const now = new Date();
     const isPromotionCreate = kind === "promotion" && !identity.resourceId;
     if (isPromotionCreate) {
       const previous = await BusinessPromotion.findOne({ businessId: business._id, requestKey }).session(session).lean();
       if (previous && isRetained(previous, now)) {
+        if (scoped && !isPrivateDraft(previous)) throw offerDisabled();
         if (previous.createdBy?.toString() !== actorId || previous.requestDigest !== digest) {
           throw new AppError("Idempotency key already used", 409, "BUSINESS_PROMOTION_IDEMPOTENCY_CONFLICT");
         }
@@ -124,6 +175,7 @@ export async function saveOfferDraft(
       await target.deleteOne({ _id: current._id, removedUntil: { $lte: now } }, { session });
       current = null;
     }
+    if (scoped && current && !isPrivateDraft(current)) throw offerDisabled();
     if (!current) {
       if (revision !== null) throw staleOffer();
       const record = {
