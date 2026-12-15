@@ -22,7 +22,7 @@ describe("event API contracts", () => {
       organizer: { type: "community", id: "community-1" },
       eventType: "community",
       dateStart: new Date(dateStart),
-    }));
+    }), expect.objectContaining({ _retry: true }));
   });
 
   it("rejects event payloads without an organizer before making a request", async () => {

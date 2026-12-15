@@ -1,4 +1,21 @@
+import { api } from "../../api/clients";
 import { API_V1_URL } from "../../config/env";
+
+type UploadFile = { uri: string; name: string; type: string };
+
+export async function uploadBusinessFile(file: UploadFile): Promise<string> {
+  const document = file.type === "application/pdf";
+  const body = new FormData();
+  body.append(document ? "document" : "image", file as unknown as Blob);
+  const config = { _retry: true, headers: { "Content-Type": "multipart/form-data" }, timeout: 60000 };
+  const response = await api.post<{ data?: string | { url?: string } }>(
+    document ? "/upload/document" : "/upload", body, config,
+  );
+  const url = typeof response.data.data === "string" ? response.data.data : response.data.data?.url;
+  if (!url || !/^https?:\/\//i.test(url)) throw new Error("Missing file upload URL");
+  return url;
+}
+
 
 export const uploadImage = async (uri: string, token: string) => {
   const upload = async () => {
@@ -33,7 +50,7 @@ export const uploadImage = async (uri: string, token: string) => {
   // 🔥 retry automático
   try {
     return await upload();
-  } catch (err) {
+  } catch {
     console.log("Retrying upload...");
     await new Promise((r) => setTimeout(r, 2000)); // espera 2s
     return await upload();

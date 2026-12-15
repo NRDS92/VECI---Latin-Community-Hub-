@@ -11,7 +11,8 @@ import {
 
 export const createBusiness = async (data: CreateBusinessRequest): Promise<OwnerBusiness> => {
     const payload = CreateBusinessRequestSchema.parse(data);
-    const res = await api.post("/business", payload);
+    const config = { _retry: true, timeout: 15000 };
+    const res = await api.post("/business", payload, config);
     return OwnerBusinessResponseSchema.parse(res.data).data;
 };
 
@@ -37,6 +38,7 @@ export const updateBusiness = async ({
     data: UpdateBusinessRequest;
 }): Promise<OwnerBusiness> => {
     const payload = UpdateBusinessRequestSchema.parse(data);
-    const res = await api.put(`/business/${id}`, payload);
+    const config = { _retry: true, timeout: 15000 };
+    const res = await api.put(`/business/${id}`, payload, config);
     return OwnerBusinessResponseSchema.parse(res.data).data;
 };

@@ -21,8 +21,6 @@ export const fetchDiscover = async ({
   date
 }: DiscoverParams) => {
 
-  // 🔥 FIX CLAVE
-  const isBusinessTab = type === "business" && category !== "food";
 
   const { data } = await api.get<DiscoverApiResponse>("/discover", {
     baseURL: API_V1_URL,
@@ -30,11 +28,7 @@ export const fetchDiscover = async ({
       page,
       city,
 
-      // 👇 restaurants
-      ...(category === "food" && { category: "food" }),
-
-      // 👇 businesses (excluir food)
-      ...(isBusinessTab && { excludeCategory: "food" }),
+      category: category || undefined,
 
       type,
       search,

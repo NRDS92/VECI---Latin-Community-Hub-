@@ -1,399 +1,124 @@
-import {
-  View,
-  Text,
-  ScrollView,
-  ActivityIndicator,
-  StyleSheet,
-  TouchableOpacity,
-  KeyboardAvoidingView,
-  Platform,
-  Animated,
-} from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
-import { useQueryClient } from "@tanstack/react-query";
-import { useLocalSearchParams } from "expo-router";
-import { useEvent, useUpdateEvent } from "../hooks/useEvents";
-import { router } from "expo-router";
+import { useEffect, useRef } from "react";
+import { ActivityIndicator, Alert, ScrollView, Share, StatusBar, useColorScheme, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { useIsFocused } from "@react-navigation/native";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useEffect, useState } from "react";
-
-import { uploadEventImage } from "../services/uploadEventImage.service";
+import { Button, Text, useTheme } from "../../../shared/ui/primitives";
+import { useFloatingTabBarScrollInset } from "../../../shared/navigation/FloatingTabBar";
 import { useAuth } from "../../../shared/context/AuthContext";
-
-import EventHeader from "../components/EventHeader";
-import EventInfo from "../components/EventInfo";
-import EventOrganizer from "../components/EventOrganizer";
-import EventDescription from "../components/EventDescription";
-import EventGoodToKnow from "../components/EventGoodToKnow";
-import EventContact from "../components/EventContact";
-import EventStats from "../components/EventStats";
-import MiniEventCard from "../components/MiniEventCard";
-
-import EventDateCard from "../components/EventDateCard";
-
+import { communityLocale } from "../../discover/communities/communityDiscover.copy";
+import { useFavorites } from "../../discover/hoooks/useFavorites";
+import { getRelatedPublicEvents } from "../api/getRelatedPublicEvents";
+import { useEvent } from "../hooks/useEvents";
 import { useEventTracking } from "../hooks/useEventTracking";
+import { EventGallery, EventHero } from "../components/EventDetailMedia";
+import {
+  EventAbout, EventContactActions, EventIdentity, EventLocation, EventNotes, EventOrganizerSection,
+  EventPrimaryActions, EventQuickInfo, EventRelated,
+} from "../components/EventDetailSections";
+import { eventDetailCopy } from "./eventDetail.copy";
+import { eventImages, eventTicket, type EventDetail } from "./eventDetail.model";
+import EventEditScreen from "./EventEditScreen";
 
 export default function EventDetailScreen() {
-  const queryClient = useQueryClient();
-  const fadeAnim = useState(new Animated.Value(0))[0];
-
-  useEffect(() => {
-    Animated.timing(fadeAnim, {
-      toValue: 1,
-      duration: 500,
-      useNativeDriver: true,
-    }).start();
-  }, []);
-
   const { id, edit } = useLocalSearchParams<{ id: string | string[]; edit?: string }>();
   const eventId = Array.isArray(id) ? id[0] : id;
-  const isEditing = edit === "true";
-
-  const { data, isLoading, isError } = useEvent(eventId as string)
-  const updateMutation = useUpdateEvent();
-  const insets = useSafeAreaInsets();
-
-  const {
-    token,
-    setShowLoginModal,
-    setPendingAction,
-  } = useAuth();
-
-  const { trackView, attend, isAttendingLoading } = useEventTracking();
-
-  const [form, setForm] = useState<any>({});
-  const [isUploading, setIsUploading] = useState(false);
-
-  const event = data;
-  const isAttending = event?.userContext?.isAttending;
-  const related = data?.related || [];
-  const coordinates = event?.location?.coordinates;
-
-  const lat = Array.isArray(coordinates) ? coordinates[1] : coordinates?.lat;
-  const lng = Array.isArray(coordinates) ? coordinates[0] : coordinates?.lng;
-
-  // 🔥 NORMALIZE DATA
-  useEffect(() => {
-  if (!event) return;
-
-  setForm({
-      ...event,
-
-      // 🔥 CRÍTICOS
-      title: event.title || "",
-      description: event.description || "",
-      categories: event.categories || [],
-
-      stats: {
-        views: event.stats?.views || 0,
-        attendees: event.stats?.attendees || 0,
-      },
-
-      images: (event.images || []).map((img: any) =>
-        typeof img === "string" ? img : img?.url || img?.uri || ""
-      ),
-
-      contact: {
-        website: event.contact?.website || "",
-        instagram: event.contact?.instagram || "",
-        whatsapp: event.contact?.whatsapp || "",
-      },
-
-      goodToKnow: event.goodToKnow || [],
-    });
-  }, [event]);
-
-  // 🔥 TRACK VIEW
-  useEffect(() => {
-    if (eventId) trackView(eventId);
-  }, [eventId]);
-
-  const updateField = (key: string, value: any) => {
-    setForm((prev: any) => ({ ...prev, [key]: value }));
-  };
-
-  const handleChangeImage = async (uri: string) => {
-    try {
-      if (!token) return;
-
-      setIsUploading(true);
-      const imageUrl = await uploadEventImage(uri);
-      updateField("images", [imageUrl]);
-    } catch (error) {
-      console.log("❌ upload error:", error);
-    } finally {
-      setIsUploading(false);
-    }
-  };
-
-  const handleSave = () => {
-    updateMutation.mutate(
-      { id, data: form },
-      { onSuccess: () => router.back() }
-    );
-  };
-
-  const handleAttend = async () => {
-    if (!eventId) return;
-
-    if (!token) {
-      setPendingAction(() => () => handleAttend());
-      setShowLoginModal(true);
-      return;
-    }
-
-    try {
-      await attend(eventId);
-
-      // 🔥 REFETCH → sincroniza con backend
-      queryClient.invalidateQueries({ queryKey: ["event", eventId] });
-
-    } catch (error) {
-      console.log("❌ ATTEND FAILED", error);
-    }
-  };
-
-  if (isLoading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator color="#FF7A00" />
-      </View>
-    );
-  }
-
-  if (isError || !event) {
-    return (
-      <View style={styles.center}>
-        <Text style={{ color: "#fff" }}>Error loading event</Text>
-      </View>
-    );
-  }
-
-  return (
-    <KeyboardAvoidingView
-      style={{ flex: 1 }}
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-    >
-      <View style={{ flex: 1 }}>
-        {/* BACK */}
-        <View style={[styles.backButtonContainer, { top: insets.top + 10 }]}>
-          <TouchableOpacity onPress={() => router.back()}>
-            <MaterialIcons name="arrow-back" size={26} color="#fff" />
-          </TouchableOpacity>
-        </View>
-
-        <ScrollView
-          style={styles.container}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 120 }}
-        >          
-          <EventHeader
-            image={form.images?.[0]}
-            title={form.title}
-            date={form.dateStart} // 🔥 importante
-            topInset={insets.top}
-            isEditing={isEditing}
-            onChangeTitle={(val: string) => updateField("title", val)}
-            onChangeImage={handleChangeImage}
-          />
-    
-          <Animated.View
-            style={[
-              styles.cardContainer,
-              {
-                opacity: fadeAnim,
-                transform: [
-                  {
-                    translateY: fadeAnim.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [30, 0],
-                    }),
-                  },
-                ],
-              },
-            ]}
-          >
-            {/* STATS + CTA */}
-            <View style={styles.rowBetween}>
-              <EventStats
-                views={form.stats?.views}
-                attendees={form.stats?.attendees}
-              />
-
-              <TouchableOpacity
-  style={[
-    styles.attendButton,
-    isAttending && { backgroundColor: "#16a34a" },
-    isAttendingLoading && { opacity: 0.7 },
-  ]}
-  onPress={handleAttend}
-  disabled={isAttendingLoading}
->
-  <Text style={styles.attendText}>
-    {!token
-      ? "Login to attend"
-      : isAttendingLoading
-      ? "Loading..."
-      : isAttending
-      ? "Going ✅"
-      : "Attend"}
-  </Text>
-</TouchableOpacity>
-            </View>
-
-            {/* ORGANIZER */}
-            <View style={styles.section}>
-              <EventOrganizer
-                organizer={event.createdBy || event.businessId}
-              />
-            </View>
-             
-              {/* DESCRIPTION */}
-              <View style={styles.section}>
-                <EventDescription
-                  description={form.description || ""}
-                  isEditing={isEditing}
-                  onChangeDescription={(val: string) =>
-                    updateField("description", val)
-                  }
-                  onChangeCategories={(val: string[]) =>
-                    updateField("categories", val)
-                  }
-                  event={form || {}}
-                />
-              </View>
-
-            {/* GOOD TO KNOW */}
-            <View style={styles.section}>
-              <EventGoodToKnow
-                items={form.goodToKnow}
-                isEditing={isEditing}
-                onChange={(val) => updateField("goodToKnow", val)}
-              />
-            </View>
-
-            {/* CONTACT */}
-            <View style={styles.section}>
-              <EventContact
-                contact={form.contact}
-                isEditing={isEditing}
-                onChange={(val) => updateField("contact", val)}
-              />
-            </View>
-
-            {/* INFO */}
-            
-            <View style={styles.section}>
-              <EventInfo
-                event={form}
-                isEditing={isEditing}
-                onChangeAddress={(val: string) =>
-                  updateField("address", val)
-                }
-              />
-            </View>
-            
-            {/* RELATED */}
-            {related.length > 0 && (
-              <View style={styles.section}>
-                <Text style={styles.sectionTitle}>
-                  You may also like
-                </Text>
-
-                <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                  {related.map((e: any) => (
-                    <MiniEventCard key={e._id} item={e} />
-                  ))}
-                </ScrollView>
-              </View>
-            )}
-
-            {/* SAVE */}
-            {isEditing && (
-              <TouchableOpacity
-                style={styles.saveButton}
-                onPress={handleSave}
-              >
-                <Text style={styles.saveText}>
-                  {updateMutation.isPending
-                    ? "Saving..."
-                    : "Save changes"}
-                </Text>
-              </TouchableOpacity>
-            )}
-          </Animated.View>
-        </ScrollView>
-      </View>
-    </KeyboardAvoidingView>
-  );
+  return edit === "true" && eventId ? <EventEditScreen key={eventId} eventId={eventId} />
+    : <EventDetailContent key={eventId} eventId={eventId ?? ""} />;
 }
 
-const styles = StyleSheet.create({
-  backButtonContainer: {
-    position: "absolute",
-    left: 16,
-    zIndex: 10,
-  },
+function EventDetailContent({ eventId }: { eventId: string }) {
+  const query = useEvent(eventId);
+  const event: EventDetail | undefined = query.data;
+  const { token, setShowLoginModal, setPendingAction } = useAuth();
+  const client = useQueryClient();
+  const { trackView, attend, isAttendingLoading } = useEventTracking();
+  const favorites = useFavorites();
+  const { color, space } = useTheme();
+  const { top } = useSafeAreaInsets();
+  const bottomPadding = useFloatingTabBarScrollInset();
+  const locale = communityLocale();
+  const copy = eventDetailCopy[locale];
+  const focused = useIsFocused();
+  const dark = useColorScheme() === "dark";
+  const tracked = useRef(false);
+  const previousToken = useRef(token);
 
-  container: {
-    flex: 1,
-    backgroundColor: "#0B0F1A",
-  },
+  useEffect(() => {
+    if (!eventId || tracked.current) return;
+    tracked.current = true;
+    void trackView(eventId).catch(() => undefined);
+  }, [eventId, trackView]);
 
-  center: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "#0B0F1A",
-  },
+  useEffect(() => {
+    if (!eventId || token === previousToken.current) return;
+    previousToken.current = token;
+    void client.invalidateQueries({ queryKey: ["event", eventId] });
+  }, [client, eventId, token]);
 
-  saveButton: {
-    backgroundColor: "#FF7A00",
-    padding: 16,
-    borderRadius: 16,
-    alignItems: "center",
-    marginTop: 30,
-  },
+  const related = useQuery({
+    queryKey: ["public-event-recommendations", eventId, event?.cityId, event?.category],
+    queryFn: ({ signal }) => getRelatedPublicEvents(eventId, event?.cityId, event?.category, signal),
+    enabled: Boolean(event && (event.cityId || event.category)), staleTime: 60_000, retry: false,
+  });
 
-  saveText: {
-    color: "#fff",
-    fontWeight: "600",
-  },
+  function back() {
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  }
 
-  attendText: {
-    color: "#fff",
-    fontWeight: "600",
-  },
+  async function submitAttendance() {
+    try {
+      await attend(eventId);
+      await client.invalidateQueries({ queryKey: ["event", eventId] });
+    } catch { Alert.alert(copy.failed); }
+  }
 
-  attendButton: {
-    backgroundColor: "#22c55e",
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 20,
-  },
+  function attendEvent() {
+    if (token) void submitAttendance();
+    else {
+      setPendingAction(() => () => { void submitAttendance(); });
+      setShowLoginModal(true);
+    }
+  }
 
-  sectionTitle: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "700",
-    marginBottom: 10,
-  },
+  function share() {
+    if (!event) return;
+    const url = "mobile://event/" + encodeURIComponent(eventId);
+    void Share.share({ title: event.title, message: event.title + "\n" + url }).catch(() => Alert.alert(copy.failed));
+  }
 
-  cardContainer: {
-  backgroundColor: "#0F172A",
-  borderTopLeftRadius: 24,
-  borderTopRightRadius: 24,
-  padding: 18,
-  marginTop: 0,
-},
+  const images = eventImages(event?.images);
+  const ticket = event ? eventTicket(event) : undefined;
+  const statusBar = focused && <StatusBar barStyle={event || dark ? "light-content" : "dark-content"} backgroundColor="transparent" />;
+  if (!event || query.isError) {
+    return <View style={{ flex: 1, backgroundColor: color.canvas, padding: space[16], paddingTop: top + space[8], gap: space[12] }}>
+      {statusBar}
+      <View style={{ alignSelf: "flex-start" }}><Button label={copy.back} variant="ghost" size="small" onPress={back} /></View>
+      {eventId && query.isPending ? <ActivityIndicator color={color.action} accessibilityLabel={copy.loading} />
+        : <><Text accessibilityLiveRegion="polite">{copy.unavailable}</Text>
+          {query.isError && <Button label={copy.retry} size="small" variant="secondary" onPress={() => void query.refetch()} />}</>}
+    </View>;
+  }
 
-  section: {
-    marginTop: 20,
-  },
-
-  rowBetween: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-});
+  return <ScrollView style={{ flex: 1, backgroundColor: color.canvas }}
+    contentContainerStyle={{ paddingBottom: bottomPadding }} showsVerticalScrollIndicator={false}>
+    {statusBar}
+    <EventHero image={images[0]} top={top} copy={copy} back={back} share={share}
+      favorite={favorites.isFavorite(eventId)} onFavorite={() => void favorites.handleToggle(eventId)} />
+    <View style={{ padding: space[16], gap: space[16] }}>
+      <EventIdentity event={event} locale={locale} copy={copy} />
+      <EventOrganizerSection event={event} copy={copy} />
+      <EventQuickInfo event={event} locale={locale} copy={copy} />
+      <EventPrimaryActions ticket={ticket} copy={copy} authenticated={Boolean(token)}
+        attending={Boolean(token && event.userContext?.isAttending)} busy={isAttendingLoading} onAttend={attendEvent} />
+      <EventAbout description={event.description} copy={copy} />
+      <EventNotes items={event.goodToKnow} copy={copy} />
+      <EventGallery images={images} copy={copy} />
+      <EventContactActions event={event} ticket={ticket} copy={copy} />
+      <EventLocation event={event} copy={copy} />
+      <EventRelated events={related.data ?? []} copy={copy} toggle={favorites.handleToggle} isFavorite={favorites.isFavorite} />
+    </View>
+  </ScrollView>;
+}

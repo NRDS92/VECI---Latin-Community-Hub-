@@ -1,58 +1,47 @@
-import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
-import { router, useFocusEffect } from "expo-router";
-import type { MyCommunity, PublicCommunity } from "@ndrs92/contracts";
-import { discoverCommunities, getMyCommunities } from "../../src/features/communities/communities.api";
+import Animated from "react-native-reanimated";
+import { useNavigationScroll } from "../../src/shared/navigation/NavigationMotion";
+import { useQuery } from "@tanstack/react-query";
+import { ActivityIndicator, StatusBar, useColorScheme, View } from "react-native";
+import { router } from "expo-router";
+import { useIsFocused } from "@react-navigation/native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useFloatingTabBarScrollInset } from "../../src/shared/navigation/FloatingTabBar";
+import { discoverCommunities } from "../../src/features/communities/communities.api";
 import { useAuth } from "../../src/shared/context/AuthContext";
+import { Button, Text, useTheme } from "../../src/shared/ui/primitives";
+import DiscoveryCardBase from "../../src/features/discover/components/DiscoveryCardBase";
+import { communityCopy, communityLocale } from "../../src/features/discover/communities/communityDiscover.copy";
+
+const labels = {
+  en: { title: "Communities", notifications: "Notifications" },
+  es: { title: "Comunidades", notifications: "Notificaciones" },
+  de: { title: "Communitys", notifications: "Benachrichtigungen" },
+};
 
 export default function CommunitiesScreen() {
-  const { token, setShowLoginModal } = useAuth();
-  const [communities, setCommunities] = useState<PublicCommunity[]>([]);
-  const [mine, setMine] = useState<MyCommunity[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const load = useCallback(async () => {
-    try {
-      setError("");
-      const [publicItems, myItems] = await Promise.all([
-        discoverCommunities(),
-        token ? getMyCommunities() : Promise.resolve([]),
-      ]);
-      setCommunities(publicItems);
-      setMine(myItems);
-    } catch {
-      setError("Communities could not be loaded. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }, [token]);
-
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
-  useEffect(() => { if (!token) setMine([]); }, [token]);
-
-  const openCommunity = (slug: string) => router.push({ pathname: "/community/[slug]", params: { slug } });
-  const CommunityRow = ({ community, role }: { community: PublicCommunity; role?: string }) => (
-    <Pressable onPress={() => openCommunity(community.slug)} style={{ backgroundColor: "#121826", borderRadius: 14, padding: 16, marginBottom: 10 }}>
-      <Text style={{ color: "white", fontSize: 17, fontWeight: "700" }}>{community.name}</Text>
-      <Text style={{ color: "#aab2c2", marginTop: 4 }}>{community.cityId}, {community.country}</Text>
-      <Text style={{ color: "#aab2c2", marginTop: 6 }}>{community.memberCount} members{role ? ` · ${role}` : ""}</Text>
-    </Pressable>
-  );
-
-  return (
-    <ScrollView style={{ flex: 1, backgroundColor: "#0B0F1A" }} contentContainerStyle={{ padding: 18, paddingBottom: 110 }}>
-      <Text style={{ color: "white", fontSize: 25, fontWeight: "800", marginBottom: 14 }}>Communities</Text>
-      {token ? <Pressable onPress={() => router.push("/community/notifications")} style={{ marginBottom: 14 }}><Text style={{ color: "#FF9B43", textAlign: "right" }}>Notifications</Text></Pressable> : null}
-      <Pressable onPress={() => token ? router.push("/community/create") : setShowLoginModal(true)} style={{ backgroundColor: "#FF7A00", borderRadius: 12, padding: 13, marginBottom: 24 }}>
-        <Text style={{ color: "white", textAlign: "center", fontWeight: "700" }}>Create a Community</Text>
-      </Pressable>
-      {loading ? <ActivityIndicator color="#FF7A00" /> : null}
-      {error ? <Text accessibilityRole="alert" style={{ color: "#fca5a5", marginBottom: 18 }}>{error}</Text> : null}
-      {mine.length > 0 ? <View><Text style={{ color: "white", fontSize: 18, fontWeight: "700", marginBottom: 10 }}>My communities</Text>{mine.map((item) => <CommunityRow key={item.id} community={item} role={item.membershipRole} />)}</View> : null}
-      <Text style={{ color: "white", fontSize: 18, fontWeight: "700", marginTop: 18, marginBottom: 10 }}>Discover</Text>
-      {!loading && communities.length === 0 ? <Text style={{ color: "#aab2c2" }}>No public communities yet.</Text> : null}
-      {communities.map((item) => <CommunityRow key={item.id} community={item} />)}
-    </ScrollView>
-  );
+  const onNavigationScroll = useNavigationScroll();
+  const bottom = useFloatingTabBarScrollInset();
+  const { token } = useAuth();
+  const { color, space } = useTheme();
+  const dark = useColorScheme() === "dark";
+  const focused = useIsFocused();
+  const locale = communityLocale();
+  const copy = communityCopy[locale];
+  const query = useQuery({ queryKey: ["communities-public-directory"], queryFn: discoverCommunities, staleTime: 60_000 });
+  return <SafeAreaView edges={["top", "left", "right"]} style={{ flex: 1, backgroundColor: color.canvas }}>
+    {focused && <StatusBar barStyle={dark ? "light-content" : "dark-content"} backgroundColor={color.canvas} />}
+    <Animated.ScrollView onScroll={onNavigationScroll} scrollEventThrottle={16} contentContainerStyle={{ padding: space[16], paddingBottom: bottom, gap: space[12] }}>
+      <Text variant="headingLg">{labels[locale].title}</Text>
+      {token && <View style={{ alignSelf: "flex-start" }}><Button label={labels[locale].notifications} size="small"
+        variant="secondary" onPress={() => router.push("/community/notifications")} /></View>}
+      {query.isPending ? <ActivityIndicator color={color.action} accessibilityLabel={copy.loading} />
+        : query.isError ? <><Text accessibilityRole="alert">{copy.failed}</Text>
+          <Button label={copy.retry} onPress={() => void query.refetch()} /></>
+        : !query.data?.length ? <Text>{copy.empty}</Text>
+        : query.data.map(item => <DiscoveryCardBase key={item.id} type="community" title={item.name}
+          image={item.images.cover} secondaryImage={item.images.profile}
+          metadata={[[item.cityId, item.country].filter(Boolean).join(", ")]} details={[item.description]}
+          onOpen={() => router.push({ pathname: "/community/[slug]", params: { slug: item.slug } })} />)}
+    </Animated.ScrollView>
+  </SafeAreaView>;
 }

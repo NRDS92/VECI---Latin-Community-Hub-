@@ -1,10 +1,10 @@
 import { infiniteQueryOptions, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { normalizeCommunityDiscoverSearch, type PublicCommunityDiscoverP7Card } from "@ndrs92/contracts";
+import { normalizeCommunityDiscoverSearch, type PublicCommunityDiscoverImageCard } from "@ndrs92/contracts";
 import { communityDiscoverError, fetchCommunityDiscover, type CommunityFilters } from "./communityDiscover.api";
 
 export function communityDiscoverKey(filters: CommunityFilters) {
   return [
-    "communityDiscover",
+    "communityDiscoverImages",
     filters.cityId ?? "",
     filters.categoryId ?? "",
     filters.scopeKind ?? "",
@@ -17,14 +17,14 @@ export const communityDiscoverPath = (slug: string) => ({
   params: { slug },
 });
 
-export function communityDisplayLocation({ canonicalCityId, displayLocation }: PublicCommunityDiscoverP7Card) {
+export function communityDisplayLocation({ canonicalCityId, displayLocation }: PublicCommunityDiscoverImageCard) {
   if (!canonicalCityId) return undefined;
   return displayLocation.cityId.startsWith("geoapify:")
     ? displayLocation.country
     : `${displayLocation.cityId}, ${displayLocation.country}`;
 }
 
-export function uniqueCommunityCards(pages: { items: PublicCommunityDiscoverP7Card[] }[]) {
+export function uniqueCommunityCards(pages: { items: PublicCommunityDiscoverImageCard[] }[]) {
   const seen = new Set<string>();
   return pages.flatMap(({ items }) => items.filter(({ id }) => {
     if (seen.has(id)) return false;
@@ -45,10 +45,10 @@ export function communityDiscoverOptions(filters: CommunityFilters) {
   });
 }
 
-export function useCommunityDiscover(filters: CommunityFilters = {}) {
+export function useCommunityDiscover(filters: CommunityFilters = {}, enabled = true) {
   const queryClient = useQueryClient();
   const options = communityDiscoverOptions(filters);
-  const query = useInfiniteQuery(options);
+  const query = useInfiniteQuery({ ...options, enabled });
   return {
     ...query,
     items: uniqueCommunityCards(query.data?.pages ?? []),

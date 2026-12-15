@@ -1,252 +1,132 @@
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  Image,
-} from "react-native";
-import { Picker } from "@react-native-picker/picker";
-import LocationPicker from "../../../components/LocationPicker";
-import { MaterialIcons } from "@expo/vector-icons";
-import type { BusinessFormValues } from "../business-form.types";
+import { useRef, useState } from "react";
+import { Alert, Keyboard, View } from "react-native";
+import { router } from "expo-router";
+import { isAxiosError } from "axios";
+import type { OwnerBusiness } from "@ndrs92/contracts";
+import { Button, Text, useTheme } from "../../../shared/ui/primitives";
+import { uploadBusinessFile } from "../../../shared/services/uploadService";
+import { useAuth } from "../../../shared/context/AuthContext";
+import { useCreateBusiness, useUpdateBusiness } from "../hooks/useCreateBusiness";
+import { businessDraft, buildCreateBusinessRequest, buildUpdateBusinessRequest, validateBusiness } from "../business-form.helpers";
+import { useBusinessFormCopy } from "../business-form.copy";
+import type { BusinessErrors, BusinessFormPatch, ResolveAsset } from "../business-form.types";
+import { BusinessBasicFields, BusinessContactFields, BusinessFieldError, BusinessPricingFields } from "./BusinessFormFields";
+import BusinessOpeningHoursFields from "./BusinessOpeningHoursFields";
+import BusinessLocationFields from "./BusinessLocationFields";
+import { BusinessDocumentFields, BusinessImageFields } from "./BusinessMediaFields";
 
-/* ================= TYPES ================= */
+export default function BusinessForm({ business }: { business?: OwnerBusiness }) {
+  const copy = useBusinessFormCopy();
+  const { space } = useTheme();
+  const { setShowLoginModal } = useAuth();
+  const create = useCreateBusiness();
+  const update = useUpdateBusiness();
+  const [draft, setDraft] = useState(() => businessDraft(business));
+  const [errors, setErrors] = useState<BusinessErrors>({});
+  const [locationChanged, setLocationChanged] = useState(false);
+  const [message, setMessage] = useState<string>();
+  const [needsSignIn, setNeedsSignIn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number }>();
+  const lock = useRef(false);
+  const uploaded = useRef(new Map<string, string>());
 
-type Props = {
-  values: BusinessFormValues;
-  onChange: <K extends keyof BusinessFormValues>(
-    field: K,
-    value: BusinessFormValues[K]
-  ) => void;
-  onPickImage: () => void;
-  onPickMenu: () => void;
-  categoryMap: Record<string, string[]>;
-  onOpenCityModal: () => void;
-};
+  const patch: BusinessFormPatch = values => {
+    setDraft(current => ({ ...current, ...values }));
+    setErrors(current => ({ ...current, ...Object.fromEntries(Object.keys(values).map(field => [field, undefined])),
+      ...(values.category ? { subCategory: undefined } : {}), ...(values.contact
+        ? Object.fromEntries(Object.keys(values.contact).filter(key => values.contact?.[key as keyof typeof values.contact] !==
+          draft.contact[key as keyof typeof draft.contact]).map(key => [key, undefined])) : {}) }));
+  };
 
-/* ================= COMPONENT ================= */
-const Section = ({ title, children }: any) => (
-  <View style={{ marginBottom: 20 }}>
-    <Text style={styles.sectionTitle}>{title}</Text>
-    {children}
-  </View>
-);
+  async function submit() {
+    if (lock.current) return;
+    const validation = validateBusiness(draft, business, locationChanged);
+    setErrors(validation);
+    setNeedsSignIn(false);
+    if (Object.keys(validation).length) { setMessage(copy.invalidForm); return; }
+    Keyboard.dismiss();
+    setMessage(undefined);
+    lock.current = true;
+    setBusy(true);
+    const files = [draft.profileImage, draft.coverImage, ...draft.gallery, ...draft.documents.map(item => item.asset)];
+    const remaining = new Set(files.flatMap(asset => asset && typeof asset !== "string" && !uploaded.current.has(asset.uri) ? [asset.uri] : []));
+    const total = remaining.size;
+    let done = 0;
+    let uploading = false;
+    const resolve: ResolveAsset = async asset => {
+      if (typeof asset === "string") return asset;
+      const previous = uploaded.current.get(asset.uri);
+      if (previous) return previous;
+      uploading = true;
+      setProgress({ done, total });
+      const url = await uploadBusinessFile(asset);
+      uploaded.current.set(asset.uri, url);
+      done++;
+      uploading = false;
+      setProgress({ done, total });
+      return url;
+    };
+    try {
+      if (business) {
+        const data = await buildUpdateBusinessRequest(draft, business, resolve, locationChanged);
+        setProgress(undefined);
+        await update.mutateAsync({ id: business._id, data });
+      } else {
+        const data = await buildCreateBusinessRequest(draft, resolve);
+        setProgress(undefined);
+        await create.mutateAsync(data);
+      }
+      Alert.alert(business ? copy.saved : copy.created);
+      if (router.canGoBack()) router.back();
+      else router.replace("/business/MyBusinessesScreen");
+    } catch (error) {
+      const http = isAxiosError<{ code?: string }>(error) ? error.response : undefined;
+      const status = http?.status;
+      setNeedsSignIn(status === 401);
+      if (status === 401) setMessage(copy.expired);
+      else if (status === 403 && business) setMessage(copy.denied);
+      else if (http?.data?.code === "BUSINESS_LIMIT_REACHED") setMessage(copy.limit);
+      else if (uploading) setMessage(copy.assetFailed);
+      else if (status === 400 || status === 422 || (error instanceof Error && error.name === "ZodError")) setMessage(copy.rejected);
+      else setMessage(copy.failed);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+      setProgress(undefined);
+    }
+  }
 
-const PickerField = ({ label, value, onChange, items }: any) => (
-  <View style={styles.inputBox}>
-    <Text style={styles.label}>{label}</Text>
-    <Picker
-      selectedValue={value}
-      onValueChange={onChange}
-      style={styles.picker}
-    >
-      <Picker.Item label={`Select ${label.toLowerCase()}`} value="" />
-      {items.map((item: string) => (
-        <Picker.Item key={item} label={item} value={item} />
-      ))}
-    </Picker>
-  </View>
-);
-
-/* ================= COMPONENT ================= */
-
-export default function BusinessForm({
-  values,
-  onChange,
-  onPickImage,
-  onPickMenu,
-  categoryMap,
-  onOpenCityModal,
-}: Props) {
-  const isFood = values.category === "food";
-
-  return (
-    <>
-      {/* ================= COVER ================= */}
-      <Section title="Cover">
-        <TouchableOpacity onPress={onPickImage} style={styles.imageBox}>
-          {values.image ? (
-            <Image source={{ uri: values.image }} style={styles.image} />
-          ) : (
-            <Text style={styles.placeholder}>Upload cover image</Text>
-          )}
-        </TouchableOpacity>
-      </Section>
-
-      {/* ================= BASIC INFO ================= */}
-      <Section title="Basic Info">
-        <Input
-          label="Name"
-          value={values.name}
-          onChange={(v) => onChange("name", v)}
-        />
-
-        <Input
-          label="Description"
-          value={values.description}
-          onChange={(v) => onChange("description", v)}
-          multiline
-        />
-      </Section>
-
-      {/* ================= CATEGORY ================= */}
-      <Section title="Category">
-        <PickerField
-          label="Category"
-          value={values.category}
-          onChange={(v: string) => {
-            onChange("category", v);
-            onChange("subCategory", "");
-          }}
-          items={Object.keys(categoryMap)}
-        />
-
-        {values.category && (
-          <PickerField
-            label="Subcategory"
-            value={values.subCategory}
-            onChange={(v: string) => onChange("subCategory", v)}
-            items={categoryMap[values.category]}
-          />
-        )}
-
-        {isFood && (
-          <>
-            <PickerField
-              label="Price"
-              value={values.priceRange}
-              onChange={(v: "$" | "$$" | "$$$") =>
-                onChange("priceRange", v)
-              }
-              items={["$", "$$", "$$$"]}
-            />
-
-            <TouchableOpacity style={styles.inputBox} onPress={onPickMenu}>
-              <Text style={{ color: values.menu ? "#fff" : "#6b7280" }}>
-                {values.menu ? "Menu uploaded ✓" : "Upload menu (PDF)"}
-              </Text>
-            </TouchableOpacity>
-          </>
-        )}
-      </Section>
-
-      {/* ================= LOCATION ================= */}
-      <Section title="Location">
-        <Input
-          label="Address"
-          value={values.address}
-          onChange={(v) => onChange("address", v)}
-        />
-
-        <TouchableOpacity
-          style={styles.inputBox}
-          onPress={onOpenCityModal}
-        >
-          <Text style={styles.label}>City</Text>
-
-          <View style={styles.rowBetween}>
-            <Text style={{ color: values.cityId ? "#fff" : "#6b7280" }}>
-              {values.cityId || "Select city"}
-            </Text>
-
-            <MaterialIcons name="keyboard-arrow-right" size={20} color="#6b7280" />
-          </View>
-        </TouchableOpacity>
-
-        <LocationPicker
-          onSelect={(coords: { latitude: number; longitude: number }) =>
-            onChange("coordinates", coords)
-          }
-        />
-      </Section>
-
-      {/* ================= CONTACT ================= */}
-      <Section title="Contact">
-        <Input
-          label="Phone"
-          value={values.phone}
-          onChange={(v) => onChange("phone", v)}
-        />
-
-        <Input
-          label="Instagram"
-          value={values.instagram}
-          onChange={(v) => onChange("instagram", v)}
-        />
-      </Section>
-      
-    </>
-  );
+  return <>
+    <View pointerEvents={busy ? "none" : "auto"} importantForAccessibility={busy ? "no-hide-descendants" : "auto"}
+      style={{ gap: space[16] }}>
+      <BusinessImageFields draft={draft} patch={patch} profileError={Boolean(errors.profileImage)} />
+      <BusinessBasicFields draft={draft} patch={patch} errors={errors} />
+      <BusinessLocationFields value={draft.location} error={Boolean(errors.location)} required={!business || locationChanged}
+        select={location => { setLocationChanged(true); patch({ location }); }} />
+      <BusinessContactFields draft={draft} patch={patch} errors={errors} />
+      <BusinessOpeningHoursFields value={draft.openingHours} error={Boolean(errors.openingHours)}
+        change={openingHours => patch({ openingHours })} />
+      <BusinessPricingFields draft={draft} patch={patch} errors={errors} />
+      <BusinessImageFields draft={draft} patch={patch} galleryOnly galleryError={Boolean(errors.gallery)} />
+      <BusinessDocumentFields documents={draft.documents} change={documents => patch({ documents })} />
+    </View>
+    <BusinessFormActions {...{ business, busy, progress, message, needsSignIn }} signIn={() => setShowLoginModal(true)} submit={() => void submit()} />
+  </>;
 }
 
-
-/* ================= INPUT ================= */
-
-type InputProps = {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  multiline?: boolean;
-};
-
-const Input = ({
-  label,
-  value,
-  onChange,
-  multiline = false,
-}: InputProps) => (
-  <View style={styles.inputBox}>
-    <Text style={styles.label}>{label}</Text>
-    <TextInput
-      value={value}
-      onChangeText={onChange}
-      style={[styles.input, multiline && { height: 80 }]}
-      multiline={multiline}
-    />
-  </View>
-);
-
-/* ================= STYLES ================= */
-
-const styles = StyleSheet.create({
-  section: { color: "#9ca3af", marginBottom: 10, marginTop: 10 },
-
-  inputBox: {
-    backgroundColor: "#121826",
-    borderRadius: 16,
-    padding: 12,
-    marginBottom: 12,
-  },
-
-  label: { color: "#9ca3af", fontSize: 12, marginBottom: 6 },
-
-  input: { color: "#fff" },
-
-  picker: { color: "#fff" },
-
-  imageBox: {
-    height: 160,
-    backgroundColor: "#121826",
-    borderRadius: 20,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 20,
-    overflow: "hidden",
-  },
-  sectionTitle: {
-    color: "#fff",
-    fontSize: 14,
-    fontWeight: "600",
-    marginBottom: 10,
-  },
-
-  image: { width: "100%", height: "100%" },
-
-  placeholder: { color: "#6b7280" },
-    rowBetween: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-});
+function BusinessFormActions({ business, busy, progress, message, needsSignIn, signIn, submit }: {
+  business?: OwnerBusiness; busy: boolean; progress?: { done: number; total: number }; message?: string;
+  needsSignIn: boolean; signIn: () => void; submit: () => void;
+}) {
+  const copy = useBusinessFormCopy();
+  return <>
+    {!business && <Text variant="metadata">{copy.approval}</Text>}
+    {busy && <Text accessibilityLiveRegion="polite">
+      {progress ? copy.upload + " · " + progress.done + "/" + progress.total : copy.saving}
+    </Text>}
+    <BusinessFieldError message={message} />
+    {needsSignIn && <Button label={copy.signIn} variant="secondary" onPress={signIn} />}
+    <Button label={business ? copy.save : copy.create} loading={busy} disabled={busy} onPress={submit} />
+  </>;
+}

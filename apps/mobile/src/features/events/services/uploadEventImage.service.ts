@@ -1,33 +1,10 @@
-import { API_V1_URL } from "../../../config/env";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { api } from "../../../api/clients";
 
-export const uploadEventImage = async (uri: string) => {
-    const formData = new FormData();
-
-    formData.append("image", {
-        uri,
-        name: "event.jpg",
-        type: "image/jpeg",
-    } as any);
-
-    const token = await AsyncStorage.getItem("token");
-
-    const response = await fetch(
-        `${API_V1_URL}/upload`,
-        {
-        method: "POST",
-        headers: {
-            Authorization: `Bearer ${token}`,
-        },
-        body: formData,
-        }
-    );
-
-    console.log("STATUS:", response.status);
-
-    const json = await response.json();
-
-    console.log("BODY:", json);
-
-    return json.data;
+export const uploadEventImage = async (uri: string): Promise<string> => {
+  const body = new FormData();
+  body.append("image", { uri, name: "event.jpg", type: "image/jpeg" } as unknown as Blob);
+  const config = { _retry: true, headers: { "Content-Type": "multipart/form-data" } };
+  const { data } = await api.post<{ success: boolean; data: string }>("/upload", body, config);
+  if (!data.success || typeof data.data !== "string") throw new Error("Image upload failed");
+  return data.data;
 };

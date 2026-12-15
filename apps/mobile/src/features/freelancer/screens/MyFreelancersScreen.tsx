@@ -1,97 +1,64 @@
-import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, StatusBar, useColorScheme, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import type { OwnerFreelancer } from "@ndrs92/contracts";
+import { useIsFocused } from "@react-navigation/native";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { deleteFreelancer, getMyFreelancers } from "../api/freelancer.api";
 import { useAuth } from "../../../shared/context/AuthContext";
+import { Button, Text, useTheme } from "../../../shared/ui/primitives";
+import DiscoveryCardBase from "../../discover/components/DiscoveryCardBase";
+import { discoveryCategoryLabel } from "../../discover/discover.copy";
+import { communityLocale } from "../../discover/communities/communityDiscover.copy";
+import { profileCopy } from "../../user/profile/profile.copy";
 
 export default function MyFreelancersScreen() {
-  const { token, setShowLoginModal } = useAuth();
-  const [items, setItems] = useState<OwnerFreelancer[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const deletingRef = useRef<string | null>(null);
+  const { user, token, setShowLoginModal } = useAuth();
+  const { color, space } = useTheme();
+  const copy = profileCopy();
+  const locale = communityLocale();
+  const focused = useIsFocused();
+  const dark = useColorScheme() === "dark";
+  const client = useQueryClient();
+  const enabled = Boolean(user && token);
+  const key = ["my-professional-profiles", user?.id];
+  const query = useQuery({ queryKey: key, queryFn: getMyFreelancers, enabled, gcTime: 0, retry: false });
+  const remove = useMutation({ mutationFn: deleteFreelancer, onError: () => Alert.alert(copy.failed),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: key });
+      await client.invalidateQueries({ queryKey: ["professional-create-eligibility", user?.id] });
+    } });
 
-  const refresh = () => {
-    if (!token) { setLoading(false); return; }
-    setLoading(true);
-    setError("");
-    getMyFreelancers().then(setItems).catch(() => setError("Could not load your profiles.")).finally(() => setLoading(false));
-  };
-  useEffect(refresh, [token]);
-
-  const confirmDelete = (id: string, displayName: string) => {
-    Alert.alert(
-      "Delete Freelancer profile?",
-      `Permanently delete ${displayName} and remove it from public discovery? This cannot be undone.`,
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete",
-          style: "destructive",
-          onPress: () => { void (async () => {
-            if (deletingRef.current) return;
-            deletingRef.current = id;
-            setDeletingId(id);
-            try {
-              await deleteFreelancer(id);
-              setItems((current) => current.filter((item) => item.id !== id));
-              setError("");
-              Alert.alert("Freelancer deleted", "Your profile is no longer available publicly.", [
-                { text: "Create another", onPress: () => router.push("/freelancer/create") },
-                { text: "OK", style: "cancel" },
-              ]);
-            } catch (cause) {
-              const status = (cause as { response?: { status?: number } })?.response?.status;
-              const message = status === 401 ? "Your session expired. Log in again." : status === 403 ? "You are not allowed to delete this profile." : status === 404 ? "This profile no longer exists. Refresh your list." : "Could not delete the profile. Check your connection and try again.";
-              setError(message);
-            } finally {
-              deletingRef.current = null;
-              setDeletingId(null);
-            }
-          })(); },
-        },
-      ],
-    );
-  };
-
-  if (!token) return <View style={styles.center}><Text style={styles.text}>Log in to manage your Freelancer profiles.</Text><TouchableOpacity style={styles.button} onPress={() => setShowLoginModal(true)}><Text style={styles.text}>Log in</Text></TouchableOpacity></View>;
-  return (
-    <View style={styles.container}>
-      <Text style={styles.title}>My Freelancer profiles</Text>
-      {error ? <Text accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
-      {loading ? <ActivityIndicator color="#FF7A00" /> : items.length ? (
-        <FlatList data={items} keyExtractor={(item) => item.id} renderItem={({ item }) => (
-          <View style={styles.row}>
-            <TouchableOpacity accessibilityRole="button" onPress={() => router.push({ pathname: "/freelancer/edit/[id]", params: { id: item.id } })} style={styles.rowMain}>
-              <Text style={styles.name}>{item.displayName}</Text>
-              <Text style={styles.meta}>{item.cityId}, {item.country} · {item.moderationStatus}</Text>
-              <Text style={styles.action}>Edit profile</Text>
-            </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: deletingId === item.id }} disabled={deletingId === item.id} onPress={() => confirmDelete(item.id, item.displayName)} style={styles.deleteButton}>
-              <Text style={styles.deleteText}>{deletingId === item.id ? "Deleting…" : "Delete"}</Text>
-            </TouchableOpacity>
-          </View>
-        )} />
-      ) : <Text style={styles.text}>You have no Freelancer profile yet.</Text>}
-      <TouchableOpacity style={styles.button} onPress={() => router.push("/freelancer/create")}><Text style={styles.text}>Create Freelancer profile</Text></TouchableOpacity>
+  return <SafeAreaView style={{ flex: 1, backgroundColor: color.canvas }}>
+    {focused && <StatusBar barStyle={dark ? "light-content" : "dark-content"} backgroundColor={color.canvas} />}
+    <View style={{ padding: space[16], gap: space[8], alignItems: "flex-start" }}>
+      <Button label={copy.back} variant="ghost" size="small"
+        onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)/profile")} />
+      <Text variant="headingMd">{copy.myProfessional}</Text>
     </View>
-  );
+    {!enabled ? <Button label={copy.login} onPress={() => setShowLoginModal(true)} /> : (
+      <FlatList data={query.data ?? []} keyExtractor={item => item.id}
+        contentContainerStyle={{ paddingHorizontal: space[16], paddingBottom: space[16], gap: space[8] }}
+        refreshing={query.isRefetching} onRefresh={() => void query.refetch()}
+        ListEmptyComponent={query.isPending ? <ActivityIndicator color={color.action} accessibilityLabel={copy.loading} />
+          : query.isError ? <><Text accessibilityRole="alert">{copy.failed}</Text>
+            <Button label={copy.retry} onPress={() => void query.refetch()} /></>
+          : <><Text>{copy.emptyContent}</Text>
+            <Button label={copy.createProfessional} onPress={() => router.push("/freelancer/create")} /></>}
+        renderItem={({ item }) => {
+          const edit = () => router.push({ pathname: "/freelancer/edit/[id]", params: { id: item.id } });
+          const category = discoveryCategoryLabel(item.category, locale);
+          const status = item.moderationStatus === "pending" ? copy.pending
+            : item.moderationStatus === "rejected" ? copy.rejected : copy.approved;
+          return <DiscoveryCardBase type="professional" title={item.displayName} image={item.images.cover}
+            secondaryImage={item.images.profile} categoryLabel={category}
+            metadata={[item.cityId, item.country, status]} details={[item.headline]} onOpen={edit}
+            actions={<><Button label={copy.editContent} variant="secondary" size="small" onPress={edit} />
+              <Button label={copy.deleteContent} variant="ghost" size="small" disabled={remove.isPending}
+                onPress={() => Alert.alert(copy.deleteContent, copy.confirmContent, [
+                  { text: copy.cancel, style: "cancel" },
+                  { text: copy.deleteContent, style: "destructive", onPress: () => remove.mutate(item.id) },
+                ])} /></>} />;
+        }} />
+    )}
+  </SafeAreaView>;
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#0B0F1A", padding: 18, paddingTop: 54 },
-  center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 16, backgroundColor: "#0B0F1A", padding: 24 },
-  title: { color: "white", fontSize: 24, fontWeight: "700", marginBottom: 18 },
-  row: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, backgroundColor: "#121826", borderRadius: 12, padding: 16, marginBottom: 12 },
-  rowMain: { flex: 1 },
-  name: { color: "white", fontWeight: "700", fontSize: 16 },
-  meta: { color: "#9ca3af", marginTop: 5 },
-  action: { color: "#fdba74", marginTop: 10, fontWeight: "600" },
-  deleteButton: { borderWidth: 1, borderColor: "#ef4444", borderRadius: 8, paddingVertical: 9, paddingHorizontal: 12 },
-  deleteText: { color: "#fca5a5", fontWeight: "600" },
-  text: { color: "white" },
-  error: { color: "#fca5a5", marginBottom: 12 },
-  button: { backgroundColor: "#FF7A00", alignItems: "center", padding: 14, borderRadius: 10, marginTop: 18 },
-});

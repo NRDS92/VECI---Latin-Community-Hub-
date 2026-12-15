@@ -1,15 +1,16 @@
 import { api } from "../../../api/clients";
-import { CreateEventRequestSchema, type CreateEventRequest, type UpdateEventRequest } from "@ndrs92/contracts";
+import { AvailableEventOrganizerSchema, CreateEventRequestSchema, type CreateEventRequest, type UpdateEventRequest } from "@ndrs92/contracts";
 
 export const createEvent = async (input: CreateEventRequest) => {
   const data = CreateEventRequestSchema.parse(input);
-  const res = await api.post("/events", data);
+  const config = { _retry: true, timeout: 15_000 };
+  const res = await api.post("/events", data, config);
   return res.data.data;
 };
 
 export const getAvailableEventOrganizers = async () => {
   const res = await api.get("/events/organizers");
-  return res.data.data;
+  return AvailableEventOrganizerSchema.array().parse(res.data.data);
 };
 
 export const getMyEvents = async () => {

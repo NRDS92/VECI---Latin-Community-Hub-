@@ -13,7 +13,7 @@ describe("Community Event API", () => {
     }] } });
 
     await expect(getPublicCommunityEvents("community-1")).resolves.toMatchObject([{ id: "event-1", organizer: { id: "community-1" } }]);
-    expect(api.get).toHaveBeenCalledWith("/public/communities/community-1/events");
+    expect(api.get).toHaveBeenCalledWith("/public/communities/community-1/events", { params: { window: "profile" } });
   });
 
   it("rejects invalid public event payloads", async () => {
