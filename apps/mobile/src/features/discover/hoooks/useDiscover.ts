@@ -10,6 +10,7 @@ interface UseDiscoverParams {
   type?: "all" | "events" | "business" | "freelancers";
   search?: string;
   date?: string | null;
+  enabled?: boolean;
 }
 
 export const useDiscover = ({
@@ -18,6 +19,7 @@ export const useDiscover = ({
   type = "all",
   search,
   date,
+  enabled = true,
 }: UseDiscoverParams = {}) => {
   // ✅ NORMALIZE PARAMS (evita keys inestables)
   const normalizedSearch = search?.trim() || "";
@@ -44,6 +46,7 @@ export const useDiscover = ({
       }),
 
     initialPageParam: 1,
+    enabled,
 
     getNextPageParam: (lastPage) =>
       lastPage?.data?.hasMore

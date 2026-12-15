@@ -10,9 +10,9 @@ export const useEvent = (id: string) => {
     });
 };
 
-export const useMyEvents = () => {
+export const useMyEvents = (accountId?: string) => {
     return useQuery({
-        queryKey: ["my-events"],
+        queryKey: ["my-events", accountId],
         queryFn: getMyEvents,
     });
 };

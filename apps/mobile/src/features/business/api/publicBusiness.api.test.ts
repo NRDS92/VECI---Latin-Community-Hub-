@@ -5,23 +5,40 @@ import type { PublicBusiness } from "@ndrs92/contracts";
 import { api } from "../../../api/clients";
 import BusinessCard from "../components/BusinnessCard";
 import DiscoverList from "../../discover/components/DiscoverList";
+import { canIncludeCommunities, mergeDiscoveryCards } from "../../discover/discover.mixed";
 import { fetchDiscover } from "../../discover/services/discover.service";
 import { getFeedItemKey, type FeedItem } from "../../discover/types/discover.types";
 import { getPublicBusinessBySlug } from "./publicBusiness.api";
 
+jest.mock("../../../shared/navigation/NavigationMotion", () => ({ useNavigationScroll: () => undefined }));
+jest.mock("react-native-reanimated", () => ({
+  __esModule: true,
+  default: { FlatList: jest.requireMock("react-native").FlatList },
+}));
 jest.mock("axios", () => ({ create: jest.fn(() => ({ get: jest.fn() })) }));
 jest.mock("../../../api/clients", () => ({ api: { get: jest.fn() } }));
 jest.mock("../../../config/env", () => ({ API_V1_URL: "https://example.test/api/v1" }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
+jest.mock("../../discover/communities/communityDiscover.api", () => ({}));
+jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 jest.mock("../../discover/components/AdCard", () => () => null);
 jest.mock("../../events/components/EventCard", () => () => "Event card");
+jest.mock("../../../shared/ui/primitives", () => ({
+  Text: ({ children }: { children: ReactNode }) => {
+    const { createElement } = jest.requireActual<typeof import("react")>("react");
+    return createElement("span", null, children);
+  },
+  useTheme: () => ({ space: { 4: 4, 8: 8, 12: 12 }, color: {}, radius: { lg: 16 } }),
+}));
 jest.mock("react-native", () => {
   const { createElement } = jest.requireActual<typeof import("react")>("react");
   return {
+    useWindowDimensions: () => ({ fontScale: 1 }),
     StyleSheet: { create: (styles: unknown) => styles },
     View: ({ children }: { children: ReactNode }) => createElement("div", null, children),
     Text: ({ children }: { children: ReactNode }) => createElement("span", null, children),
     Image: () => null,
+    ActivityIndicator: () => null,
     Pressable: (props: { children: ReactNode; disabled: boolean; onPress: () => void }) => {
       mockPressable(props);
       return createElement("button", { disabled: props.disabled }, props.children);
@@ -144,7 +161,7 @@ describe("Business entries in Discovery", () => {
     ]);
   });
 
-  it("opens the canonical public route from a mixed feed and keeps its Event", async () => {
+  it("opens both public slugs from a mixed feed and keeps its Event", async () => {
     // The Business record slug would be "cafe". The feed sends Publication.slug.
     const publishedBusiness = { ...business, type: "business" };
     discoveryGet.mockResolvedValue({
@@ -156,8 +173,16 @@ describe("Business entries in Discovery", () => {
       baseURL: "https://example.test/api/v1",
     }));
     expect(data.recommended.map(getFeedItemKey)).toEqual(["event-event-123", "business-business-123"]);
+    const items = mergeDiscoveryCards(data.recommended, [{
+      type: "community", id: business.id, slug: "community-slug", name: "Community fixture",
+      displayLocation: { cityId: "Köln", country: "Germany" },
+      imageUrl: "https://res.cloudinary.com/veci/image/upload/v1/community.jpg",
+    }]);
+    expect(items.map(getFeedItemKey)).toEqual([
+      "event-event-123", "business-business-123", "community-business-123",
+    ]);
     const markup = renderToStaticMarkup(createElement(DiscoverList, {
-      items: data.recommended,
+      items,
       handleToggle: jest.fn(),
       isFavorite: () => false,
       favorites: [],
@@ -168,6 +193,8 @@ describe("Business entries in Discovery", () => {
     }));
     expect(markup).toContain("Event card");
     expect(markup).toContain("Café");
+    expect(markup).toContain("Community fixture");
+    expect(markup).toMatch(/>(Business|Negocio|Unternehmen)</);
 
     const [pressable] = mockPressable.mock.calls[0];
     expect(pressable.disabled).toBe(false);
@@ -176,6 +203,16 @@ describe("Business entries in Discovery", () => {
       pathname: "/business/public/[slug]",
       params: { slug: "published-cafe" },
     });
+    mockPressable.mock.calls[1][0].onPress();
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: "/community/[slug]", params: { slug: "community-slug" } });
+  });
+
+  it("includes the Community source only for supported All feed filters", () => {
+    expect(canIncludeCommunities("all", "Cologne", "culture")).toBe(true);
+    expect(canIncludeCommunities("all", "Colonia")).toBe(true);
+    expect(canIncludeCommunities("all", "Unmapped city")).toBe(false);
+    expect(canIncludeCommunities("all", "Cologne", "concert")).toBe(false);
+    expect(canIncludeCommunities("events", "Cologne")).toBe(false);
   });
 
   it("drops a Business with an absent slug without dropping the Event", async () => {
@@ -192,7 +229,7 @@ describe("Business entries in Discovery", () => {
     renderToStaticMarkup(createElement(BusinessCard, { item: { ...business, slug } }));
     const [pressable] = mockPressable.mock.calls[0];
     expect(pressable.disabled).toBe(true);
-    pressable.onPress();
+    expect(pressable.onPress).toBeUndefined();
     expect(router.push).not.toHaveBeenCalled();
   });
 });

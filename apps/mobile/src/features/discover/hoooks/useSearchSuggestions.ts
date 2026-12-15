@@ -4,11 +4,12 @@ import { fetchSuggestions } from "../services/discover.service";
 
 export const useSearchSuggestions = (
   search: string,
-  type: string
+  type: string,
+  enabled = true
 ) => {
   return useQuery<SearchSuggestion[]>({
     queryKey: ["suggestions", search, type],
     queryFn: () => fetchSuggestions(search, type),
-    enabled: search.length > 2,
+    enabled: enabled && search.trim().length > 2,
   });
 };

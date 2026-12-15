@@ -1,11 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { createBusiness } from "../api/business.api";
-import { getMyBusinesses, deleteBusiness,getBusinessById, updateBusiness  } from "../api/business.api";
+import { createBusiness, getMyBusinesses, deleteBusiness, getBusinessById, updateBusiness } from "../api/business.api";
 
 
-export const useMyBusinesses = () => {
+export const useMyBusinesses = (accountId?: string) => {
     return useQuery({
-        queryKey: ["my-businesses"],
+        queryKey: ["my-businesses", accountId],
         queryFn: getMyBusinesses,
     });
 };
@@ -35,9 +34,9 @@ export const useCreateBusiness = () => {
     });
 };
 
-export const useBusiness = (id?: string) => {
+export const useBusiness = (id?: string, accountId?: string) => {
   return useQuery({
-    queryKey: ["business", id],
+    queryKey: accountId ? ["business", id, accountId] : ["business", id],
     queryFn: () => getBusinessById(id as string),
     enabled: !!id, // 🔥 evita ejecución si no hay id
   });

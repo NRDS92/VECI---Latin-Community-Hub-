@@ -1,8 +1,10 @@
+import Animated from "react-native-reanimated";
+import { useNavigationScroll } from "../../src/shared/navigation/NavigationMotion";
+import { useFloatingTabBarScrollInset } from "../../src/shared/navigation/FloatingTabBar";
 import React, { useCallback } from "react";
 import {
   View,
   Text,
-  FlatList,
   StyleSheet,
   ActivityIndicator,
 } from "react-native";
@@ -14,6 +16,8 @@ import { useFavoriteEvents } from "../../src/features/user/hooks/useFavoritesEve
 import EventCard from "../../src/features/events/components/EventCard";
 
 export default function FavoritesScreen() {
+  const onNavigationScroll = useNavigationScroll();
+  const tabScrollInset = useFloatingTabBarScrollInset();
   const { handleToggle, isFavorite } = useFavorites();
 
   const {
@@ -48,7 +52,7 @@ export default function FavoritesScreen() {
           </Text>
         </View>
       ) : (
-        <FlatList
+        <Animated.FlatList onScroll={onNavigationScroll} scrollEventThrottle={16}
           data={favoriteEvents}
           keyExtractor={(item) => item._id.toString()}
           renderItem={({ item }) => (
@@ -61,7 +65,7 @@ export default function FavoritesScreen() {
           onRefresh={refetch}
           refreshing={isLoading}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 40 }}
+          contentContainerStyle={{ paddingBottom: tabScrollInset }}
         />
       )}
     </View>

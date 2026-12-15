@@ -1,5 +1,7 @@
 import {
   CommunityCommentSchema,
+  CommunityMembershipPolicySchema,
+  PublicCommunityFoundationResponseSchema,
   CommunityContentReportSchema,
   CommunityNotificationSchema,
   CommunityPostSchema,
@@ -28,22 +30,22 @@ const communityPath = (id: string) => `/communities/${encodeURIComponent(id)}`;
 
 export const discoverCommunities = async () => {
   const response = await api.get("/communities/discover");
-  return response.data.data.items.map((item: unknown) => PublicCommunitySchema.parse(item));
+  return PublicCommunitySchema.array().parse(response.data.data.items);
 };
 
 export const getPublicCommunityBySlug = async (slug: string) => {
-  const response = await api.get(`/communities/slug/${encodeURIComponent(slug)}`);
-  return PublicCommunitySchema.parse(response.data.data);
+  const response = await api.get(`/communities/v2/slug/${encodeURIComponent(slug)}`);
+  return PublicCommunityFoundationResponseSchema.parse(response.data).data;
 };
 
 export const getPublicCommunityEvents = async (communityId: string) => {
-  const response = await api.get(`/public/communities/${encodeURIComponent(communityId)}/events`);
+  const response = await api.get(`/public/communities/${encodeURIComponent(communityId)}/events`, { params: { window: "profile" } });
   return response.data.data.map((item: unknown) => PublicEventSchema.parse(item));
 };
 
 export const getMyCommunities = async () => {
   const response = await api.get("/communities/me");
-  return response.data.data.map((item: unknown) => MyCommunitySchema.parse(item));
+  return MyCommunitySchema.array().parse(response.data.data);
 };
 
 export const createCommunity = async (input: CreateCommunityRequest) => {
@@ -68,6 +70,17 @@ export const getMembershipStatus = async (id: string) => {
   return MembershipRequestSchema.parse(response.data.data);
 };
 
+export async function getCommunityMembershipProfile(id: string) {
+  const { data } = await api.get(`${communityPath(id)}/membership`, { params: { view: "profile" } });
+  const policy = CommunityMembershipPolicySchema.safeParse(data.membershipPolicy);
+  return {
+    membership: MembershipRequestSchema.parse(data.data),
+    policy: policy.success ? policy.data : undefined,
+    memberCount: typeof data.memberCount === "number" && Number.isSafeInteger(data.memberCount) && data.memberCount >= 0
+      ? data.memberCount : undefined,
+  };
+}
+
 export const requestCommunityMembership = async (id: string) => {
   const response = await api.post(`${communityPath(id)}/membership`);
   return MembershipRequestSchema.parse(response.data.data);
@@ -75,23 +88,13 @@ export const requestCommunityMembership = async (id: string) => {
 
 export const getMembershipRequests = async (id: string) => {
   const response = await api.get(`${communityPath(id)}/membership/requests`);
-  return response.data.data.map((item: unknown) => ManagedCommunityMemberSchema.parse(item));
-};
-
-export const listCommunityPosts = async (id: string) => {
-  const response = await api.get(`${communityPath(id)}/posts`);
-  return response.data.data.items.map((item: unknown) => CommunityPostSchema.parse(item));
+  return ManagedCommunityMemberSchema.array().parse(response.data.data);
 };
 
 export const createCommunityPost = async (id: string, input: CreateCommunityPost) => {
   const request = CreateCommunityPostSchema.parse(input);
   const response = await api.post(`${communityPath(id)}/posts`, request);
   return CommunityPostSchema.parse(response.data.data);
-};
-
-export const listCommunityComments = async (communityId: string, postId: string) => {
-  const response = await api.get(`${communityPath(communityId)}/posts/${encodeURIComponent(postId)}/comments`);
-  return response.data.data.items.map((item: unknown) => CommunityCommentSchema.parse(item));
 };
 
 export const createCommunityComment = async (communityId: string, postId: string, input: CreateCommunityComment) => {
@@ -108,7 +111,7 @@ export const reportCommunityContent = async (communityId: string, input: CreateC
 
 export const listManagedCommunityMembers = async (id: string) => {
   const response = await api.get(`${communityPath(id)}/members`);
-  return response.data.data.map((item: unknown) => ManagedCommunityMemberSchema.parse(item));
+  return ManagedCommunityMemberSchema.array().parse(response.data.data);
 };
 
 export const applyCommunityMembershipAction = async (communityId: string, userId: string, action: MembershipAction["action"]) => {

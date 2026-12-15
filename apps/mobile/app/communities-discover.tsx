@@ -1,1 +1,5 @@
-export { default } from "../src/features/discover/communities/CommunityDiscoverScreen";
+import DiscoverScreen from "../src/features/discover/DiscoverScreen";
+
+export default function CommunityDiscovery() {
+  return <DiscoverScreen initialTab="communities" standalone />;
+}

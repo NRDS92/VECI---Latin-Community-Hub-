@@ -11,6 +11,7 @@ import {
 } from "react-native";
 
 import { GEOAPIFY_API_KEY } from "../../src/config/env";
+import { searchGeoapify } from "./geoapifySearch";
 
 type Props = {
   onSelect: (data: {
@@ -55,24 +56,9 @@ export default function LocationPicker({
     try {
       setLoading(true);
 
-      const url = `https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(
-        searchText
-      )}&apiKey=${GEOAPIFY_API_KEY}`;
-
-      const response = await fetch(url);
-
-      const data = await response.json();
-
-      const feature = data?.features?.[0];
-
-      if (!feature) {
-        return;
-      }
-
-      const lat = Number(feature.properties.lat);
-      const lng = Number(feature.properties.lon);
-
-      const address = feature.properties.formatted;
+      const [feature] = await searchGeoapify(searchText, 1);
+      const { lat, lon: lng, formatted: address } = feature ?? {};
+      if (!address || typeof lat !== "number" || typeof lng !== "number") return;
 
       const locationData = {
         lat,

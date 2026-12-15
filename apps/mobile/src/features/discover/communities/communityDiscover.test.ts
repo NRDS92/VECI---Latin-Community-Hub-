@@ -1,6 +1,6 @@
 import axios from "axios";
 import { InfiniteQueryObserver, QueryClient } from "@tanstack/react-query";
-import { COMMUNITY_DISCOVER_P7_MEDIA_TYPE, type PublicCommunityDiscoverP7Card } from "@ndrs92/contracts";
+import { COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE, type PublicCommunityDiscoverP7Card } from "@ndrs92/contracts";
 import { communityDiscoverError, fetchCommunityDiscover } from "./communityDiscover.api";
 import { communityCityOptions, communityLocale } from "./communityDiscover.copy";
 import {
@@ -21,19 +21,20 @@ const card: PublicCommunityDiscoverP7Card = {
   categoryId: "sports", geographicScope: { kind: "local", countryCode: "DE" },
 };
 const payload = (items: unknown[], nextCursor?: string) => ({
-  headers: { "content-type": COMMUNITY_DISCOVER_P7_MEDIA_TYPE + "; charset=utf-8" },
+  headers: { "content-type": COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE + "; charset=utf-8" },
   data: { success: true, data: { items, ...(nextCursor ? { nextCursor } : {}) } },
 });
 
 beforeEach(() => get.mockReset());
 
 it("negotiates and strictly parses P7 through the public Community route", async () => {
-  get.mockResolvedValue(payload([card], "cursor-1"));
+  const withImage = { ...card, imageUrl: "https://res.cloudinary.com/veci/image/upload/v1/community.jpg" };
+  get.mockResolvedValue(payload([withImage], "cursor-1"));
   const signal = new AbortController().signal;
   const filters = { cityId: card.canonicalCityId, scopeKind: "local", categoryId: "sports", search: "FÚTBOL [" } as const;
-  await expect(fetchCommunityDiscover(filters, "cursor", signal)).resolves.toEqual({ items: [card], nextCursor: "cursor-1" });
+  await expect(fetchCommunityDiscover(filters, "cursor", signal)).resolves.toEqual({ items: [withImage], nextCursor: "cursor-1" });
   expect(get).toHaveBeenCalledWith("/communities/v2/discover", {
-    headers: { Accept: COMMUNITY_DISCOVER_P7_MEDIA_TYPE }, params: { ...filters, cursor: "cursor" }, signal,
+    headers: { Accept: COMMUNITY_DISCOVER_CARD_IMAGE_MEDIA_TYPE }, params: { ...filters, cursor: "cursor" }, signal,
   });
 
   get.mockResolvedValue(payload([{ ...card, contact: "private" }]));

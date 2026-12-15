@@ -1,19 +1,21 @@
+import Animated from "react-native-reanimated";
+import { useNavigationScroll } from "../../../shared/navigation/NavigationMotion";
 import React, { useCallback } from "react";
 import {
-  FlatList,
   ActivityIndicator,
   ListRenderItem,
 } from "react-native";
 
 import EventCard from "../../events/components/EventCard";
 import BusinessCard from "../../business/components/BusinnessCard";
-import FreelancerCard from "../../freelancer/components/FreelancerCard";
+import ProfessionalCard from "../../freelancer/components/ProfessionalCard";
+import CommunityCard from "../communities/CommunityCard";
 import AdCard from "./AdCard";
 
-import { FeedItem, getFeedItemKey } from "../types/discover.types";
+import { type DiscoveryListItem, getFeedItemKey } from "../types/discover.types";
 
 type Props = {
-  items: FeedItem[];
+  items: DiscoveryListItem[];
   handleToggle: (id: string) => void;
   isFavorite: (id: string) => boolean;
   favorites: string[];
@@ -22,6 +24,9 @@ type Props = {
   loadingMore: boolean;
   refreshing: boolean;
   refetch: () => void;
+  empty?: React.ReactElement;
+  bottomPadding?: number;
+  footer?: React.ReactElement;
 };
 
 function DiscoverList({
@@ -34,22 +39,28 @@ function DiscoverList({
   loadingMore,
   refreshing,
   refetch,
+  empty,
+  bottomPadding = 0,
+  footer,
 }: Props) {
+  const onNavigationScroll = useNavigationScroll();
   // ✅ RENDER ITEM (TIPADO CORRECTO)
-  const renderItem: ListRenderItem<FeedItem> = useCallback(
+  const renderItem: ListRenderItem<DiscoveryListItem> = useCallback(
     ({ item }) => {
       if (item.type === "ad") {
         return <AdCard item={item} />;
       }
 
       if (item.type === "business") {
-        return <BusinessCard item={item} />;
+        return <BusinessCard item={item} labelMode="type" />;
       }
 
-      if (item.type === "freelancer") return <FreelancerCard item={item} />;
+      if (item.type === "freelancer") return <ProfessionalCard item={item} labelMode="type" />;
+      if (item.type === "community") return <CommunityCard item={item} />;
 
       return (
         <EventCard
+          labelMode="type"
           item={item}
           onToggle={handleToggle}
           isFavorite={isFavorite(item._id)}
@@ -60,10 +71,12 @@ function DiscoverList({
   );
 
   return (
-    <FlatList
+    <Animated.FlatList onScroll={onNavigationScroll} scrollEventThrottle={16}
       data={items}
       keyExtractor={getFeedItemKey}
       renderItem={renderItem}
+      ListEmptyComponent={empty}
+      contentContainerStyle={{ paddingBottom: bottomPadding }}
 
       // 🔥 FAVORITES RE-RENDER
       extraData={favorites}
@@ -94,7 +107,7 @@ function DiscoverList({
 
       // 🔥 LOADING FOOTER
       ListFooterComponent={
-        loadingMore ? <ActivityIndicator /> : null
+        loadingMore ? <ActivityIndicator /> : footer
       }
     />
   );

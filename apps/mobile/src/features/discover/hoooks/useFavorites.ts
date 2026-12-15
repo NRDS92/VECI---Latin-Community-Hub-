@@ -16,7 +16,14 @@ export const useFavorites = () => {
 
   const handleToggle = async (eventId: string) => {
     if (!token) {
-      setPendingAction(() => () => handleToggle(eventId));
+      // Login persists the token before running this callback. Use the server result
+      // since the old anonymous render does not have the signed-in favorites yet.
+      setPendingAction(() => () => {
+        void toggleFavorite(eventId).then(updatedFavorites => {
+          setFavorites(updatedFavorites);
+          return queryClient.invalidateQueries({ queryKey: ["favorite-events"] });
+        }).catch(() => undefined);
+      });
       setShowLoginModal(true);
       return;
     }

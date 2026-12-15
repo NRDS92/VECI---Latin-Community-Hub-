@@ -1,11 +1,11 @@
 import { API_V1_URL } from "../../../config/env";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import type { User } from "../model/user.types";
 import { api } from "../../../../src/api/clients";
 
 export const uploadProfileImage = async (
     uri: string,
     token: string
-    ) => {
+    ): Promise<User> => {
     const formData = new FormData();
 
     formData.append("image", {
@@ -27,7 +27,6 @@ export const uploadProfileImage = async (
 
     const data = await res.json();
 
-    console.log("UPLOAD RESPONSE:", data);
 
     if (!data.success) {
         throw new Error(data.message || "Upload failed");

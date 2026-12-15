@@ -1,100 +1,82 @@
-import type { ReactElement } from "react";
-import { Alert } from "react-native";
-import CommunityPage from "../../../app/community/[slug]";
-import { getMembershipStatus, getPublicCommunityBySlug, getPublicCommunityEvents, listCommunityPosts } from "./communities.api";
+import { createElement, type ReactElement } from "react";
+import type { PublicEvent } from "@ndrs92/contracts";
+import CommunityDetailScreen from "./CommunityDetailScreen";
+import { communityPermissions, nextCommunityCursor, splitCommunityEvents } from "./community-detail.model";
 
+const { renderToStaticMarkup } = jest.requireActual<{ renderToStaticMarkup: (element: ReactElement) => string }>("react-dom/server");
 let mockToken: string | null;
-const mockSetters: jest.Mock[] = [];
-let mockEffect: () => (() => void) | undefined;
-
-jest.mock("react", () => ({
-  ...jest.requireActual("react"),
-  useState: (initial: unknown) => {
-    const setState = jest.fn();
-    mockSetters.push(setState);
-    return [initial, setState];
-  },
-  useEffect: (effect: typeof mockEffect) => { mockEffect = effect; },
+let mockMembership: unknown;
+let mockMembershipError: unknown;
+const mockQuery = jest.fn(({ queryKey, enabled }: { queryKey: unknown[]; enabled: boolean }) => {
+  if (queryKey[0] === "community-profile") return { data: { id: "c1", memberCount: 4 } };
+  return { data: mockMembership, isError: Boolean(mockMembershipError), error: mockMembershipError, enabled };
+});
+jest.mock("react-native", () => ({ Alert: { alert: jest.fn() }, ScrollView: "div", View: "div", StatusBar: () => null, useColorScheme: () => "light" }));
+jest.mock("react-native-safe-area-context", () => ({ SafeAreaView: "div" }));
+jest.mock("@react-navigation/native", () => ({ useIsFocused: () => true }));
+jest.mock("expo-router", () => ({ router: {} }));
+jest.mock("@tanstack/react-query", () => ({
+  useQuery: (options: Parameters<typeof mockQuery>[0]) => mockQuery(options),
+  useQueryClient: () => ({}), useMutation: () => ({}),
 }));
-jest.mock("react-native", () => ({ Alert: { alert: jest.fn() }, View: "View", ActivityIndicator: "ActivityIndicator" }));
-jest.mock("expo-router", () => ({ useLocalSearchParams: () => ({ slug: "berlin" }) }));
-jest.mock("../../shared/context/AuthContext", () => ({
-  useAuth: () => ({ token: mockToken, setShowLoginModal: jest.fn() }),
-}));
-jest.mock("./communities.api", () => ({
-  getPublicCommunityBySlug: jest.fn(), getPublicCommunityEvents: jest.fn(),
-  getMembershipStatus: jest.fn(), listCommunityPosts: jest.fn(),
-}));
-
-const community = { id: "community-1", name: "Berlin" };
-const membership = { status: "active", role: "member" };
-const posts = [{ id: "post-1" }];
-const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
-
-function mount(token: string | null) {
-  mockToken = token;
-  mockSetters.length = 0;
-  const page = CommunityPage() as ReactElement<{ slug: string }, (props: { slug: string }) => ReactElement>;
-  page.type(page.props);
-  const cleanup = mockEffect();
-  return { cleanup, key: page.key, setters: [...mockSetters] };
-}
+jest.mock("../../shared/context/AuthContext", () => ({ useAuth: () => ({ token: mockToken, setShowLoginModal: jest.fn() }) }));
+jest.mock("../../shared/navigation/FloatingTabBar", () => ({ useFloatingTabBarScrollInset: () => 60 }));
+jest.mock("../../shared/ui/primitives", () => ({ useTheme: () => ({ color: {}, space: {} }), Button: () => null }));
+jest.mock("./communities.api", () => ({}));
+jest.mock("./CommunityHeader", () => () => null);
+jest.mock("./CommunityTabs", () => ({ __esModule: true, default: ({ active }: { active: string }) => "tab:" + active }));
+jest.mock("./CommunityWall", () => ({ __esModule: true, default: ({ member, manager }: { member: boolean; manager: boolean }) =>
+  "wall:" + member + ":" + manager }));
+jest.mock("./CommunityAbout", () => () => "about-mounted");
+jest.mock("./CommunityEvents", () => () => "events-mounted");
 
 beforeEach(() => {
-  jest.resetAllMocks();
-  jest.mocked(getPublicCommunityBySlug).mockResolvedValue(community as Awaited<ReturnType<typeof getPublicCommunityBySlug>>);
-  jest.mocked(getPublicCommunityEvents).mockResolvedValue([]);
+  mockToken = null;
+  mockMembership = undefined;
+  mockMembershipError = undefined;
+  mockQuery.mockClear();
 });
 
-test("loads public detail and events without checking membership when signed out", async () => {
-  const { setters } = mount(null);
-  await flush();
-  expect(setters[0]).toHaveBeenCalledWith(community);
-  expect(getPublicCommunityEvents).toHaveBeenCalledWith(community.id);
-  expect(getMembershipStatus).not.toHaveBeenCalled();
-  expect(listCommunityPosts).not.toHaveBeenCalled();
-  expect(Alert.alert).not.toHaveBeenCalled();
+test("opens on Wall, with no membership request or private wall access when signed out", () => {
+  const page = renderToStaticMarkup(createElement(CommunityDetailScreen, { slug: "community" }));
+  expect(page).toContain("tab:wall");
+  expect(page).toContain("wall:false:false");
+  expect(page).not.toContain("about-mounted");
+  expect(page).not.toContain("events-mounted");
+  expect(mockQuery.mock.calls[1][0].enabled).toBe(false);
 });
 
-test("loads the private forum for an active session", async () => {
-  jest.mocked(getMembershipStatus).mockResolvedValue(membership as Awaited<ReturnType<typeof getMembershipStatus>>);
-  jest.mocked(listCommunityPosts).mockResolvedValue(posts as Awaited<ReturnType<typeof listCommunityPosts>>);
-  const { setters } = mount("valid");
-  await flush();
-  expect(setters[1]).toHaveBeenCalledWith(membership);
-  expect(setters[2]).toHaveBeenCalledWith(posts);
-  expect(Alert.alert).not.toHaveBeenCalled();
+test.each(["owner", "admin", "member"])("grants only the appropriate actions to an active %s", role => {
+  mockToken = "test-session";
+  mockMembership = { membership: { communityId: "c1", status: "active", role } };
+  const page = renderToStaticMarkup(createElement(CommunityDetailScreen, { slug: "community" }));
+  expect(page).toContain("wall:true:" + (role !== "member"));
 });
 
-test.each([401, 403])("retains public detail and clears private state after HTTP %s", async (status) => {
-  jest.mocked(getMembershipStatus).mockResolvedValueOnce(membership as Awaited<ReturnType<typeof getMembershipStatus>>);
-  jest.mocked(listCommunityPosts).mockResolvedValueOnce(posts as Awaited<ReturnType<typeof listCommunityPosts>>);
-  const previous = mount("valid");
-  await flush();
-  expect(previous.setters[2]).toHaveBeenCalledWith(posts);
-  previous.cleanup?.();
-  jest.clearAllMocks();
-  jest.mocked(getMembershipStatus).mockRejectedValue({ isAxiosError: true, response: { status } });
-  const current = mount("expired");
-  await flush();
-  expect(current.key).not.toBe(previous.key);
-  expect(current.setters[0]).toHaveBeenCalledWith(community);
-  expect(current.setters[1]).toHaveBeenCalledWith(null);
-  expect(current.setters[2]).toHaveBeenCalledWith([]);
-  expect(listCommunityPosts).not.toHaveBeenCalled();
-  expect(Alert.alert).not.toHaveBeenCalled();
+test.each([401, 403])("withholds private controls after HTTP %s, even when old membership data exists", status => {
+  mockToken = "test-session";
+  mockMembership = { membership: { communityId: "c1", status: "active", role: "owner" } };
+  mockMembershipError = { isAxiosError: true, response: { status } };
+  expect(renderToStaticMarkup(createElement(CommunityDetailScreen, { slug: "community" }))).toContain("wall:false:false");
 });
 
-test("ignores an old member response once its session context is gone", async () => {
-  let complete!: (value: Awaited<ReturnType<typeof getMembershipStatus>>) => void;
-  jest.mocked(getMembershipStatus).mockImplementation(() => new Promise((resolve) => { complete = resolve; }));
-  const previous = mount("valid");
-  await flush();
-  previous.cleanup?.();
-  mount(null);
-  complete(membership as Awaited<ReturnType<typeof getMembershipStatus>>);
-  await flush();
-  expect(listCommunityPosts).not.toHaveBeenCalled();
-  expect(previous.setters[1]).not.toHaveBeenCalled();
-  expect(previous.setters[2]).not.toHaveBeenCalled();
+test("denies private controls to a banned or pending owner", () => {
+  for (const status of ["banned", "pending"] as const) {
+    expect(communityPermissions({ communityId: "c1", status, role: "owner" })).toEqual({ member: false, manager: false });
+  }
+});
+
+test("uses the publication profile window end date and preserves server order", () => {
+  const now = Date.parse("2026-12-12T12:00:00Z");
+  const event = (id: string, dateStart: string, dateEnd?: string) => ({ id, dateStart, dateEnd }) as PublicEvent;
+  const ongoing = event("ongoing", "2026-12-12T11:00:00Z", "2026-12-12T13:00:00Z");
+  const upcoming = event("upcoming", "2026-12-13T12:00:00Z");
+  const ended = event("ended", "2026-12-12T11:00:00Z", "2026-12-12T12:00:00Z");
+  const older = event("older", "2026-12-11T12:00:00Z");
+  expect(splitCommunityEvents([ongoing, upcoming, ended, older], now)).toEqual({ current: [ongoing, upcoming], previous: [ended, older] });
+});
+
+test("a repeated cursor ends the wall or comment request sequence", () => {
+  expect(nextCommunityCursor({ nextCursor: "b" }, [], "a", [undefined, "a"])).toBe("b");
+  expect(nextCommunityCursor({ nextCursor: "a" }, [], "a", [undefined, "a"])).toBeUndefined();
 });

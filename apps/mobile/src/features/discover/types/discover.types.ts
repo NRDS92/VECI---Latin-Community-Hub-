@@ -1,4 +1,4 @@
-import type { PublicBusiness, PublicFreelancer } from "@ndrs92/contracts";
+import type { PublicBusiness, PublicCommunityDiscoverImageCard, PublicFreelancer } from "@ndrs92/contracts";
 
 export type Event = {
   _id: string;
@@ -30,8 +30,10 @@ export type FeedItem =
   | (PublicFreelancer & { type: "freelancer"; isAd?: boolean })
   | AdItem;
 
-export function getFeedItemKey(item: FeedItem): string {
-  return `${item.type}-${item.type === "business" || item.type === "freelancer" ? item.id : item._id}`;
+export type DiscoveryListItem = FeedItem | PublicCommunityDiscoverImageCard;
+
+export function getFeedItemKey(item: DiscoveryListItem): string {
+  return `${item.type}-${item.type === "business" || item.type === "freelancer" || item.type === "community" ? item.id : item._id}`;
 }
 
 export type DiscoverResponse = {
@@ -51,9 +53,9 @@ export interface Category {
 
 export type DiscoverType =
   | "events"
-  | "restaurants"
+  | "all"
   | "businesses"
-  | "freelancers";
+  | "freelancers" | "communities";
 
 export interface SearchSuggestion {
   id: string;

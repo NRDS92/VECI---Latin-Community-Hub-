@@ -1,60 +1,33 @@
-import React, { useState } from "react";
-import { Modal, View, Text, TouchableOpacity } from "react-native";
+import { useState } from "react";
+import { Modal, View } from "react-native";
 import DateTimePicker from "@react-native-community/datetimepicker";
+import { Button, Text, useTheme } from "../../../shared/ui/primitives";
 
 type Props = {
   visible: boolean;
   onClose: () => void;
   onSelect: (date: string) => void;
+  title: string;
+  confirm: string;
+  cancel: string;
 };
 
-export default function DatePickerModal({
-    visible,
-    onClose,
-    onSelect,
-}: Props) {
-    const [date, setDate] = useState(new Date());
-
-    return (
-        <Modal visible={visible} transparent onRequestClose={onClose}>
-        <View style={{ flex: 1, justifyContent: "center", backgroundColor: "#000000aa" }}>
-            <View style={{ backgroundColor: "#121826", margin: 20, borderRadius: 12, padding: 20 }}>
-            
-            <Text accessibilityRole="header" style={{ color: "#fff", marginBottom: 10 }}>
-                Select Date
-            </Text>
-
-            <DateTimePicker
-                value={date}
-                mode="date"
-                display="default"
-                onChange={(e, selected) => {
-                if (selected) setDate(selected);
-                }}
-            />
-
-            <TouchableOpacity
-                accessibilityRole="button"
-                style={{ minHeight: 48, justifyContent: "center" }}
-                onPress={() => {
-                onSelect(date.toISOString());
-                onClose();
-                }}
-            >
-                <Text style={{ color: "#FF7A00" }}>
-                Confirm
-                </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-                accessibilityRole="button"
-                style={{ minHeight: 48, justifyContent: "center" }}
-                onPress={onClose}
-            >
-                <Text style={{ color: "#9ca3af" }}>Cancel</Text>
-            </TouchableOpacity>
-
-            </View>
+export default function DatePickerModal({ visible, onClose, onSelect, title, confirm, cancel }: Props) {
+  const [date, setDate] = useState(new Date());
+  const { color, space, radius } = useTheme();
+  return (
+    <Modal visible={visible} transparent onRequestClose={onClose}>
+      <View style={{ flex: 1, justifyContent: "center", backgroundColor: "#00000080" }}>
+        <View accessibilityViewIsModal style={{
+          backgroundColor: color.surface, margin: space[16], borderRadius: radius.lg,
+          padding: space[16], gap: space[12],
+        }}>
+          <Text variant="headingMd">{title}</Text>
+          <DateTimePicker value={date} mode="date" onChange={(_, selected) => { if (selected) setDate(selected); }} />
+          <Button label={confirm} onPress={() => { onSelect(date.toISOString()); onClose(); }} />
+          <Button label={cancel} variant="secondary" onPress={onClose} />
         </View>
-        </Modal>
-    );
+      </View>
+    </Modal>
+  );
 }
