@@ -1,15 +1,24 @@
 "use client";
 
 import { Button } from "@/components/ui/primitives/Button";
-import { FormEvent, useState } from "react";
-import { useRouter } from "@/i18n/navigation";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { isAxiosError } from "axios";
+import { useLocale } from "next-intl";
+import { Link, useRouter } from "@/i18n/navigation";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { OwnerOfferEditor } from "@/features/business/OwnerOffers";
+import OwnerOfferNavigation from "@/features/business/OwnerOfferNavigation";
+import PreparedBusinessOfferFields from "@/features/business/PreparedBusinessOfferFields";
+import { offerLabels } from "@/features/business/owner-offer-labels";
+import { eligibleForOffers } from "@/features/business/owner-offers";
+import { usePreparedBusinessOffers } from "@/features/business/usePreparedBusinessOffers";
 import { useNotification } from "@/components/notifications/NotificationProvider";
 import { getApiError } from "@/lib/api/apiError";
 import LocationSelector from "@/components/location/LocationSelector";
 import { businessService } from "@/features/business/business.service";
 import { buildCreateBusinessRequest, buildUpdateBusinessRequest, getEditableBusinessLocation, isCompleteBusinessLocation, isValidBusinessName } from "@/features/business/business-form.helpers";
 import { CreateBusinessRequestSchema, UpdateBusinessRequestSchema, type CreateBusinessRequest } from "@ndrs92/contracts";
-import type { OwnerBusiness } from "@ndrs92/contracts";
+import { OwnerBusinessResponseSchema, type OwnerBusiness } from "@ndrs92/contracts";
 import {
     BusinessCategory,
     BusinessSubCategory,
@@ -29,6 +38,7 @@ import BusinessDetailsSection, {
     BusinessDocument,
 } from "./BusinessDetailsSection";
 import BusinessOpengHours from "./BusinessOpenHours";
+import styles from "./BusinessForm.module.css";
 // ======================================================
 // CATEGORIES
 // ======================================================
@@ -202,6 +212,14 @@ export default function BusinessForm({ initialBusiness }: BusinessFormProps) {
     
     const router = useRouter();
     const { notify } = useNotification();
+    const { user } = useAuth();
+    const locale = useLocale();
+    const t = useMemo(() => offerLabels(locale), [locale]);
+    const prepared = usePreparedBusinessOffers(initialBusiness ? undefined : user?._id, t.unsaved);
+    const [savedBusiness, setSavedBusiness] = useState(initialBusiness);
+    const [offerEditorsMounted, setOfferEditorsMounted] = useState(() => !!initialBusiness && eligibleForOffers(initialBusiness));
+    const [businessSaved, setBusinessSaved] = useState(false);
+    const submitting = useRef(false);
     // ==================================================
     // IDENTITY
     // ==================================================
@@ -214,6 +232,8 @@ export default function BusinessForm({ initialBusiness }: BusinessFormProps) {
         useState<BusinessCategory>(initialBusiness?.category ?? "food");
     const [subCategory, setSubCategory] =
         useState<BusinessSubCategory | "">(initialBusiness?.subCategory ?? "");
+    const eligible = eligibleForOffers({ category, subCategory });
+    const savedEligible = !!savedBusiness && eligibleForOffers(savedBusiness);
     // ==================================================
     // IMAGES
     // ==================================================
@@ -318,6 +338,31 @@ export default function BusinessForm({ initialBusiness }: BusinessFormProps) {
         useState(false);
     const [error, setError] =
         useState<string | null>(null);
+    const formValues = {
+        name, description, category, subCategory, languages, openingHours,
+        pricing: { type: pricingType, amount: priceAmount, minAmount: priceMinAmount, maxAmount: priceMaxAmount, description: priceDescription },
+        profileImage, coverImage, galleryImages, documents,
+        email, phone, website, instagram, whatsapp, isLatinoOwned, countryOfOrigin, tags,
+    };
+    const snapshot = JSON.stringify({ formValues, location, tagsInput, languagesInput });
+    const [lastSavedSnapshot, setLastSavedSnapshot] = useState(snapshot);
+    const businessDirty = snapshot !== lastSavedSnapshot;
+    useEffect(() => {
+        if (!businessDirty || prepared.pending || prepared.busy || prepared.offers.businessId) return;
+        const unload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+        const guard = (event: MouseEvent) => {
+            if (event.target instanceof Element && event.target.closest("a[href]") && !window.confirm(t.unsaved)) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+        };
+        window.addEventListener("beforeunload", unload);
+        document.addEventListener("click", guard, true);
+        return () => {
+            window.removeEventListener("beforeunload", unload);
+            document.removeEventListener("click", guard, true);
+        };
+    }, [businessDirty, prepared.pending, prepared.busy, prepared.offers.businessId, t.unsaved]);
     // =================================================
     // FILTER SUBCATEGORIES
     // ==================================================
@@ -393,6 +438,8 @@ export default function BusinessForm({ initialBusiness }: BusinessFormProps) {
         event: FormEvent<HTMLFormElement>
     ) => {
         event.preventDefault();
+        if (submitting.current || prepared.offers.businessId || prepared.offers.registrationUnconfirmed) return;
+        setBusinessSaved(false);
         setError(null);
         // ------------------------------------------------
         // Basic validation
@@ -419,30 +466,30 @@ export default function BusinessForm({ initialBusiness }: BusinessFormProps) {
             setError("Please select a complete location with address, city, country and coordinates.");
             return;
         }
+        let registering = false;
         try {
+            submitting.current = true;
             setLoading(true);
-            const formValues = {
-                name, description, category, subCategory, languages, openingHours,
-                pricing: { type: pricingType, amount: priceAmount, minAmount: priceMinAmount, maxAmount: priceMaxAmount, description: priceDescription },
-                profileImage, coverImage, galleryImages, documents,
-                email, phone, website, instagram, whatsapp, isLatinoOwned,
-                countryOfOrigin, tags,
-            };
             if (initialBusiness) {
                 const changedLocation = locationChanged && isCompleteBusinessLocation(location) ? location : undefined;
-                const updatePayload = buildUpdateBusinessRequest(formValues, initialBusiness, changedLocation);
+                const updatePayload = buildUpdateBusinessRequest(formValues, savedBusiness ?? initialBusiness, changedLocation);
                 const validation = UpdateBusinessRequestSchema.safeParse(updatePayload);
                 if (!validation.success) {
                     setError(validation.error.issues[0]?.message ?? "Please check the business details.");
                     return;
                 }
-                await businessService.updateBusiness(initialBusiness._id, validation.data);
+                const response = await businessService.updateBusiness(initialBusiness._id, validation.data);
+                const business = OwnerBusinessResponseSchema.parse(response.data).data;
+                setSavedBusiness(business);
+                setLocationChanged(false);
+                setLastSavedSnapshot(snapshot);
+                if (eligibleForOffers(business)) setOfferEditorsMounted(true);
+                setBusinessSaved(true);
                 notify({
                     type: "success",
                     title: "Business updated",
                     message: "Your business has been updated successfully.",
                 });
-                router.push("/user/myBusiness");
                 return;
             }
 
@@ -459,30 +506,28 @@ export default function BusinessForm({ initialBusiness }: BusinessFormProps) {
                 setError(validation.error.issues[0]?.message ?? "Please check the business details.");
                 return;
             }
+            registering = true;
+            prepared.markRegistrationUnconfirmed();
             const response = await businessService.createBusiness(validation.data);
-            // ==================================================
-            // DEBUG
-            // ==================================================
+            const business = OwnerBusinessResponseSchema.parse(response.data).data;
+            if (!/^[a-f\d]{24}$/i.test(business._id)) throw new Error(t.registrationUnconfirmed);
             notify({
                 type: "success",
                 title: "Business created",
                 message: "Your business has been created successfully.",
             });
-            console.log(
-                "✅ BUSINESS CREATED:",
-                response
-            );
-            // ==================================================
-            // REDIRECT
-            // ==================================================
-            router.push("/");
+            if (prepared.hasOffers) {
+                await prepared.completeRegistration(business._id);
+            } else {
+                prepared.reset();
+                router.push("/");
+            }
         } catch (err) {
-
-            console.error(
-                "❌ BUSINESS CREATION ERROR:",
-                err
-            );
-
+            if (registering) {
+                const status = isAxiosError(err) ? err.response?.status : undefined;
+                if (status && status >= 400 && status < 500 && status !== 408) prepared.clearUnconfirmed();
+                else { setError(t.registrationUnconfirmed); return; }
+            }
             const apiError = getApiError(err);
 
             if (apiError.code === "BUSINESS_LIMIT_REACHED") {
@@ -499,17 +544,43 @@ export default function BusinessForm({ initialBusiness }: BusinessFormProps) {
 
             setError(apiError.message);
         } finally {
-                    setLoading(false);
-                }
-            };
+            submitting.current = false;
+            setLoading(false);
+        }
+    };
+
+    const formId = "business-details-form";
+    const registeredId = prepared.offers.businessId;
+    if (registeredId) return (
+        <div className="space-y-5">
+            <p role="status" className="font-semibold">{t.registrationDone}</p>
+            <PreparedBusinessOfferFields offers={prepared.offers} change={prepared.change} t={t} busy={prepared.busy} />
+            <nav className="flex flex-wrap gap-3">
+                {prepared.pending && <Button type="button" disabled={prepared.busy} onClick={() => void prepared.retry()}>{t.retryDrafts}</Button>}
+                <Link className="underline" href={"/business/edit/" + registeredId}>{t.editBusiness}</Link>
+                <Link className="underline" href={"/user/myBusiness/" + registeredId + "/offers/preview"}>{t.preview}</Link>
+                <Link className="underline" href="/user/myBusiness">{t.back}</Link>
+                {!prepared.pending && <Button type="button" onClick={() => { prepared.reset(); window.location.reload(); }}>{t.startAnother}</Button>}
+            </nav>
+        </div>
+    );
+
     return (
+        <div className="space-y-8">
+        {savedBusiness && <div className="space-y-2">
+            <Link href="/user/myBusiness" className="underline">{t.back}</Link>
+            {savedEligible && <OwnerOfferNavigation business={savedBusiness} t={t} editing />}
+        </div>}
         <form
+            id={formId}
             onSubmit={handleSubmit}
-            className="space-y-10"
+            className={styles.form + " space-y-10"}
         >
             {/* ==================================================
                 IMAGES
             ================================================== */}
+                <section className="space-y-4">
+                <h2 className="text-lg font-semibold text-veci-text">{t.mediaGallery}</h2>
                 <BusinessImagesSection
                     profileImage={profileImage}
                     coverImage={coverImage}
@@ -519,6 +590,7 @@ export default function BusinessForm({ initialBusiness }: BusinessFormProps) {
                     onGalleryChange={setGalleryImages}
                     loading={loading}
                 />
+                </section>
             {/* ==================================================
                 BASIC INFORMATION
             ================================================== */}
@@ -610,10 +682,10 @@ export default function BusinessForm({ initialBusiness }: BusinessFormProps) {
             <section className="space-y-5">
                 <div>
                     <h2 className="text-lg font-semibold text-gray-900">
-                        Location
+                        {t.location}
                     </h2>
                     <p className="mt-1 text-sm text-gray-500">
-                        Search and select the location of the business.
+                        {t.locationHint}
                     </p>
                 </div>
                 <LocationSelector
@@ -688,18 +760,48 @@ export default function BusinessForm({ initialBusiness }: BusinessFormProps) {
                 SUBMIT
             ================================================== */}
 
+            {businessSaved && <p role="status">{t.businessSaved}</p>}
+        </form>
+
+        {!initialBusiness && (eligible || prepared.hasOffers) && <>
+            {!eligible && <p role="status">{t.preparedPreserved}</p>}
+            <div hidden={!eligible}>
+                <PreparedBusinessOfferFields offers={prepared.offers} change={prepared.change} t={t}
+                    busy={loading || !!prepared.offers.registrationUnconfirmed} />
+            </div>
+        </>}
+
+        {initialBusiness && eligible && !savedEligible && <p role="status">{t.saveEligibility}</p>}
+        {initialBusiness && offerEditorsMounted && <div hidden={!eligible || !savedEligible} className="space-y-6">
+            <section className="space-y-3 rounded-xl border border-veci-divider bg-veci-surface p-4 text-veci-text">
+                <h2 className="text-xl font-semibold">{t.publicMenu}</h2>
+                <OwnerOfferEditor businessId={initialBusiness._id} kind="menu" t={t} />
+            </section>
+            <section className="space-y-3 rounded-xl border border-veci-divider bg-veci-surface p-4 text-veci-text">
+                <h2 className="text-xl font-semibold">{t.promotions}</h2>
+                <OwnerOfferEditor businessId={initialBusiness._id} kind="promotion" t={t} />
+            </section>
+        </div>}
+
+        {prepared.offers.registrationUnconfirmed && <p role="alert">
+            {t.registrationUnconfirmed} <Link href="/user/myBusiness" className="underline">{t.back}</Link>{" "}
+            <button type="button" className="underline" disabled={loading} onClick={() => {
+                if (window.confirm(t.confirmRegistrationRetry)) { prepared.clearUnconfirmed(); setError(null); }
+            }}>{t.retryRegistration}</button>
+        </p>}
             <Button
+                form={formId}
                 type="submit"
-                disabled={loading}
+                disabled={loading || !!prepared.offers.registrationUnconfirmed}
                 size="lg" className="w-full"
             >
 
                 {loading
-                    ? initialBusiness ? "Saving business..." : "Creating business..."
-                    : initialBusiness ? "Save Changes" : "Create Business"}
+                    ? initialBusiness ? t.savingBusiness : t.creatingBusiness
+                    : initialBusiness ? t.saveBusiness : t.createBusiness}
 
             </Button>
 
-        </form>
+        </div>
     );
 }

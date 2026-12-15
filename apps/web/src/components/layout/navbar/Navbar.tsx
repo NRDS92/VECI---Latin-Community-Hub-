@@ -33,6 +33,8 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import VeciLogo from "../../../../public/logoVeci.webp";
 import { useLocale, useTranslations } from "next-intl";
 
+const myBusinessesPath = "/user/myBusiness";
+
 const locales = [
 { code: "es", label: "ES" },
 { code: "en", label: "EN" },
@@ -815,7 +817,7 @@ export default function Navbar() {
                                                 type="button"
                                                 onClick={() =>
                                                     handleUserNavigation(
-                                                        "/user/myBusiness"
+                                                        myBusinessesPath
                                                     )
                                                 }
                                                 className="
@@ -1321,7 +1323,7 @@ export default function Navbar() {
                                         type="button"
                                         onClick={() =>
                                             handleUserNavigation(
-                                                "/my-businesses"
+                                                myBusinessesPath
                                             )
                                         }
                                         className="
