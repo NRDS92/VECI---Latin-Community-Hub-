@@ -59,13 +59,13 @@ export default function EditBusinessPage() {
 
     return (
         <ProtectedRoute>
-            <main className="min-h-screen bg-gray-50 px-6 pb-20 pt-32">
+            <main className="min-h-screen bg-veci-canvas text-veci-text px-4 sm:px-6 pb-20 pt-32">
                 <div className="mx-auto max-w-3xl">
                     <div className="mb-10">
-                        <h1 className="text-3xl font-bold text-gray-900 sm:text-4xl">Edit Business</h1>
-                        <p className="mt-2 text-gray-600">Update your business information.</p>
+                        <h1 className="text-3xl font-bold text-veci-text sm:text-4xl">Edit Business</h1>
+                        <p className="mt-2 text-veci-muted">Update your business information.</p>
                     </div>
-                    <div className="rounded-2xl bg-white p-6 shadow-sm sm:p-8">
+                    <div className="rounded-2xl bg-veci-surface p-4 shadow-sm sm:p-8">
                         {state.status === "loading" && (
                             <p role="status" className="py-8 text-center text-gray-600">Loading business…</p>
                         )}
@@ -77,7 +77,7 @@ export default function EditBusinessPage() {
                                 </button>
                             </div>
                         )}
-                        {state.status === "ready" && <BusinessForm initialBusiness={state.business} />}
+                        {state.status === "ready" && <BusinessForm key={state.business._id} initialBusiness={state.business} />}
                     </div>
                 </div>
             </main>

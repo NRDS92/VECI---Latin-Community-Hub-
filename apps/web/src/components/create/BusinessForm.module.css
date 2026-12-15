@@ -1,0 +1,16 @@
+.form {
+    color: var(--veci-color-text);
+    --color-gray-50: var(--veci-color-canvas);
+    --color-gray-100: var(--veci-color-subtle-hover);
+    --color-gray-200: var(--veci-color-divider);
+    --color-gray-300: var(--veci-color-interactive-border);
+    --color-gray-400: var(--veci-color-muted);
+    --color-gray-500: var(--veci-color-muted);
+    --color-gray-600: var(--veci-color-muted);
+    --color-gray-700: var(--veci-color-text);
+    --color-gray-900: var(--veci-color-text);
+}
+
+.form :global(.bg-white) {
+    background-color: var(--veci-color-surface);
+}

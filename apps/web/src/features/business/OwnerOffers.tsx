@@ -40,9 +40,16 @@ export default function OwnerOffers({ businessId, kind }: { businessId: string; 
         {business && <><p>{business.name}</p><OwnerOfferNavigation business={business} t={t} /></>}
         {loading ? <p role="status">{t.loading}</p> : error ? <div role="alert">{t.error} <button type="button" className={button} onClick={() => void refetch()}>{t.retry}</button></div>
             : !business || !eligibleForOffers(business) ? <p>{t.disabled}</p>
-                : kind === "menu" ? <Editor key={businessId} businessId={businessId} kind={kind} t={t} />
-                    : <PromotionList key={businessId} businessId={businessId} t={t} />}
+                : <OwnerOfferEditor key={businessId} businessId={businessId} kind={kind} t={t} />}
     </main>;
+}
+
+export function OwnerOfferEditor({ businessId, kind, t }: {
+    businessId: string; kind: OfferResource["kind"]; t: OfferLabels;
+}) {
+    return kind === "menu"
+        ? <Editor businessId={businessId} kind={kind} t={t} />
+        : <PromotionList businessId={businessId} t={t} />;
 }
 
 function PromotionList({ businessId, t }: { businessId: string; t: OfferLabels }) {
@@ -76,7 +83,9 @@ function PromotionList({ businessId, t }: { businessId: string; t: OfferLabels }
             onClick={() => { setResult(undefined); setRetry(value => value + 1); }}>{t.retry}</button></div>
             : <>
                 <button type="button" className={button} disabled={!canCreate} onClick={() => select("new")}>{t.create}</button>
-                {!canCreate && <p>{canCreate === undefined ? t.capabilityUnavailable : t.disabled}</p>}
+                {!canCreate && <p>{canCreate === undefined ? t.capabilityUnavailable : t.disabled}{" "}
+                    <button className="underline" type="button" onClick={() => { setResult(undefined); setRetry(value => value + 1); }}>{t.retry}</button>
+                </p>}
                 {!result.items.length && <p>{t.empty}</p>}
                 <ul className="divide-y divide-veci-divider">{result.items.map(item => <li key={item.id}>
                     <button type="button" className="w-full break-words py-3 text-left" onClick={() => select(item.id)}>
@@ -238,7 +247,11 @@ function Editor({ businessId, kind, promotionId, t, back }: {
             {capability === undefined && <p role="status">{t.loading}</p>}
             {capability === "unavailable" && <div role="alert">{t.capabilityUnavailable} <button type="button" className={button}
                 onClick={() => { setCapability(undefined); setCapabilityRequest(value => value + 1); }}>{t.retry}</button></div>}
-            {permissions && !permissions.draftManagement && <p>{t.disabled}</p>}
+            {permissions && !permissions.draftManagement && <p>{t.disabled}{" "}
+                <button className="underline" type="button" onClick={() => {
+                    setCapability(undefined); setCapabilityRequest(value => value + 1);
+                }}>{t.retry}</button>
+            </p>}
             {permissions && !permissions.assetManagement && kind === "menu" && <p>{t.assetsUnavailable}</p>}
             {current?.publishedAt && <p>{t.publishedAt} <time dateTime={current.publishedAt}>{new Date(current.publishedAt).toLocaleString()}</time></p>}
             {current && "warnings" in current && current.warnings.includes("OUTSIDE_OPENING_HOURS") && <p role="status">{t.outside}</p>}
