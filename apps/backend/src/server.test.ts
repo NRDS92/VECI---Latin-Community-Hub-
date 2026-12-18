@@ -19,7 +19,19 @@ describe("HTTP startup readiness", () => {
       expect((await fetch(api + "/livez")).status).toBe(200);
       expect((await fetch(api + "/readyz")).status).toBe(503);
       expect((await fetch(api + "/")).status).toBe(503);
-      expect((await fetch(api + "/api/v1/communities/v2/discover")).status).toBe(503);
+      const origin = "https://www.veci-latin.com";
+      const cold = await fetch(api + "/api/v1/communities/v2/discover", { headers: { Origin: origin } });
+      expect(cold.status).toBe(503);
+      expect(cold.headers.get("access-control-allow-origin")).toBe(origin);
+      const preflight = await fetch(api + "/api/v1/communities/v2/discover", {
+        method: "OPTIONS",
+        headers: { Origin: origin, "Access-Control-Request-Method": "GET", "Access-Control-Request-Headers": "authorization" },
+      });
+      expect(preflight.status).toBe(204);
+      expect(preflight.headers.get("access-control-allow-origin")).toBe(origin);
+      const denied = await fetch(api + "/api/v1/communities/v2/discover", { headers: { Origin: "https://untrusted.example" } });
+      expect(denied.status).toBe(503);
+      expect(denied.headers.get("access-control-allow-origin")).toBeNull();
       expect((await fetch(api + "/api/v1/auth/login", { method: "POST" })).status).toBe(503);
       expect(ping).not.toHaveBeenCalled();
 
