@@ -22,6 +22,14 @@ describe("API CORS and rate-limit responses", () => {
       expect(allowed.status).toBe(200);
       expect(allowed.headers.get("access-control-allow-origin")).toBe(origin);
       expect(allowed.headers.get("vary")).toContain("Origin");
+      for (const consumer of [
+        "https://veci-latin.com", "https://veci-web-app.vercel.app",
+        "https://veci-admin-eta.vercel.app", "https://veci-admin-git-main-ndrss-projects.vercel.app",
+        "http://127.0.0.1:3200",
+      ]) {
+        const response = await fetch(api + "/discover", { headers: { Origin: consumer } });
+        expect(response.headers.get("access-control-allow-origin")).toBe(consumer);
+      }
       const denied = await fetch(api + "/discover", { headers: { Origin: "https://www.veci-latin.com.evil.example" } });
       expect(denied.headers.get("access-control-allow-origin")).toBeNull();
       const native = await fetch(api + "/discover");

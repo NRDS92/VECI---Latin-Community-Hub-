@@ -3,6 +3,8 @@ import cors from "cors";
 const productionOrigins = [
   "https://www.veci-latin.com",
   "https://veci-latin.com",
+  "https://veci-web-app.vercel.app",
+  "https://veci-admin-eta.vercel.app",
   "https://veci-admin-git-main-ndrss-projects.vercel.app",
 ];
 
