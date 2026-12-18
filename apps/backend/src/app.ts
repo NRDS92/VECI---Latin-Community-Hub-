@@ -1,5 +1,5 @@
 import express, { Express, Request, Response } from "express";
-import cors from "cors";
+import { apiCors } from "./middleware/cors.middleware";
 
 import authRoutes from "./modules/auth/auth.routes";
 import eventsRoutes from "./modules/events/events.routes";
@@ -37,7 +37,7 @@ if (process.env.RENDER === "true") {
 /*Middleware*/
 
 // permite peticiones desde otros dominios
-app.use(cors());
+app.use(apiCors);
 
 // permite leer JSON en requests
 app.use("/api/v1/business", ownerBusinessOffers);

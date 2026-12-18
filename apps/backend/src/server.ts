@@ -2,18 +2,21 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-import { createServer, type ServerResponse } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import app from "./app";
+import { apiCors } from "./middleware/cors.middleware";
 import { connectDB, databaseConnected, pingDatabase } from "./config/database";
 
 const STARTUP_TIMEOUT_MS = 60_000;
 
-function health(response: ServerResponse, status: number, message: string) {
-  response.writeHead(status, {
-    "Content-Type": "application/json; charset=utf-8",
-    "Cache-Control": "no-store",
+function health(request: IncomingMessage, response: ServerResponse, status: number, message: string) {
+  apiCors(request, response, () => {
+    response.writeHead(status, {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    });
+    response.end(JSON.stringify({ message }));
   });
-  response.end(JSON.stringify({ message }));
 }
 
 export function createStartupServer({
@@ -26,13 +29,13 @@ export function createStartupServer({
   const server = createServer((request, response) => {
     const path = request.url?.split("?")[0];
     const isProbe = request.method === "GET" || request.method === "HEAD";
-    if (isProbe && path === "/livez") return health(response, 200, "Process listening");
+    if (isProbe && path === "/livez") return health(request, response, 200, "Process listening");
 
-    if (!initialized || !connected()) return health(response, 503, "Database not ready");
+    if (!initialized || !connected()) return health(request, response, 503, "Database not ready");
     if (isProbe && (path === "/readyz" || path === "/")) {
       void ping().then(
-        () => path === "/" ? app(request, response) : health(response, 200, "Database ready"),
-        () => health(response, 503, "Database not ready"),
+        () => path === "/" ? app(request, response) : health(request, response, 200, "Database ready"),
+        () => health(request, response, 503, "Database not ready"),
       );
       return;
     }
