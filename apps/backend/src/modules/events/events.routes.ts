@@ -1,14 +1,14 @@
-import { Router } from "express";
+import { Router, type Request } from "express";
 
 import * as eventsController from "./events.controller";
 
-import { authMiddleware } from "../../middleware/auth.middleware";
+import { authMiddleware, optionalAuthMiddleware } from "../../middleware/auth.middleware";
 
-import { optionalAuthMiddleware } from "../../middleware/optionalAuth.middleware";
+
 
 import { uploadPdfFile } from "../../middleware/upload.middleware";
 
-import { createAccountRateLimiter } from "../../middleware/auth-rate-limit.middleware";
+import { createAccountRateLimiter, limitAnonymousEventView } from "../../middleware/auth-rate-limit.middleware";
 
 const router = Router();
 const limitRegistration = createAccountRateLimiter("event-registration", { limit: 30, windowMs: 60_000 });
@@ -55,8 +55,14 @@ router.post(
 
 router.post(
     "/:id/view",
+    optionalAuthMiddleware,
+    (req, res, next) => (req as Request & { user?: unknown }).user ? next() : limitAnonymousEventView(req, res, next),
     eventsController.trackView
 );
+
+router.delete("/:id/attend", authMiddleware, limitRegistration, eventsController.cancelAttendance);
+
+router.get("/:id/analytics", authMiddleware, eventsController.organizerAnalytics);
 
 // GENERAL
 

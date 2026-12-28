@@ -366,3 +366,4 @@ export type {
 } from "./community/community-discover.schema.js";
 
 export * from "./business/business-offers.schema.js";
+export * from "./event/event-organizer-analytics.schema.js";

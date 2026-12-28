@@ -45,6 +45,12 @@ export const createAuthRateLimiter = (options: RateLimitOptions) =>
     return `auth:${req.baseUrl}${req.path}:${clientIp}`;
   });
 
+export const limitAnonymousEventView = createRateLimiter({ limit: 1, windowMs: 60_000 }, (req) => {
+  const id = String(req.params.id).toLowerCase();
+  const clientIp = req.ip || req.socket.remoteAddress || "unknown";
+  return `event-view:${id}:${clientIp}`;
+});
+
 // Mount after authentication. Use a fixed key per action so changing resource
 // IDs does not reset a user's budget.
 export const createAccountRateLimiter = (action: string, options: RateLimitOptions) =>
