@@ -286,6 +286,20 @@
     "failed": "Deine Teilnahme konnte nicht aktualisiert werden. Versuche es erneut."
   },
   "EventAnalytics": {
+    "audienceViewers": "Besuchende",
+    "audienceAttendees": "Teilnehmende",
+    "nationality": "Staatsangehörigkeit",
+    "residenceCity": "Wohnort",
+    "demographicsState": {
+      "unavailable": "Daten sind nicht verfügbar.",
+      "suppressed": "Zum Schutz der Privatsphäre ausgeblendet.",
+      "empty": "Keine berücksichtigungsfähigen demografischen Angaben."
+    },
+    "demographicsCoverage": {
+      "partial": "Einige Angaben fehlen oder wurden nicht offengelegt.",
+      "undisclosed": "Die Abdeckung wird nicht offengelegt.",
+      "complete": "Alle berücksichtigungsfähigen Angaben sind enthalten."
+    },
     "title": "Event-Analytics",
     "back": "Zurück zu Meine Events",
     "views": "Aufrufe insgesamt",

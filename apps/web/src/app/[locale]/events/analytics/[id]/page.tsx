@@ -3,18 +3,44 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { EventOrganizerAnalyticsResponseSchema, type EventOrganizerAnalytics } from "@ndrs92/contracts";
+import { EventOrganizerAnalyticsAudienceResponseSchema, EventOrganizerAnalyticsResponseSchema, type EventOrganizerAnalytics, type EventOrganizerAudience as Audience } from "@ndrs92/contracts";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
 import { Button } from "@/components/ui/primitives/Button";
 import { Link } from "@/i18n/navigation";
 import api from "@/lib/api";
 
+type Distribution = Audience["viewers"]["nationality"] | Audience["viewers"]["residenceCity"];
+
+function AudienceDistribution({ title, data }: { title: string; data: Distribution }) {
+    const t = useTranslations("EventAnalytics");
+    const format = useFormatter();
+    return (
+        <div className="space-y-2">
+            <h3 className="font-medium">{title}</h3>
+            {data.status === "available" ? (
+                <>
+                    <p className="text-sm text-veci-muted">{t("demographicsCoverage." + data.coverage)}</p>
+                    <ul className="space-y-1">
+                        {data.groups.map((group) => (
+                            <li key={group.key} className="flex flex-wrap justify-between gap-2">
+                                <span>{group.label}</span>
+                                <span>{format.number(group.count)} · {format.number(group.fraction, { style: "percent", maximumFractionDigits: 1 })}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            ) : <p>{t("demographicsState." + data.status)}</p>}
+        </div>
+    );
+}
+
 function Analytics() {
     const { id } = useParams<{ id: string }>();
     const t = useTranslations("EventAnalytics");
     const format = useFormatter();
+    const [cohort, setCohort] = useState<keyof Audience>("viewers");
     const [attempt, setAttempt] = useState(0);
-    const [result, setResult] = useState<{ id: string; attempt: number; data?: EventOrganizerAnalytics }>();
+    const [result, setResult] = useState<{ id: string; attempt: number; data?: EventOrganizerAnalytics; audience?: Audience }>();
     const current = result?.id === id && result.attempt === attempt ? result : undefined;
     const data = current?.data;
 
@@ -23,7 +49,13 @@ function Analytics() {
         const url = "/events/" + encodeURIComponent(id) + "/analytics";
         api.get<unknown>(url, { signal: controller.signal }).then(({ data: payload }) => {
             if (!controller.signal.aborted) {
-                setResult({ id, attempt, data: EventOrganizerAnalyticsResponseSchema.parse(payload).data });
+                const enriched = EventOrganizerAnalyticsAudienceResponseSchema.safeParse(payload);
+                if (enriched.success) {
+                    const { audience, ...data } = enriched.data.data;
+                    setResult({ id, attempt, data, audience });
+                } else {
+                    setResult({ id, attempt, data: EventOrganizerAnalyticsResponseSchema.parse(payload).data });
+                }
             }
         }).catch(() => {
             if (!controller.signal.aborted) setResult({ id, attempt });
@@ -91,7 +123,18 @@ function Analytics() {
                     </section>
                     <section className="space-y-2 rounded-xl border border-veci-divider bg-veci-surface p-4">
                         <h2 className="text-lg font-semibold">{t("audience")}</h2>
-                        <p>{t("demographicsUnavailable")}</p>
+                        {current?.audience ? (
+                            <>
+                                <div role="group" aria-label={t("audience")} className="flex flex-wrap gap-2">
+                                    <Button variant="secondary" aria-pressed={cohort === "viewers"} onClick={() => setCohort("viewers")}>{t("audienceViewers")}</Button>
+                                    <Button variant="secondary" aria-pressed={cohort === "attendees"} onClick={() => setCohort("attendees")}>{t("audienceAttendees")}</Button>
+                                </div>
+                                <div className="grid gap-4 md:grid-cols-2">
+                                    <AudienceDistribution title={t("nationality")} data={current.audience[cohort].nationality} />
+                                    <AudienceDistribution title={t("residenceCity")} data={current.audience[cohort].residenceCity} />
+                                </div>
+                            </>
+                        ) : <p>{t("demographicsUnavailable")}</p>}
                     </section>
                 </>
             )}
