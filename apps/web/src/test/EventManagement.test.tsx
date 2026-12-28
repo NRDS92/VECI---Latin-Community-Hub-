@@ -122,6 +122,7 @@ describe("Event creation and management", () => {
         expect(await screen.findByRole("heading", { name: "Existing event" })).toBeVisible();
         expect(screen.getByRole("link", { name: de.EventManagement.create })).toHaveAttribute("href", "/de/create/event");
         expect(screen.getByRole("link", { name: de.EventManagement.edit })).toHaveAttribute("href", "/de/events/edit/event");
+        expect(screen.getByRole("link", { name: de.EventAnalytics.title })).toHaveAttribute("href", "/de/events/analytics/event");
         expect(screen.getByRole("link", { name: de.EventManagement.view })).toHaveAttribute("href", "/de/events/existing-event");
         expect(screen.getByText(de.EventManagement.status.published)).toBeVisible();
     });

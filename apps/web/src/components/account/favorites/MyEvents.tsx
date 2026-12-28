@@ -10,6 +10,7 @@ import { useMyEvents } from "@/features/account/favorites/useMyEvents";
 
 export default function MyEvents() {
     const t = useTranslations("EventManagement");
+    const analytics = useTranslations("EventAnalytics");
     const format = useFormatter();
     const { events, loading, error, legacy, refetch } = useMyEvents();
     const dialog = useRef<HTMLDialogElement>(null);
@@ -68,6 +69,7 @@ export default function MyEvents() {
                                         <p className="text-sm">{t("status." + status)}</p>
                                         <div className="flex flex-wrap items-center gap-3">
                                             {publicSlug || (legacy && status === "approved" && event.slug) ? <Link className="text-veci-action underline" prefetch={false} href={"/events/" + encodeURIComponent(publicSlug ?? event.slug!)}>{t("view")}</Link> : null}
+                                            <Link className="text-veci-action underline" prefetch={false} href={"/events/analytics/" + encodeURIComponent(event._id)}>{analytics("title")}</Link>
                                             <Link className="text-veci-action underline" prefetch={false} href={"/events/edit/" + encodeURIComponent(event._id)}>{t("edit")}</Link>
                                             <Button size="sm" variant="ghost" onClick={() => { setTarget(event); setDeleteFailed(false); dialog.current?.showModal(); }}>{t("delete")}</Button>
                                         </div>

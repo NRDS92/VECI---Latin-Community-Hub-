@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
+import api from "../../lib/api";
 import {
     CalendarDays,
     Clock,
@@ -35,6 +37,13 @@ interface AttendResponse {
     message?: string;
 }
 
+interface EventEngagementResponse {
+    data?: {
+        stats?: { views?: number; attendees?: number };
+        userContext?: { isAttending?: boolean } | null;
+    };
+}
+
 interface ViewResponse {
     success?: boolean;
     data?: {
@@ -45,9 +54,8 @@ interface ViewResponse {
     };
 }
 
-const API_URL =
-    process.env.NEXT_PUBLIC_API_URL ||
-    "http://127.0.0.1:5000/api/v1";
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:5000/api/v1")
+    .replace(/\/+$/, "").replace(/(?:\/api\/v1)?$/, "/api/v1");
 
 export default function EventHero({
     eventId,
@@ -61,6 +69,8 @@ export default function EventHero({
     initialAttendees = 0,
 }: EventHeroProps) {
     const preview = process.env.NEXT_PUBLIC_PRODUCTION_PREVIEW === "true";
+    const t = useTranslations("EventEngagement");
+    const format = useFormatter();
     const [views, setViews] = useState(initialViews);
     const [attendees, setAttendees] = useState(initialAttendees);
     const [isAttending, setIsAttending] = useState(false);
@@ -76,18 +86,18 @@ export default function EventHero({
 
         const trackView = async () => {
             try {
-                const response = await fetch(
-                    `${API_URL}/events/${eventId}/view`,
-                    {
-                        method: "POST",
-                    }
-                );
-
-                if (!response.ok) {
-                    return;
+                const { data: current } = await api.get<EventEngagementResponse>(`${API_URL}/events/${eventId}`);
+                if (!cancelled) {
+                    if (typeof current.data?.stats?.views === "number") setViews(current.data.stats.views);
+                    if (typeof current.data?.stats?.attendees === "number") setAttendees(current.data.stats.attendees);
+                    setIsAttending(current.data?.userContext?.isAttending === true);
                 }
-
-                const data: ViewResponse = await response.json();
+            } catch {
+                // Initial public counts remain available if the status request fails.
+            }
+            if (cancelled) return;
+            try {
+                const { data } = await api.post<ViewResponse>(`${API_URL}/events/${eventId}/view`);
 
                 const updatedViews =
                     data.data?.views ??
@@ -118,7 +128,7 @@ export default function EventHero({
      * Attend event
      */
     const handleAttend = async () => {
-        if (preview || isAttendingLoading || isAttending) {
+        if (preview || isAttendingLoading) {
             return;
         }
 
@@ -126,49 +136,41 @@ export default function EventHero({
         setAttendError(null);
 
         try {
-            const response = await fetch(
-                `${API_URL}/events/${eventId}/attend`,
-                {
-                    method: "POST",
-                    credentials: "include",
-                    headers: {
-                        "Content-Type": "application/json",
-                    },
-                }
-            );
+            if (!sessionStorage.getItem("auth_token")) {
+                setAttendError(t("signIn"));
+                return;
+            }
 
-            const data: AttendResponse =
-                await response.json();
-
-            if (!response.ok) {
-                throw new Error(
-                    data.message ||
-                        "Unable to attend this event."
-                );
+            const url = `${API_URL}/events/${eventId}/attend`;
+            const request = isAttending ? api.delete<AttendResponse>(url) : api.post<AttendResponse>(url);
+            const { data } = await request;
+            if (!data.success) {
+                throw new Error(data.message || "Unable to attend this event.");
             }
 
             const updatedAttendees =
                 data.data?.attendees ??
                 data.data?.stats?.attendees;
 
+            setIsAttending(!isAttending);
             if (typeof updatedAttendees === "number") {
                 setAttendees(updatedAttendees);
             } else {
-                setAttendees((prev) => prev + 1);
+                // Older responses confirm the write without returning a counter.
+                try {
+                    const { data: current } = await api.get<EventEngagementResponse>(`${API_URL}/events/${eventId}`);
+                    if (typeof current.data?.stats?.attendees === "number") setAttendees(current.data.stats.attendees);
+                } catch {
+                    // Keep the last server-reported count until the detail refreshes.
+                }
             }
-
-            setIsAttending(true);
         } catch (error) {
             console.error(
                 "Failed to attend event:",
                 error
             );
 
-            setAttendError(
-                error instanceof Error
-                    ? error.message
-                    : "Unable to attend this event."
-            );
+            setAttendError(t("failed"));
         } finally {
             setIsAttendingLoading(false);
         }
@@ -398,11 +400,11 @@ export default function EventHero({
 
                         <div>
                             <p className="text-sm font-bold">
-                                {views}
+                                {format.number(views)}
                             </p>
 
                             <p className="text-xs text-gray-500">
-                                visitas
+                                {t("views")}
                             </p>
                         </div>
                     </div>
@@ -417,11 +419,11 @@ export default function EventHero({
 
                         <div>
                             <p className="text-sm font-bold">
-                                {attendees}
+                                {format.number(attendees)}
                             </p>
 
                             <p className="text-xs text-gray-500">
-                                asistentes
+                                {t("attendees")}
                             </p>
                         </div>
                     </div>
@@ -432,9 +434,10 @@ export default function EventHero({
                     type="button"
                     disabled={
                         preview ||
-                        isAttendingLoading ||
-                        isAttending
+                        isAttendingLoading
                     }
+                    aria-pressed={isAttending}
+                    aria-busy={isAttendingLoading}
                     onClick={handleAttend}
                     className={`
                         flex
@@ -458,14 +461,14 @@ export default function EventHero({
                     {isAttending ? (
                         <>
                             <Check size={18} />
-                            ¡Asistiré!
+                            {isAttendingLoading ? t("saving") : t("cancel")}
                         </>
                     ) : (
                         <>
                             <Users size={18} />
                             {isAttendingLoading
-                                ? "Guardando..."
-                                : "¡Asistiré!"}
+                                ? t("saving")
+                                : t("attend")}
                         </>
                     )}
                 </button>
@@ -473,7 +476,7 @@ export default function EventHero({
 
             {/* Attend error */}
             {attendError && (
-                <p className="mt-2 text-right text-xs text-red-500">
+                <p role="alert" className="mt-2 text-right text-xs text-red-500">
                     {attendError}
                 </p>
             )}
