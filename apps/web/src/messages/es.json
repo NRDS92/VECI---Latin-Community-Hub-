@@ -276,6 +276,44 @@
       "revoke_admin": "Quitar rol de administrador"
     }
   },
+  "EventEngagement": {
+    "views": "Visitas",
+    "attendees": "Asistentes",
+    "saving": "Guardando…",
+    "cancel": "Cancelar asistencia",
+    "attend": "Asistiré",
+    "signIn": "Inicia sesión para asistir a este evento.",
+    "failed": "No se pudo actualizar tu asistencia. Inténtalo de nuevo."
+  },
+  "EventAnalytics": {
+    "title": "Analítica del evento",
+    "back": "Volver a Mis eventos",
+    "views": "Visualizaciones totales",
+    "viewers": "Visitantes únicos con sesión",
+    "attendees": "Asistentes confirmados actuales",
+    "conversion": "Conversión de visitantes con sesión",
+    "noCohort": "Sin visitantes con sesión",
+    "timeline": "Cronología de interacciones · UTC",
+    "coverage": "Últimos 30 días UTC. El desglose diario comienza al activar el registro.",
+    "day": "Día",
+    "anonymous": "Visualizaciones anónimas",
+    "signedInViews": "Visualizaciones con sesión",
+    "confirmed": "Nuevas confirmaciones",
+    "cancelled": "Cancelaciones",
+    "empty": "No hay interacciones registradas en este período.",
+    "audience": "Datos demográficos del público",
+    "demographicsUnavailable": "Los desgloses por nacionalidad y ciudad de residencia no están disponibles.",
+    "loading": "Cargando analítica del evento…",
+    "failed": "No se pudo cargar la analítica del evento.",
+    "retry": "Reintentar",
+    "publication": {
+      "PRIVATE": "Privado",
+      "PUBLISHED": "Publicado",
+      "UNPUBLISHED": "Sin publicar",
+      "ARCHIVED": "Archivado",
+      "unknown": "Estado de publicación no disponible"
+    }
+  },
   "EventManagement": {
     "organizer": "Organizador",
     "chooseOrganizer": "Selecciona un organizador.",

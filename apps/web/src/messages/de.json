@@ -276,6 +276,44 @@
       "revoke_admin": "Adminrolle entfernen"
     }
   },
+  "EventEngagement": {
+    "views": "Aufrufe",
+    "attendees": "Teilnehmende",
+    "saving": "Wird gespeichert…",
+    "cancel": "Teilnahme absagen",
+    "attend": "Teilnehmen",
+    "signIn": "Melde dich an, um an dieser Veranstaltung teilzunehmen.",
+    "failed": "Deine Teilnahme konnte nicht aktualisiert werden. Versuche es erneut."
+  },
+  "EventAnalytics": {
+    "title": "Event-Analytics",
+    "back": "Zurück zu Meine Events",
+    "views": "Aufrufe insgesamt",
+    "viewers": "Eindeutige angemeldete Besucher",
+    "attendees": "Aktuell bestätigte Teilnahmen",
+    "conversion": "Conversion angemeldeter Besucher",
+    "noCohort": "Keine angemeldeten Besucher",
+    "timeline": "Interaktionen im Zeitverlauf · UTC",
+    "coverage": "Letzte 30 UTC-Tage. Die tägliche Aufschlüsselung beginnt mit der Erfassung.",
+    "day": "Tag",
+    "anonymous": "Anonyme Aufrufe",
+    "signedInViews": "Aufrufe angemeldeter Besucher",
+    "confirmed": "Neue Bestätigungen",
+    "cancelled": "Absagen",
+    "empty": "In diesem Zeitraum wurden keine Interaktionen erfasst.",
+    "audience": "Demografische Daten",
+    "demographicsUnavailable": "Aufschlüsselungen nach Staatsangehörigkeit und Wohnort sind nicht verfügbar.",
+    "loading": "Event-Analytics werden geladen…",
+    "failed": "Event-Analytics konnten nicht geladen werden.",
+    "retry": "Erneut versuchen",
+    "publication": {
+      "PRIVATE": "Privat",
+      "PUBLISHED": "Veröffentlicht",
+      "UNPUBLISHED": "Unveröffentlicht",
+      "ARCHIVED": "Archiviert",
+      "unknown": "Veröffentlichungsstatus nicht verfügbar"
+    }
+  },
   "EventManagement": {
     "organizer": "Veranstalter",
     "chooseOrganizer": "Wähle einen Veranstalter aus.",

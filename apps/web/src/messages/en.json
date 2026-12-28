@@ -276,6 +276,44 @@
       "revoke_admin": "Remove admin role"
     }
   },
+  "EventEngagement": {
+    "views": "Views",
+    "attendees": "Attendees",
+    "saving": "Saving…",
+    "cancel": "Cancel attendance",
+    "attend": "Attend",
+    "signIn": "Sign in to attend this event.",
+    "failed": "Could not update your attendance. Try again."
+  },
+  "EventAnalytics": {
+    "title": "Event analytics",
+    "back": "Back to My Events",
+    "views": "Total views",
+    "viewers": "Unique signed-in viewers",
+    "attendees": "Current confirmed attendees",
+    "conversion": "Signed-in viewer conversion",
+    "noCohort": "No signed-in viewers",
+    "timeline": "Engagement timeline · UTC",
+    "coverage": "Last 30 UTC days. Daily breakdown starts when recording is enabled.",
+    "day": "Day",
+    "anonymous": "Anonymous views",
+    "signedInViews": "Signed-in views",
+    "confirmed": "New confirmations",
+    "cancelled": "Cancellations",
+    "empty": "No recorded engagement in this period.",
+    "audience": "Audience demographics",
+    "demographicsUnavailable": "Nationality and residence city breakdowns are unavailable.",
+    "loading": "Loading event analytics…",
+    "failed": "Event analytics could not be loaded.",
+    "retry": "Retry",
+    "publication": {
+      "PRIVATE": "Private",
+      "PUBLISHED": "Published",
+      "UNPUBLISHED": "Unpublished",
+      "ARCHIVED": "Archived",
+      "unknown": "Publication status unavailable"
+    }
+  },
   "EventManagement": {
     "organizer": "Organizer",
     "chooseOrganizer": "Choose an organizer.",
