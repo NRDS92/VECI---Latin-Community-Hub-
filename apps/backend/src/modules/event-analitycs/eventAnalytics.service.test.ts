@@ -133,6 +133,14 @@ it("serves authenticated attendance, current status and private organizer analyt
       const outsider = await User.create({ name: "Outsider", email: "evt-outsider@example.test", provider: "google" });
       const outsiderHeaders = { Authorization: "Bearer " + jwt.sign({ userId: String(outsider._id) }, process.env.JWT_SECRET!) };
       expect((await fetch(audienceUrl, { headers: outsiderHeaders })).status).toBe(404);
+      const countsUrl = url + "/analytics?audience=counts";
+      expect((await fetch(countsUrl, { headers: outsiderHeaders })).status).toBe(404);
+      const counts = await (await fetch(countsUrl, { headers })).json();
+      const status = { nationality: { status: "suppressed" }, residenceCity: { status: "suppressed" } };
+      expect(counts).toEqual({ success: true, data: { ...(legacy as { data: object }).data,
+        audienceCounts: { viewers: status, attendees: status },
+      } });
+      expect(await (await fetch(countsUrl + "&date=2026-03-01&cityId=fixture", { headers })).json()).toEqual(counts);
       const first = await (await fetch(audienceUrl, { headers })).json();
       const partition = { nationality: { status: "suppressed" }, residenceCity: { status: "suppressed" } };
       expect(first).toEqual({ success: true, data: { ...(legacy as { data: object }).data,

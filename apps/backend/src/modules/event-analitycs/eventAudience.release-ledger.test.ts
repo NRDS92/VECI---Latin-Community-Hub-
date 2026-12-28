@@ -133,3 +133,30 @@ it("publishes on successive UTC days only for disjoint synthetic populations", a
     delete process.env.VECI_AUDIENCE_ANALYTICS_ISOLATED_TEST;
   }
 });
+
+it("spends the day even when a small category or complement blocks publication", async () => {
+  const connection = await connect("audience_small_daily");
+  const ledger = createAudienceReleaseLedger(connection.db!);
+  process.env.VECI_AUDIENCE_ANALYTICS_ISOLATED_TEST = "true";
+  try {
+    const attempt = (day: number, first: number, shown: number) => publishScheduledAudienceFixture(
+      ledger,
+      new Date(Date.UTC(2026, 2, day)),
+      {
+        first, last: first + 19, cohort: "viewers", dimension: "nationality",
+        categories: [{ key: "DE", label: "Germany" }],
+        people: Array.from({ length: 20 }, (_, offset) => ({
+          ordinal: first + offset,
+          key: offset < shown ? "DE" : "withheld",
+        })),
+      },
+    );
+    expect(await attempt(1, 0, 4)).toEqual(withheldAudienceCounts());
+    expect(await attempt(1, 20, 8)).toEqual(withheldAudienceCounts());
+    expect(await attempt(2, 20, 11)).toEqual(withheldAudienceCounts());
+    expect(await attempt(2, 40, 8)).toEqual(withheldAudienceCounts());
+    expect((await attempt(3, 40, 8)).viewers.nationality.status).toBe("available");
+  } finally {
+    delete process.env.VECI_AUDIENCE_ANALYTICS_ISOLATED_TEST;
+  }
+});
