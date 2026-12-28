@@ -118,6 +118,29 @@ it("serves authenticated attendance, current status and private organizer analyt
       uniqueAuthenticatedViewers: 1, currentConfirmedAttendees: 1, authenticatedAttendanceConversionRate: 1,
       timeline: { recordedDays: [{ anonymousViews: 1, authenticatedViews: 1, confirmations: 1, cancellations: 0 }] },
     } });
+    const gate = "VECI_AUDIENCE_ANALYTICS_ISOLATED_TEST";
+    const audienceUrl = url + "/analytics?audience=1";
+    const legacy = await (await fetch(audienceUrl, { headers })).json();
+    expect(legacy).not.toMatchObject({ data: { audience: expect.anything() } });
+    process.env[gate] = "true";
+    try {
+      expect((await fetch(audienceUrl)).status).toBe(401);
+      const outsider = await User.create({ name: "Outsider", email: "evt-outsider@example.test", provider: "google" });
+      const outsiderHeaders = { Authorization: "Bearer " + jwt.sign({ userId: String(outsider._id) }, process.env.JWT_SECRET!) };
+      expect((await fetch(audienceUrl, { headers: outsiderHeaders })).status).toBe(404);
+      const first = await (await fetch(audienceUrl, { headers })).json();
+      const partition = { nationality: { status: "suppressed" }, residenceCity: { status: "suppressed" } };
+      expect(first).toEqual({ success: true, data: { ...(legacy as { data: object }).data,
+        audience: { viewers: partition, attendees: partition },
+      } });
+      await User.collection.updateOne({ _id: userId }, { $set: { nationalityCountryCode: "DE", cityId: "fixture-berlin" } });
+      expect(await (await fetch(audienceUrl + "&cityId=fixture-berlin&cohort=attendees", { headers })).json()).toEqual(first);
+      await User.collection.updateOne({ _id: userId }, { $set: { "audienceAnalyticsConsent.status": "withdrawn" } });
+      expect(await (await fetch(audienceUrl, { headers })).json()).toEqual(first);
+      expect(await (await fetch(url + "/analytics", { headers })).json()).toEqual(legacy);
+    } finally {
+      delete process.env[gate];
+    }
     const cancelled = await fetch(url + "/attend", { method: "DELETE", headers });
     expect(await cancelled.json()).toMatchObject({ data: { attendees: 0, isAttending: false } });
   } finally {

@@ -1,5 +1,7 @@
 import mongoose, { Schema, Document } from "mongoose";
 
+import type { AudienceGrant } from "../../shared/audience-analytics/audience-eligibility";
+
 export const AUTH_PROVIDERS = {
   EMAIL: "email",
   GOOGLE: "google",
@@ -37,7 +39,9 @@ export interface IUser extends Document {
     maxBusinesses: number;
   };
   cityId?: string;
+  audienceAnalyticsConsent?: AudienceGrant;
   originCountry?: string;
+  nationalityCountryCode?: string;
   profileImage?: string;
   profileImagePublicId?: string;
   bio?: string;
@@ -117,11 +121,22 @@ const UserSchema = new Schema<IUser>(
       },
     },
 
+    audienceAnalyticsConsent: {
+      type: new Schema<AudienceGrant>({
+        status: { type: String, enum: ["accepted", "withdrawn"], required: true },
+        version: { type: String, required: true },
+        grantedAt: { type: Date, required: true },
+        withdrawnAt: { type: Date },
+      }, { _id: false }),
+      select: false,
+      default: undefined,
+    },
     cityId: {
       type: String,
       default: null,
     },
 
+    nationalityCountryCode: { type: String, select: false, default: undefined },
     originCountry: {
       type: String,
       uppercase: true,

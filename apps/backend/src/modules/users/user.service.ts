@@ -1,5 +1,11 @@
 import { User, IUser } from "./user.model";
 
+import { audienceNationalityOptions, isAssignedCountryCode } from "../../shared/audience-analytics/iso-country-code";
+
+import { audiencePolicyVersion } from "../../shared/audience-analytics/audience-eligibility";
+export const audienceConsentAvailable = () =>
+  process.env.NODE_ENV === "test" && process.env.VECI_AUDIENCE_ANALYTICS_ISOLATED_TEST === "true";
+
 export const sanitizeUser = (user: IUser) => ({
   _id: user._id,
   name: user.name,
@@ -67,12 +73,59 @@ export const updateUser = async (
     userId: string,
     data: {
         name?: string;
+        nationalityCountryCode?: string | null;
+        audienceAnalyticsConsent?: { decision: "accept" | "withdraw"; version: string };
         cityId?: string;
         originCountry?: string;
         bio?: string;
         onboardingCompleted?: boolean;
     }
 ) => {
+    if (Object.hasOwn(data, "nationalityCountryCode")) {
+        const input = data.nationalityCountryCode;
+        const code = typeof input === "string" ? input.trim().toUpperCase() : null;
+        if (
+            !audienceConsentAvailable() || Object.keys(data).length !== 1 ||
+            (input !== null && (code === null || !isAssignedCountryCode(code)))
+        ) throw new Error("Unsupported nationality country code");
+
+        const user = await User.findOneAndUpdate(
+            { _id: userId, accountStatus: "active" },
+            code === null ? { $unset: { nationalityCountryCode: 1 } } : { $set: { nationalityCountryCode: code } },
+            { returnDocument: "after" },
+        ).select("+nationalityCountryCode");
+        if (!user) throw new Error("User not found");
+        return { ...sanitizeUser(user), nationalityCountryCode: user.nationalityCountryCode ?? null };
+    }
+    if (Object.hasOwn(data, "audienceAnalyticsConsent")) {
+        const input = data.audienceAnalyticsConsent;
+        if (
+            !audienceConsentAvailable() || Object.keys(data).length !== 1 ||
+            !input || input.version !== audiencePolicyVersion ||
+            (input.decision !== "accept" && input.decision !== "withdraw") ||
+            Object.keys(input).some((key) => key !== "decision" && key !== "version")
+        ) throw new Error("Unsupported audience analytics consent");
+
+        const account = { _id: userId, accountStatus: "active" };
+        const now = new Date();
+        if (input.decision === "accept") {
+            await User.updateOne({
+                ...account,
+                $nor: [{ "audienceAnalyticsConsent.status": "accepted", "audienceAnalyticsConsent.version": input.version }],
+            }, {
+                $set: { audienceAnalyticsConsent: { status: "accepted", version: input.version, grantedAt: now } },
+            });
+        } else {
+            await User.updateOne({
+                ...account, "audienceAnalyticsConsent.status": "accepted",
+            }, {
+                $set: { "audienceAnalyticsConsent.status": "withdrawn", "audienceAnalyticsConsent.withdrawnAt": now },
+            });
+        }
+        const user = await User.findOne(account).select("+audienceAnalyticsConsent");
+        if (!user) throw new Error("User not found");
+        return { ...sanitizeUser(user), audienceAnalyticsConsent: user.audienceAnalyticsConsent ?? null };
+    }
     const user = await User.findById(userId);
     if (!user) {
         throw new Error("User not found");
@@ -120,13 +173,22 @@ export const updateUser = async (
 // --------------------------------------------------
 
 export const getMe = async (userId: string) => {
-  const user = await User.findById(userId);
+  const query = User.findById(userId);
+  if (audienceConsentAvailable()) query.select("+audienceAnalyticsConsent +nationalityCountryCode");
+  const user = await query;
 
   if (!user) {
     throw new Error("User not found");
   }
 
-  return sanitizeUser(user);
+  return {
+    ...sanitizeUser(user),
+    ...(audienceConsentAvailable() && {
+      audienceAnalyticsConsent: user.audienceAnalyticsConsent ?? null,
+      nationalityCountryCode: user.nationalityCountryCode ?? null,
+      audienceAnalyticsPolicy: { version: audiencePolicyVersion, nationalityOptions: audienceNationalityOptions() },
+    }),
+  };
 };
 
 // --------------------------------------------------
