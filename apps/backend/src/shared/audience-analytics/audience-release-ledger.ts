@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-type ReleaseFence = { _id: string; state: "spent" | "retired" };
+type ReleaseFence = { _id: string; state: "spent" | "retired" | "scheduled"; day?: string; lastPartitionEnd?: number };
 const globalFenceId = "audience-disclosure-global";
 
 export const isolatedAudienceEnabled = () =>
@@ -17,6 +17,22 @@ export function createAudienceReleaseLedger(db: NonNullable<typeof mongoose.conn
         await ledger.insertOne({ _id: globalFenceId, state: "spent" }, options);
         return true;
       } catch {
+        return false;
+      }
+    },
+    async consumeScheduledFixture(now: Date, first: number, last: number): Promise<boolean> {
+      if (!isolatedAudienceEnabled() || !Number.isFinite(now.getTime()) ||
+          !Number.isSafeInteger(first) || !Number.isSafeInteger(last) || first < 0 || last < first) return false;
+      const day = now.toISOString().slice(0, 10);
+      try {
+        const result = await ledger.updateOne(
+          { _id: globalFenceId, state: "scheduled", day: { $lt: day }, lastPartitionEnd: { $lt: first } },
+          { $set: { state: "scheduled", day, lastPartitionEnd: last } },
+          { ...options, upsert: true },
+        );
+        return result.modifiedCount === 1 || result.upsertedCount === 1;
+      } catch {
+        // A conflicting, retired or indeterminate slot cannot be retried.
         return false;
       }
     },

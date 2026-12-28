@@ -1,3 +1,5 @@
+import { EventOrganizerAnalyticsAudienceCountsResponseSchema } from "@ndrs92/contracts";
+import { publishScheduledAudienceFixture, withheldAudienceCounts } from "../../shared/audience-analytics/audience-scheduled-fixture";
 import mongoose from "mongoose";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { createAudienceReleaseLedger } from "../../shared/audience-analytics/audience-release-ledger";
@@ -87,4 +89,47 @@ it("leaves a permanent retirement when the first claim races withdrawal", async 
   expect(await reader.db!.collection("audience_release_fences").findOne()).toEqual({
     _id: "audience-disclosure-global", state: "retired",
   });
+});
+
+it("publishes on successive UTC days only for disjoint synthetic populations", async () => {
+  const [left, right] = await Promise.all([connect("audience_daily"), connect("audience_daily")]);
+  process.env.VECI_AUDIENCE_ANALYTICS_ISOLATED_TEST = "true";
+  try {
+    const ledger = createAudienceReleaseLedger(left.db!);
+    const other = createAudienceReleaseLedger(right.db!);
+    const fixture = (first: number, dimension: "nationality" | "residenceCity", hiddenCount = 4) => ({
+      first, last: first + 19,
+      cohort: dimension === "nationality" ? "viewers" as const : "attendees" as const,
+      dimension,
+      categories: dimension === "nationality" ? [{ key: "DE", label: "Germany" }] : [{ key: "city-a", label: "City A" }],
+      people: Array.from({ length: 20 }, (_, offset) => ({
+        ordinal: first + offset,
+        key: offset < 8 ? (dimension === "nationality" ? "DE" : "city-a") : offset < 8 + hiddenCount ? "withheld-a" : "withheld-b",
+      })),
+    });
+    const first = fixture(0, "nationality");
+    const day1 = new Date("2026-03-01T23:59:59Z");
+    const day2 = new Date("2026-03-02T00:00:00Z");
+    const replies = await Promise.all([
+      publishScheduledAudienceFixture(ledger, day1, first),
+      publishScheduledAudienceFixture(other, day1, fixture(0, "nationality", 5)),
+    ]);
+    const visible = replies.find((reply) => reply.viewers.nationality.status === "available");
+    expect(visible?.viewers.nationality).toEqual({ status: "available", groups: [{ key: "DE", label: "Germany", count: 8 }] });
+    expect(replies.filter((reply) => reply.viewers.nationality.status === "suppressed")).toHaveLength(1);
+    expect(await publishScheduledAudienceFixture(ledger, day1, fixture(20, "residenceCity"))).toEqual(withheldAudienceCounts());
+
+    await left.close();
+    const restarted = await connect("audience_daily");
+    const resumed = createAudienceReleaseLedger(restarted.db!);
+    expect(await publishScheduledAudienceFixture(resumed, day2, fixture(19, "residenceCity"))).toEqual(withheldAudienceCounts());
+    const next = await publishScheduledAudienceFixture(resumed, day2, fixture(20, "residenceCity"));
+    expect(next.attendees.residenceCity).toEqual({ status: "available", groups: [{ key: "city-a", label: "City A", count: 8 }] });
+    expect(next.viewers).toEqual(withheldAudienceCounts().viewers);
+    expect(EventOrganizerAnalyticsAudienceCountsResponseSchema.shape.data.shape.audienceCounts.safeParse(next).success).toBe(true);
+    await resumed.retire();
+    expect(await publishScheduledAudienceFixture(other, new Date("2026-03-03"), fixture(40, "nationality"))).toEqual(withheldAudienceCounts());
+  } finally {
+    delete process.env.VECI_AUDIENCE_ANALYTICS_ISOLATED_TEST;
+  }
 });

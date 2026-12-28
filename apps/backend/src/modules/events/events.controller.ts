@@ -1,11 +1,12 @@
 import { Request, Response } from "express";
-import { EventOrganizerAnalyticsAudienceResponseSchema } from "@ndrs92/contracts";
+import { EventOrganizerAnalyticsAudienceCountsResponseSchema, EventOrganizerAnalyticsAudienceResponseSchema } from "@ndrs92/contracts";
 import * as eventsService from "./events.service";
 import { createEventSchema, updateEventSchema  } from "./events.validation";
 import { catchAsync } from "../../utils/catchAsync";
 import { AppError } from "../../shared/errors/AppError";
 import { Event } from "../events/event.model";
 import { getOrganizerEventAnalytics } from "../event-analitycs/eventOrganizerAnalytics.service";
+import { withheldAudienceCounts } from "../../shared/audience-analytics/audience-scheduled-fixture";
 import { readIsolatedEventDisclosure } from "../event-analitycs/eventAudience.disclosure";
 import { audienceConsentAvailable } from "../users/user.service";
 import { EventAnalytics } from "../event-analitycs/eventAnalytics.model";
@@ -157,6 +158,12 @@ export const updateEvent = catchAsync(async (req: Request<{ id: string }>, res: 
 export const organizerAnalytics = catchAsync(async (req: Request<{ id: string }>, res: Response) => {
     res.setHeader("Cache-Control", "private, no-store");
     const data = await getOrganizerEventAnalytics(req.params.id, (req as any).user.id);
+    if (audienceConsentAvailable() && req.query.audience === "counts") {
+        res.json(EventOrganizerAnalyticsAudienceCountsResponseSchema.parse({
+            success: true, data: { ...data, audienceCounts: withheldAudienceCounts() },
+        }));
+        return;
+    }
     if (audienceConsentAvailable() && req.query.audience === "1") {
         res.json(EventOrganizerAnalyticsAudienceResponseSchema.parse({
             success: true, data: { ...data, audience: await readIsolatedEventDisclosure(req.params.id) },
