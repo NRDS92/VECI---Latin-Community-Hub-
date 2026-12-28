@@ -1,14 +1,16 @@
 import { Request, Response } from "express";
+import { EventOrganizerAnalyticsResponseSchema } from "@ndrs92/contracts";
 import * as eventsService from "./events.service";
 import { createEventSchema, updateEventSchema  } from "./events.validation";
 import { catchAsync } from "../../utils/catchAsync";
 import { AppError } from "../../shared/errors/AppError";
 import { Event } from "../events/event.model";
+import { getOrganizerEventAnalytics } from "../event-analitycs/eventOrganizerAnalytics.service";
 import { EventAnalytics } from "../event-analitycs/eventAnalytics.model";
 import { User } from "../users/user.model";
 import mongoose from "mongoose";
 import fs from "fs-extra";
-import { registerForEvent, trackEventAction } from "../event-analitycs/eventAnalytics.service";
+import { cancelEventAttendance, registerForEvent, trackEventAction } from "../event-analitycs/eventAnalytics.service";
 
 
 // CREATE EVENT
@@ -68,6 +70,7 @@ export const getEventById = catchAsync(async (req: Request<{ id: string }>, res:
     if (!event) {
         throw new AppError("Event not found", 404, "NOT_FOUND");
     }
+    res.setHeader("Cache-Control", "private, no-store");
     let userContext = null;
     if (userId) {
         const [isAttending, user] = await Promise.all([
@@ -149,34 +152,34 @@ export const updateEvent = catchAsync(async (req: Request<{ id: string }>, res: 
     });
 });
 
-export const trackView = catchAsync(async (req: Request<{ id: string }>, res: Response) => {
-    const { id } = req.params;
-    const userId = (req as any).user?.id;
-    // 🔥 SOLO trackea si hay usuario
-    if (userId) {
-        await trackEventAction({
-            eventId: id,
-            userId,
-            action: "view",
-        });
-    } else {
-        // opcional: solo incrementar views sin analytics
-        await Event.findByIdAndUpdate(id, {
-            $inc: { "stats.views": 1 },
-        });
-    }
-    res.json({ success: true });
+export const organizerAnalytics = catchAsync(async (req: Request<{ id: string }>, res: Response) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    const data = await getOrganizerEventAnalytics(req.params.id, (req as any).user.id);
+    res.json({ success: true, data });
 });
 
+export const trackView = catchAsync(async (req: Request<{ id: string }>, res: Response) => {
+    const userId = (req as any).user?.id;
+    const { views } = await trackEventAction({ eventId: req.params.id, userId, action: "view" });
+    res.setHeader("Cache-Control", "no-store");
+    res.json({ success: true, data: { views } });
+});
 
+export const cancelAttendance = catchAsync(async (req: Request<{ id: string }>, res: Response) => {
+    await cancelEventAttendance(req.params.id, (req as any).user.id);
+    const event = await Event.findById(req.params.id).select("stats.attendees").lean();
+    res.json({ success: true, data: { attendees: event?.stats?.attendees ?? 0, isAttending: false } });
+});
 
 export const attendEvent = catchAsync(async (req: Request<{ id: string }>, res: Response) => {
     const { id } = req.params;
     const userId = (req as any).user.id;
     const result = await registerForEvent(id, userId);
+    const event = await Event.findById(id).select("stats.attendees").lean();
 
     res.json({
         success: true,
+        data: { attendees: event?.stats?.attendees ?? 0, isAttending: true },
         message: result.already
             ? "Already attending"
             : "Attending confirmed",
