@@ -27,3 +27,36 @@ export const EventOrganizerAnalyticsResponseSchema = z.strictObject({
 });
 
 export type EventOrganizerAnalytics = z.infer<typeof EventOrganizerAnalyticsResponseSchema>["data"];
+
+const publishedBucket = z.strictObject({
+  label: z.string().min(1),
+  count: z.number().int().min(5),
+  fraction: z.number().gt(0).max(1),
+});
+const coverage = z.enum(["partial", "undisclosed", "complete"]);
+const distribution = (key: z.ZodString) => z.discriminatedUnion("status", [
+  z.strictObject({ status: z.literal("unavailable") }),
+  z.strictObject({ status: z.literal("suppressed") }),
+  z.strictObject({ status: z.literal("empty") }),
+  z.strictObject({
+    status: z.literal("available"),
+    coverage,
+    groups: z.array(publishedBucket.extend({ key })).min(1),
+  }),
+]);
+
+export const EventOrganizerAudienceSchema = z.strictObject({
+  nationality: distribution(z.string().regex(/^[A-Z]{2}$/)),
+  residenceCity: distribution(z.string().min(1)),
+});
+
+export const EventOrganizerAnalyticsAudienceResponseSchema = EventOrganizerAnalyticsResponseSchema.extend({
+  data: EventOrganizerAnalyticsResponseSchema.shape.data.extend({
+    audience: z.strictObject({
+      viewers: EventOrganizerAudienceSchema,
+      attendees: EventOrganizerAudienceSchema,
+    }),
+  }),
+});
+
+export type EventOrganizerAudience = z.infer<typeof EventOrganizerAnalyticsAudienceResponseSchema>["data"]["audience"];
