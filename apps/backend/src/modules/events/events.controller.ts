@@ -6,6 +6,7 @@ import { catchAsync } from "../../utils/catchAsync";
 import { AppError } from "../../shared/errors/AppError";
 import { Event } from "../events/event.model";
 import { getOrganizerEventAnalytics } from "../event-analitycs/eventOrganizerAnalytics.service";
+import { readIsolatedEventDisclosure } from "../event-analitycs/eventAudience.disclosure";
 import { audienceConsentAvailable } from "../users/user.service";
 import { EventAnalytics } from "../event-analitycs/eventAnalytics.model";
 import { User } from "../users/user.model";
@@ -157,9 +158,8 @@ export const organizerAnalytics = catchAsync(async (req: Request<{ id: string }>
     res.setHeader("Cache-Control", "private, no-store");
     const data = await getOrganizerEventAnalytics(req.params.id, (req as any).user.id);
     if (audienceConsentAvailable() && req.query.audience === "1") {
-        const withheld = { nationality: { status: "suppressed" }, residenceCity: { status: "suppressed" } } as const;
         res.json(EventOrganizerAnalyticsAudienceResponseSchema.parse({
-            success: true, data: { ...data, audience: { viewers: withheld, attendees: withheld } },
+            success: true, data: { ...data, audience: readIsolatedEventDisclosure(req.params.id) },
         }));
         return;
     }

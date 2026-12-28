@@ -1,3 +1,4 @@
+import { createSingleSnapshotReview } from "./eventAudience.disclosure";
 import mongoose, { Types } from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { BusinessFollow } from "../business/business-follow.model";
@@ -77,7 +78,7 @@ it("uses current opted-in profiles and only scoped, in-window, post-consent inte
     const benchmarkUsers = Array.from({ length: 3000 }, () => new Types.ObjectId());
     await User.collection.insertMany(benchmarkUsers.slice(0, 300).map((_id, index) => ({
       _id, email: String(_id) + "@example.test", accountStatus: "active",
-      nationalityCountryCode: index % 2 ? "DE" : "ES", cityId: "fixture-city-" + index % 12,
+      nationalityCountryCode: ["DE", "ES", "FR", "PT"][index % 4], cityId: "fixture-city-" + index % 12,
       audienceAnalyticsConsent: index % 5 ? consent : { ...consent, status: "withdrawn" },
     })));
     await EventAnalytics.collection.insertMany(benchmarkUsers.map((userId, index) => ({
@@ -111,6 +112,14 @@ it("uses current opted-in profiles and only scoped, in-window, post-consent inte
     const baseCounts = await aggregateWith("eventId_1_userId_1_action_1");
     expect(await aggregateWith(proposedName)).toEqual(baseCounts);
     expect(baseCounts[0]?.eligible).toEqual([{ count: 240 }]);
+    const snapshot = createSingleSnapshotReview({
+      eventId: String(benchmarkEvent), nationality: [{ key: "DE", label: "Germany" }, { key: "ES", label: "Spain" }],
+    });
+    snapshot.evaluate(baseCounts[0]);
+    expect(snapshot.read(String(benchmarkEvent)).viewers.nationality).toEqual({
+      status: "available", coverage: "undisclosed",
+      groups: [{ key: "DE", label: "Germany", count: 60, fraction: 0.25 }, { key: "ES", label: "Spain", count: 60, fraction: 0.25 }],
+    });
     console.info("Audience cursor docs examined", baseline.totalDocsExamined, proposed.totalDocsExamined);
   } finally {
     delete process.env[gate];
