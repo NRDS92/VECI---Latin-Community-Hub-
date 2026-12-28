@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EventOrganizerAnalyticsResponseSchema } from "./event-organizer-analytics.schema.js";
+import { EventOrganizerAnalyticsAudienceResponseSchema, EventOrganizerAnalyticsResponseSchema } from "./event-organizer-analytics.schema.js";
 
 describe("organizer Event analytics response", () => {
   const data = {
@@ -15,5 +15,24 @@ describe("organizer Event analytics response", () => {
     for (const extra of [{ visitors: [{ userId: "private", nationality: "DE" }] }, { authenticatedAttendanceConversionRate: 1.2 }]) {
       expect(EventOrganizerAnalyticsResponseSchema.safeParse({ success: true, data: { ...data, ...extra } }).success).toBe(false);
     }
+  });
+  it("keeps the legacy shape strict alongside the audience representation", () => {
+    const unavailable = { status: "unavailable" };
+    const audience = {
+      viewers: { nationality: unavailable, residenceCity: unavailable },
+      attendees: { nationality: unavailable, residenceCity: unavailable },
+    };
+    expect(EventOrganizerAnalyticsResponseSchema.safeParse({ success: true, data: { ...data, audience } }).success).toBe(false);
+    expect(EventOrganizerAnalyticsAudienceResponseSchema.safeParse({ success: true, data: { ...data, audience } }).success).toBe(true);
+    const accepts = (nationality: unknown) => EventOrganizerAnalyticsAudienceResponseSchema.safeParse({
+      success: true,
+      data: { ...data, audience: { ...audience, viewers: { ...audience.viewers, nationality } } },
+    }).success;
+    const available = { status: "available", coverage: "partial", groups: [{ key: "DE", label: "Germany", count: 5, fraction: 0.5 }] };
+    expect(accepts(available)).toBe(true);
+    expect(accepts({ ...available, groups: [{ ...available.groups[0], count: 4 }] })).toBe(false);
+    expect(accepts({ ...available, groups: [{ ...available.groups[0], userId: "private" }] })).toBe(false);
+    expect(accepts({ status: "suppressed", groups: available.groups })).toBe(false);
+    expect(accepts({ status: "empty" })).toBe(true);
   });
 });
