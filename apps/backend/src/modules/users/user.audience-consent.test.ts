@@ -46,7 +46,11 @@ it("persists one private consent record, preserves duplicate acceptance, and sup
   await updateUser(id, { audienceAnalyticsConsent: accepted });
   expect(await getMe(id)).toMatchObject({ audienceAnalyticsConsent: { grantedAt: first.audienceAnalyticsConsent?.grantedAt } });
 
+  expect(await mongoose.connection.db!.collection("audience_release_fences").findOne()).toBeNull();
   await updateUser(id, { audienceAnalyticsConsent: withdrawn });
+  expect(await mongoose.connection.db!.collection("audience_release_fences").findOne()).toEqual({
+    _id: "audience-disclosure-global", state: "retired",
+  });
   expect(await getMe(id)).toMatchObject({
     audienceAnalyticsConsent: { status: "withdrawn", withdrawnAt: expect.any(Date) },
   });

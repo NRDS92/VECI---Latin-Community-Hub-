@@ -1,10 +1,10 @@
+import { isolatedAudienceEnabled, retireIsolatedAudienceReleases } from "../../shared/audience-analytics/audience-release-ledger";
 import { User, IUser } from "./user.model";
 
 import { audienceNationalityOptions, isAssignedCountryCode } from "../../shared/audience-analytics/iso-country-code";
 
 import { audiencePolicyVersion } from "../../shared/audience-analytics/audience-eligibility";
-export const audienceConsentAvailable = () =>
-  process.env.NODE_ENV === "test" && process.env.VECI_AUDIENCE_ANALYTICS_ISOLATED_TEST === "true";
+export const audienceConsentAvailable = isolatedAudienceEnabled;
 
 export const sanitizeUser = (user: IUser) => ({
   _id: user._id,
@@ -89,6 +89,7 @@ export const updateUser = async (
             (input !== null && (code === null || !isAssignedCountryCode(code)))
         ) throw new Error("Unsupported nationality country code");
 
+        await retireIsolatedAudienceReleases();
         const user = await User.findOneAndUpdate(
             { _id: userId, accountStatus: "active" },
             code === null ? { $unset: { nationalityCountryCode: 1 } } : { $set: { nationalityCountryCode: code } },
@@ -106,6 +107,7 @@ export const updateUser = async (
             Object.keys(input).some((key) => key !== "decision" && key !== "version")
         ) throw new Error("Unsupported audience analytics consent");
 
+        if (input.decision === "withdraw") await retireIsolatedAudienceReleases();
         const account = { _id: userId, accountStatus: "active" };
         const now = new Date();
         if (input.decision === "accept") {
@@ -142,6 +144,7 @@ export const updateUser = async (
         if (!cityId) {
             throw new Error("City is required");
         }
+        if (user.cityId !== cityId) await retireIsolatedAudienceReleases();
         user.cityId = cityId;
     }
     if (data.originCountry !== undefined) {

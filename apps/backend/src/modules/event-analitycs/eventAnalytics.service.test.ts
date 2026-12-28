@@ -161,6 +161,7 @@ it("serves authenticated attendance, current status and private organizer analyt
           }, attendees: partition } },
         });
         expect(await (await fetch(url + "/analytics", { headers })).json()).toEqual(legacy);
+        expect(await (await fetch(audienceUrl, { headers })).json()).toEqual(first);
         review.retire();
         expect(await (await fetch(audienceUrl, { headers })).json()).toEqual(first);
       } finally {

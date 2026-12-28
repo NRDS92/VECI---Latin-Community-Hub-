@@ -70,3 +70,79 @@ The real account service was tested against an isolated replica set. Withdrawal 
 The Backend startup requires a transaction-capable MongoDB topology and checks declared indexes. The production readiness probe alone does not establish the running MongoDB version, complete index inventory, or the chosen audience plan. A database operator with an approved read-only session should capture the server version and transaction topology, then run getIndexes on the Event Analytics and User collections and a queryPlanner-only explain for the scoped Event/action/createdAt aggregation. Omit credentials, connection strings, sample documents, and identifiers from attached evidence. Do not use executionStats or create an index against production for this review. Compare the observed winning plan with the 3,000-interaction disposable MongoDB result above. Provisioning a new production index requires its own normal rollout approval.
 
 Keep PR #110 in draft. Ask the designated independent Privacy reviewer to record the consent scope, localized policy copy, purpose, retention, withdrawal, deletion, and treatment of prior releases. Ask the designated Security reviewer to record acceptance of the threat model, exact leakage, overlap and invalidation controls, organizer authorization tests, and sanitized target query-plan evidence. Attach the decisions and evidence to the same draft. If unified consent needs separate purposes or exact counts cannot meet the disclosure policy, record the required change before activation. CI is a separate merge condition. Do not mark the draft ready or activate processing until the required reviews and the nonempty end-to-end acceptance are complete.
+
+### Durable single-disclosure accounting
+
+The isolated organizer path now consumes one immutable global MongoDB slot, regardless of Event, domain, cohort, process, or deployment identity. Independent clients contend on the built-in unique _id index. The marker contains only a constant identifier and the spent or retired state. It has no expiry and is independent of the consent-policy version. A failed or ambiguous insert returns suppression. The winning process discards its fixture after one delivery. All subsequent requests return suppression. A separate flag or process configuration does not create another slot in the same database.
+
+Withdrawal, changes to nationality or residence city, and account deletion retire the slot before the isolated mutation proceeds. This is intentionally conservative. Even a failed mutation can retire the entire slot. The database order determines whether a claim or retirement wins. Data already authorized for delivery cannot be recalled. There is no demographic payload in the ledger or reusable result cache. After restoration or migration, a missing fence cannot be treated as evidence of an unused budget. Deployment-wide correctness depends on every candidate sharing the same authoritative database and restoring or explicitly retiring the marker before serving any candidate.
+
+This proves at most one isolated release from the same authoritative database, including multiple candidate events and reconnects. It does not establish a general multi-publication privacy budget or protection against arbitrary auxiliary facts about an exact-count cohort. An initial profile mutation may retire the isolated budget before the first release. The positive path remains enabled only for explicitly installed synthetic fixtures and is not a live-data release policy.
+
+#### Exact read-only database commands
+
+Run these in mongosh after selecting the already authorized production application database using the approved operator connection. Keep the output to version, topology indicators, index metadata, and winning plan stages. Do not copy connection details or full server replies.
+
+```javascript
+const hello = db.adminCommand({ hello: 1 });
+printjson({
+  serverVersion: db.version(),
+  replicaSet: Boolean(hello.setName),
+  sharded: hello.msg === "isdbgrid",
+  sessionsEnabled: Number.isInteger(hello.logicalSessionTimeoutMinutes)
+});
+for (const name of ["eventanalytics", "users", "audience_release_fences"]) {
+  const exists = db.getCollectionNames().includes(name);
+  printjson({ collection: name, exists, indexes: exists
+    ? db.getCollection(name).getIndexes().map(({ name, key, unique }) => ({ name, key, unique: Boolean(unique) }))
+    : [] });
+}
+const now = new Date();
+const cutoff = new Date(now);
+const day = cutoff.getUTCDate();
+cutoff.setUTCDate(1);
+cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 1);
+const monthEnd = new Date(cutoff);
+monthEnd.setUTCMonth(monthEnd.getUTCMonth() + 1, 0);
+cutoff.setUTCDate(Math.min(day, monthEnd.getUTCDate()));
+const plan = db.getCollection("eventanalytics").explain("queryPlanner").aggregate([
+  { $match: { eventId: ObjectId("000000000000000000000001"), action: "view",
+    createdAt: { $gte: cutoff, $lte: now } } },
+  { $group: { _id: "$userId", lastInteraction: { $max: "$createdAt" } } },
+  { $lookup: {
+    from: "users", localField: "_id", foreignField: "_id",
+    let: { interaction: "$lastInteraction" },
+    pipeline: [
+      { $match: {
+        accountStatus: "active", "audienceAnalyticsConsent.status": "accepted",
+        "audienceAnalyticsConsent.version": "ana-001-review",
+        "audienceAnalyticsConsent.withdrawnAt": null,
+        "audienceAnalyticsConsent.grantedAt": { $type: "date" },
+        $expr: { $lte: ["$audienceAnalyticsConsent.grantedAt", "$$interaction"] }
+      } },
+      { $project: { _id: 0, nationality: { $ifNull: ["$nationalityCountryCode", null] },
+        residenceCity: { $ifNull: ["$cityId", null] } } }
+    ], as: "profile"
+  } },
+  { $unwind: "$profile" },
+  { $facet: {
+    eligible: [{ $count: "count" }],
+    nationalities: [{ $group: { _id: "$profile.nationality", count: { $sum: 1 } } },
+      { $sort: { count: -1, _id: 1 } }, { $limit: 250 }],
+    residenceCities: [{ $group: { _id: "$profile.residenceCity", count: { $sum: 1 } } },
+      { $sort: { count: -1, _id: 1 } }, { $limit: 25 }]
+  } }
+], { maxTimeMS: 3000 });
+function showWinningPlan(node) {
+  if (!node || typeof node !== "object") return;
+  if (node.stage) printjson({ stage: node.stage, indexName: node.indexName });
+  for (const [key, value] of Object.entries(node)) {
+    if (!["filter", "indexBounds", "parsedQuery", "rejectedPlans"].includes(key)) showWinningPlan(value);
+  }
+}
+showWinningPlan(plan.queryPlanner?.winningPlan ?? plan.stages?.find((stage) => stage.$cursor)?.$cursor.queryPlanner?.winningPlan);
+```
+
+Record whether the candidate Event/action/time index exists and show whether the planner selects an Event-scoped indexed plan. Absence of the ledger collection is expected in production before activation. Run the same plan with action attend if the planner differs by action. Report a missing plan or shard-specific plan explicitly. Do not use executionStats, load tests, createIndexes, or any writes during this audit.
+
+Independent Privacy review must decide whether any exact count and known denominator is acceptable given external information about the cohort, and approve consent, purpose scope, retention, withdrawal, deletion, and prior-disclosure treatment. Independent Security review must accept the race boundaries, single authoritative database and restore protocol, deployment disablement, authorized access tests, and sanitized planner evidence. Record both decisions on draft PR #110. Do not mark the draft ready or activate processing solely because CI passes.

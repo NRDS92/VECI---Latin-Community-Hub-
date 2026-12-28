@@ -159,7 +159,7 @@ export const organizerAnalytics = catchAsync(async (req: Request<{ id: string }>
     const data = await getOrganizerEventAnalytics(req.params.id, (req as any).user.id);
     if (audienceConsentAvailable() && req.query.audience === "1") {
         res.json(EventOrganizerAnalyticsAudienceResponseSchema.parse({
-            success: true, data: { ...data, audience: readIsolatedEventDisclosure(req.params.id) },
+            success: true, data: { ...data, audience: await readIsolatedEventDisclosure(req.params.id) },
         }));
         return;
     }

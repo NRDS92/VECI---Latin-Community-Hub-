@@ -1,3 +1,5 @@
+import mongoose from "mongoose";
+import { createAudienceReleaseLedger, isolatedAudienceEnabled } from "../../shared/audience-analytics/audience-release-ledger";
 import type { EventOrganizerAudience } from "@ndrs92/contracts";
 import type { InternalAudienceCounts } from "../../shared/audience-analytics/audience-count-stages";
 import { isAssignedCountryCode } from "../../shared/audience-analytics/iso-country-code";
@@ -80,8 +82,7 @@ let fixtureSlotUsed = false;
 let fixtureReview: ReturnType<typeof createSingleSnapshotReview> | undefined;
 
 export function installIsolatedEventDisclosureFixture(review: ReturnType<typeof createSingleSnapshotReview>) {
-  if (process.env.NODE_ENV !== "test" ||
-      process.env.VECI_AUDIENCE_ANALYTICS_ISOLATED_TEST !== "true" || fixtureSlotUsed) {
+  if (!isolatedAudienceEnabled() || fixtureSlotUsed) {
     throw new Error("Isolated audience disclosure fixture unavailable");
   }
   fixtureSlotUsed = true;
@@ -92,6 +93,18 @@ export function installIsolatedEventDisclosureFixture(review: ReturnType<typeof 
   };
 }
 
-export function readIsolatedEventDisclosure(eventId: string): ReleasePair {
-  return fixtureReview?.read(eventId) ?? withheldEventAudience();
+export async function readIsolatedEventDisclosure(eventId: string): Promise<ReleasePair> {
+  const db = mongoose.connection.db;
+  const review = fixtureReview;
+  if (!isolatedAudienceEnabled() || !review || !db) return withheldEventAudience();
+  const candidate = review.read(eventId);
+  if (candidate.viewers.nationality.status !== "available") return withheldEventAudience();
+
+  fixtureReview = undefined;
+  const allowed = await createAudienceReleaseLedger(db).consume();
+  // Clear the in-process snapshot on every attempted publication, including
+  // a denial or an indeterminate database outcome.
+  const response = allowed ? review.read(eventId) : withheldEventAudience();
+  review.retire();
+  return response;
 }
