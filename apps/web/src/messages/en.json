@@ -286,6 +286,20 @@
     "failed": "Could not update your attendance. Try again."
   },
   "EventAnalytics": {
+    "audienceViewers": "Visitors",
+    "audienceAttendees": "Attendees",
+    "nationality": "Nationality",
+    "residenceCity": "City of residence",
+    "demographicsState": {
+      "unavailable": "Data is unavailable.",
+      "suppressed": "Hidden to protect audience privacy.",
+      "empty": "No eligible demographic information."
+    },
+    "demographicsCoverage": {
+      "partial": "Some information is missing or undisclosed.",
+      "undisclosed": "Coverage is not disclosed.",
+      "complete": "All eligible information is represented."
+    },
     "title": "Event analytics",
     "back": "Back to My Events",
     "views": "Total views",

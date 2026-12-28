@@ -286,6 +286,20 @@
     "failed": "No se pudo actualizar tu asistencia. Inténtalo de nuevo."
   },
   "EventAnalytics": {
+    "audienceViewers": "Visitantes",
+    "audienceAttendees": "Asistentes",
+    "nationality": "Nacionalidad",
+    "residenceCity": "Ciudad de residencia",
+    "demographicsState": {
+      "unavailable": "Los datos no están disponibles.",
+      "suppressed": "Datos ocultos para proteger la privacidad.",
+      "empty": "No hay información demográfica elegible."
+    },
+    "demographicsCoverage": {
+      "partial": "Falta información o no se ha compartido.",
+      "undisclosed": "No se publica la cobertura.",
+      "complete": "Se representa toda la información elegible."
+    },
     "title": "Analítica del evento",
     "back": "Volver a Mis eventos",
     "views": "Visualizaciones totales",
