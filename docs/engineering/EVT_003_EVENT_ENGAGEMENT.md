@@ -160,6 +160,32 @@ Production does not have a certified, stable partition source across all three d
 
 The Product Owner approved Option A from draft head `b1ab7568c89d797bfa6befeef3c84e97b5e1f1f8`. The counts-only Web view provides a localized privacy-unavailable state, with no number for a suppressed distribution. The standard engagement response remains operational. Honor unified consent, withdrawal, deletion, and retention. A production refresh must withhold every distribution for which the evidence is insufficient. Product scope is complete.
 
-The database operator must attach the sanitized index inventory and planner-only evidence to PR #110 using the commands above. Independent Privacy and Security reviewers must then record their decisions in the draft. They must explicitly approve any positive release under the documented threat model, or confirm that production remains withheld. Until reviews are complete, leave the draft unmerged and the production gate disabled.
+The infrastructure administrator provided the sanitized index inventory and planner-only evidence recorded below. Independent Privacy and Security reviewers must record their decisions in the draft. They must explicitly approve any positive release under the documented threat model, or confirm that production remains withheld. Until reviews are complete, leave the draft unmerged and the production gate disabled.
 
 After required approvals and CI, merge Backend and Contracts through the existing pipeline and verify the automatic Render deployment. Keep Web local for owner acceptance against that API. Open the Web PR only after owner acceptance, then follow its CI, merge, and automatic Vercel deployment gates.
+
+
+### Production inventory and initial winning plans
+
+Evidence supplied by the VECI infrastructure administrator for PR #110. MongoDB reported version `8.0.40-patch-1d3ae863dea`, replica set present, no sharding, and sessions enabled.
+
+| Collection | Index | Keys | Unique |
+| --- | --- | --- | --- |
+| eventanalytics | _id_ | _id: 1 | yes |
+| eventanalytics | eventId_1_userId_1_action_1 | eventId: 1, userId: 1, action: 1 | yes |
+| users | _id_ | _id: 1 | yes |
+| users | email_1 | email: 1 | yes |
+| users | accountStatus_1 | accountStatus: 1 | no |
+| users | passwordResetToken_1 | passwordResetToken: 1 | no |
+
+The `audience_release_fences` collection and the proposed non-unique `eventId_1_action_1_createdAt_1` index were absent, as expected before rollout.
+
+For both view and attend with a synthetic Event identifier, the initial winning plan reported GROUP, FETCH, and IXSCAN using `eventId_1_userId_1_action_1`. The plan constrained eventId and action, spanned MinKey to MaxKey on userId, and evaluated createdAt in FETCH. No COLLSCAN appeared in the extracted plan. The operator adapted the shell commands for mongosh compatibility. This was queryPlanner-only evidence. It does not measure production latency, documents examined, or downstream aggregation work. The operator reported no production document reads, executionStats, writes, index builds, or load tests. The baseline production evidence requirement is complete.
+
+### Candidate index rollout and review gates
+
+The EventAnalytics model declares the additional non-unique Event/action/createdAt index. EventAnalytics already participates in the existing startup index provisioner. The unique Event/user/action index remains required and must be preserved. An approved deployment of this revision can build the new index even with demographic processing disabled. Keep the draft unmerged until the administrator explicitly authorizes production index creation and the independent review gates are satisfied.
+
+Before deployment, the administrator should decide whether to build the index through normal Backend startup or pre-provision the exact same named non-unique index during an approved window. Allow for index build resource usage and verify Render readiness. After rollout, collect a read-only index inventory and unhinted queryPlanner output for both actions. Verify the range bounds on createdAt and retain the existing unique index. If the build or readiness fails, use the existing release rollback procedure. Any removal of the new index needs separate authorization.
+
+Independent Privacy review must record the acceptable exact-count disclosure boundary, consent and withdrawal/deletion treatment. Independent Security review must record acceptance of the authorization, release accounting, restore and race controls, and rollout evidence. Submit both decisions on the exact draft revision. Demographic processing stays disabled while they are pending.

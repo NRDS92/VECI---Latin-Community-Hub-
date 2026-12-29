@@ -5,7 +5,8 @@ import { BusinessFollow } from "../business/business-follow.model";
 import { CommunityMembership } from "../community/community.models";
 import { audienceCountStages, type InternalAudienceCounts } from "../../shared/audience-analytics/audience-count-stages";
 import { User } from "../users/user.model";
-import { EventAnalytics } from "./eventAnalytics.model";
+import { ensureRequiredIndexes } from "../../config/database-indexes";
+import { EVENT_AUDIENCE_WINDOW_INDEX, EventAnalytics } from "./eventAnalytics.model";
 import { countIsolatedEventAudience } from "./eventAudience.internal";
 import { audiencePolicyVersion } from "../../shared/audience-analytics/audience-eligibility";
 
@@ -15,7 +16,7 @@ it("uses current opted-in profiles and only scoped, in-window, post-consent inte
   const mongo = await MongoMemoryServer.create();
   const gate = "VECI_AUDIENCE_ANALYTICS_ISOLATED_TEST";
   try {
-    await mongoose.connect(mongo.getUri(), { dbName: "veci_event_audience_fixture" });
+    await mongoose.connect(mongo.getUri(), { dbName: "veci_event_audience_fixture", autoIndex: false });
     const [visitor, missing, withdrawn, deleted, early, expired] = Array.from({ length: 6 }, () => new Types.ObjectId());
     const consent = { status: "accepted", version: audiencePolicyVersion, grantedAt: new Date("2025-01-01") };
     const profiles = [visitor, missing, withdrawn, early, expired];
@@ -88,25 +89,45 @@ it("uses current opted-in profiles and only scoped, in-window, post-consent inte
       createdAt: index < 300 ? recent : new Date("2024-01-01"),
     })));
     const shape = { eventId: benchmarkEvent, action: "view", createdAt: { $gte: new Date("2025-06-01"), $lte: now } };
-    const plan = async (hint: string) => {
+    await EventAnalytics.collection.insertMany(benchmarkUsers.map((userId, index) => ({
+      ...shape, userId, action: "attend" as const,
+      createdAt: index < 300 ? recent : new Date("2024-01-01"),
+    })));
+    const plan = async (action: "view" | "attend", hint?: string) => {
       const result = await mongoose.connection.db!.command({
         explain: {
           aggregate: EventAnalytics.collection.name,
-          pipeline: [{ $match: shape }, ...stages],
+          pipeline: [{ $match: { ...shape, action } }, ...stages],
           cursor: {},
-          hint,
+          ...(hint && { hint }),
         },
         verbosity: "executionStats",
       });
-      return result.stages.find((stage: { $cursor?: unknown }) => stage.$cursor)?.$cursor.executionStats;
+      return result.stages.find((stage: { $cursor?: unknown }) => stage.$cursor)?.$cursor;
     };
-    await EventAnalytics.init();
-    const baseline = await plan("eventId_1_userId_1_action_1");
-    const proposedName = await EventAnalytics.collection.createIndex({ eventId: 1, action: 1, createdAt: 1 });
-    const proposed = await plan(proposedName);
-    expect(baseline.nReturned).toBe(300);
-    expect(proposed.nReturned).toBe(baseline.nReturned);
-    expect(proposed.totalDocsExamined).toBeLessThan(baseline.totalDocsExamined);
+    expect((await EventAnalytics.collection.indexes()).map(({ name }) => name)).toEqual(["_id_"]);
+    // Exercise the same provisioner used at Backend startup.
+    await ensureRequiredIndexes();
+    await ensureRequiredIndexes();
+    const indexes = await EventAnalytics.collection.indexes();
+    expect(indexes).toContainEqual(expect.objectContaining({
+      name: "eventId_1_userId_1_action_1", key: { eventId: 1, userId: 1, action: 1 }, unique: true,
+    }));
+    expect(indexes).toContainEqual(expect.objectContaining({
+      name: EVENT_AUDIENCE_WINDOW_INDEX, key: { eventId: 1, action: 1, createdAt: 1 },
+    }));
+    expect(indexes.find(({ name }) => name === EVENT_AUDIENCE_WINDOW_INDEX)?.unique).not.toBe(true);
+    const proposedName = EVENT_AUDIENCE_WINDOW_INDEX;
+    for (const action of ["view", "attend"] as const) {
+      const baseline = (await plan(action, "eventId_1_userId_1_action_1")).executionStats;
+      const proposed = (await plan(action, proposedName)).executionStats;
+      const unhinted = await plan(action);
+      expect(JSON.stringify(unhinted.queryPlanner.winningPlan)).toContain(proposedName);
+      expect(baseline.nReturned).toBe(300);
+      expect(proposed.nReturned).toBe(baseline.nReturned);
+      expect(proposed.totalDocsExamined).toBeLessThan(baseline.totalDocsExamined);
+      console.info("Audience cursor docs examined", action, baseline.totalDocsExamined, proposed.totalDocsExamined);
+    }
     const pipeline = [{ $match: shape }, ...stages];
     const aggregateWith = (hint: string) => EventAnalytics.aggregate<InternalAudienceCounts>(pipeline).hint(hint);
     const baseCounts = await aggregateWith("eventId_1_userId_1_action_1");
@@ -120,7 +141,6 @@ it("uses current opted-in profiles and only scoped, in-window, post-consent inte
       status: "available", coverage: "undisclosed",
       groups: [{ key: "DE", label: "Germany", count: 60, fraction: 0.25 }, { key: "ES", label: "Spain", count: 60, fraction: 0.25 }],
     });
-    console.info("Audience cursor docs examined", baseline.totalDocsExamined, proposed.totalDocsExamined);
   } finally {
     delete process.env[gate];
     await mongoose.disconnect();
