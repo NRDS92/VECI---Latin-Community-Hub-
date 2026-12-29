@@ -143,6 +143,8 @@ export const updateUser = async (
             "onboardingCompleted",
         ];
 
+        if (usersService.audienceConsentAvailable()) allowedFields.push("audienceAnalyticsConsent", "nationalityCountryCode");
+
         const unexpectedFields = Object.keys(body).filter(
             (key) => !allowedFields.includes(key)
         );

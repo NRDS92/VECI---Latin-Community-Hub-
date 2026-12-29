@@ -60,3 +60,23 @@ export const EventOrganizerAnalyticsAudienceResponseSchema = EventOrganizerAnaly
 });
 
 export type EventOrganizerAudience = z.infer<typeof EventOrganizerAnalyticsAudienceResponseSchema>["data"]["audience"];
+
+const countDistribution = (key: z.ZodString) => z.discriminatedUnion("status", [
+  z.strictObject({ status: z.literal("suppressed") }),
+  z.strictObject({ status: z.literal("available"), groups: z.array(z.strictObject({
+    key, label: z.string().min(1), count: count.min(5),
+  })).min(1).max(10) }),
+]);
+
+const countCohort = z.strictObject({
+  nationality: countDistribution(z.string().regex(/^[A-Z]{2}$/)),
+  residenceCity: countDistribution(z.string().min(1)),
+});
+
+export const EventOrganizerAnalyticsAudienceCountsResponseSchema = EventOrganizerAnalyticsResponseSchema.extend({
+  data: EventOrganizerAnalyticsResponseSchema.shape.data.extend({
+    audienceCounts: z.strictObject({ viewers: countCohort, attendees: countCohort }),
+  }),
+});
+
+export type EventOrganizerAudienceCounts = z.infer<typeof EventOrganizerAnalyticsAudienceCountsResponseSchema>["data"]["audienceCounts"];

@@ -1,3 +1,4 @@
+import { retireIsolatedAudienceReleases } from "../../shared/audience-analytics/audience-release-ledger";
 import mongoose from "mongoose";
 import { removeBusinessOfferAccountReferences } from "../business-offers/business-offer.model";
 import { Business } from "../business/business.model";
@@ -20,6 +21,7 @@ import { AppError } from "../../shared/errors/AppError";
 import { User } from "./user.model";
 
 export const deleteAccountWithReferences = async (userId: string) => {
+  await retireIsolatedAudienceReleases();
   const session = await mongoose.startSession();
   try {
     await session.withTransaction(async () => {

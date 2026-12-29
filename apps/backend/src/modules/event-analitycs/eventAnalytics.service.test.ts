@@ -1,3 +1,8 @@
+import { countIsolatedEventAudience } from "./eventAudience.internal";
+import { updateUser } from "../users/user.service";
+import { deleteAccountWithReferences } from "../users/account-deletion.service";
+import { audiencePolicyVersion } from "../../shared/audience-analytics/audience-eligibility";
+import { createSingleSnapshotReview, installIsolatedEventDisclosureFixture } from "./eventAudience.disclosure";
 import mongoose from "mongoose";
 import jwt from "jsonwebtoken";
 import { once } from "node:events";
@@ -118,9 +123,100 @@ it("serves authenticated attendance, current status and private organizer analyt
       uniqueAuthenticatedViewers: 1, currentConfirmedAttendees: 1, authenticatedAttendanceConversionRate: 1,
       timeline: { recordedDays: [{ anonymousViews: 1, authenticatedViews: 1, confirmations: 1, cancellations: 0 }] },
     } });
+    const gate = "VECI_AUDIENCE_ANALYTICS_ISOLATED_TEST";
+    const audienceUrl = url + "/analytics?audience=1";
+    const legacy = await (await fetch(audienceUrl, { headers })).json();
+    expect(legacy).not.toMatchObject({ data: { audience: expect.anything() } });
+    process.env[gate] = "true";
+    try {
+      expect((await fetch(audienceUrl)).status).toBe(401);
+      const outsider = await User.create({ name: "Outsider", email: "evt-outsider@example.test", provider: "google" });
+      const outsiderHeaders = { Authorization: "Bearer " + jwt.sign({ userId: String(outsider._id) }, process.env.JWT_SECRET!) };
+      expect((await fetch(audienceUrl, { headers: outsiderHeaders })).status).toBe(404);
+      const countsUrl = url + "/analytics?audience=counts";
+      expect((await fetch(countsUrl, { headers: outsiderHeaders })).status).toBe(404);
+      const counts = await (await fetch(countsUrl, { headers })).json();
+      const status = { nationality: { status: "suppressed" }, residenceCity: { status: "suppressed" } };
+      expect(counts).toEqual({ success: true, data: { ...(legacy as { data: object }).data,
+        audienceCounts: { viewers: status, attendees: status },
+      } });
+      expect(await (await fetch(countsUrl + "&date=2026-03-01&cityId=fixture", { headers })).json()).toEqual(counts);
+      const first = await (await fetch(audienceUrl, { headers })).json();
+      const partition = { nationality: { status: "suppressed" }, residenceCity: { status: "suppressed" } };
+      expect(first).toEqual({ success: true, data: { ...(legacy as { data: object }).data,
+        audience: { viewers: partition, attendees: partition },
+      } });
+      await User.collection.updateOne({ _id: userId }, { $set: { nationalityCountryCode: "DE", cityId: "fixture-berlin" } });
+      expect(await (await fetch(audienceUrl + "&cityId=fixture-berlin&cohort=attendees", { headers })).json()).toEqual(first);
+      await User.collection.updateOne({ _id: userId }, { $set: { "audienceAnalyticsConsent.status": "withdrawn" } });
+      expect(await (await fetch(audienceUrl, { headers })).json()).toEqual(first);
+      expect(await (await fetch(url + "/analytics", { headers })).json()).toEqual(legacy);
+      const review = createSingleSnapshotReview({
+        eventId: String(eventId), nationality: [{ key: "DE", label: "Germany" }],
+      });
+      review.evaluate({
+        eligible: [{ count: 40 }],
+        nationalities: [{ _id: "DE", count: 25 }, { _id: "PT", count: 3 }, { _id: "FR", count: 12 }],
+        residenceCities: [],
+      });
+      const uninstall = installIsolatedEventDisclosureFixture(review);
+      try {
+        expect((await fetch(audienceUrl, { headers: outsiderHeaders })).status).toBe(404);
+        expect(await (await fetch(audienceUrl, { headers })).json()).toMatchObject({
+          data: { audience: { viewers: {
+            nationality: { status: "available", groups: [{ key: "DE", count: 25, fraction: 0.625 }] },
+            residenceCity: { status: "suppressed" },
+          }, attendees: partition } },
+        });
+        expect(await (await fetch(url + "/analytics", { headers })).json()).toEqual(legacy);
+        expect(await (await fetch(audienceUrl, { headers })).json()).toEqual(first);
+        review.retire();
+        expect(await (await fetch(audienceUrl, { headers })).json()).toEqual(first);
+      } finally {
+        uninstall();
+      }
+    } finally {
+      delete process.env[gate];
+    }
     const cancelled = await fetch(url + "/attend", { method: "DELETE", headers });
     expect(await cancelled.json()).toMatchObject({ data: { attendees: 0, isAttending: false } });
   } finally {
     await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+  }
+});
+
+it("excludes withdrawn and deleted participants through the existing account lifecycle", async () => {
+  const gate = "VECI_AUDIENCE_ANALYTICS_ISOLATED_TEST";
+  process.env[gate] = "true";
+  try {
+    const participant = await User.create({ name: "Audience fixture", email: "lifecycle-audience@example.test", provider: "google" });
+    const id = String(participant._id);
+    const consent = (decision: "accept" | "withdraw") => updateUser(id, {
+      audienceAnalyticsConsent: { decision, version: audiencePolicyVersion },
+    });
+    const counts = () => countIsolatedEventAudience(eventId, "attend", new Date());
+
+    await updateUser(id, { nationalityCountryCode: "DE" });
+    await updateUser(id, { cityId: "fixture-berlin" });
+    await consent("accept");
+    await registerForEvent(String(eventId), id);
+    expect(await counts()).toMatchObject({
+      eligible: [{ count: 1 }],
+      nationalities: [{ _id: "DE", count: 1 }],
+      residenceCities: [{ _id: "fixture-berlin", count: 1 }],
+    });
+    await consent("withdraw");
+    expect(await counts()).toMatchObject({ eligible: [], nationalities: [], residenceCities: [] });
+    await consent("accept");
+    expect(await counts()).toMatchObject({ eligible: [] });
+    await cancelEventAttendance(String(eventId), id);
+    await registerForEvent(String(eventId), id);
+    expect(await counts()).toMatchObject({ eligible: [{ count: 1 }] });
+    await deleteAccountWithReferences(id);
+    expect(await User.findById(id)).toBeNull();
+    expect(await EventAnalytics.countDocuments({ userId: id })).toBe(0);
+    expect(await counts()).toMatchObject({ eligible: [], nationalities: [], residenceCities: [] });
+  } finally {
+    delete process.env[gate];
   }
 });
